@@ -1075,7 +1075,7 @@
           <span class="brand">Compi!</span>
           <span class="cop-badge" id="currencyHeaderBadge">$ COP</span>
         </div>
-        <div class="sub-context" id="headerContext">1ª Quincena · Diciembre</div>
+        <div class="sub-context" id="headerContext">1ª Quincena</div>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <select id="monthSelect" class="btn-outline" aria-label="Mes" onchange="changeMonth(this.value)"></select>
@@ -1207,11 +1207,10 @@
       </section>
 
       <section id="tab-duo" class="tab-view hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="display:flex; justify-content:flex-start; align-items:center; gap:8px;">
           <div id="duoSyncPill" class="sync-pill offline" onclick="openDuoSyncModal()">
             <span id="duoSyncPillText">Conectar pareja por código</span>
           </div>
-          <button class="btn-outline" onclick="openDuoSyncModal()" data-i18n="duo_sync_btn">Sincronizar</button>
         </div>
 
         <div class="segmented cols-2">
@@ -3301,8 +3300,6 @@
       document.getElementById("duoCurrencyCode").textContent = currCfg.code;
       document.getElementById("annualCurrencyCode").textContent = currCfg.code;
 
-      const months = t("months");
-      const monthName = months[state.selectedMonth];
       const periodLabel = state.period === "q1" ? t("period_q1") : state.period === "q2" ? t("period_q2") : t("period_month");
 
       const headerEl = document.getElementById("headerContext");
