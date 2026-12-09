@@ -1,0 +1,4138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Compi!" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Compi!</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-muted: #F2EFE9;
+      --ink: #1C1917;
+      --ink-soft: #57534E;
+      --ink-faint: #78716C;
+      --line: #E7E2D8;
+      --accent: #1C1917;
+      --accent-ink: #FAF8F5;
+      --green: #166534;
+      --green-bg: #DCFCE7;
+      --amber: #B45309;
+      --amber-bg: #FEF3C7;
+      --red: #B91C1C;
+      --red-bg: #FEE2E2;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --shadow: 0 2px 10px rgba(28, 25, 23, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: #EFECE6;
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 84px;
+    }
+
+    /* Header */
+    header {
+      padding: 18px 20px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .cop-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-muted);
+      color: var(--ink-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+
+    .sub-context {
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+      cursor: pointer;
+      border: 1px solid rgba(22, 101, 52, 0.15);
+    }
+
+    .sync-pill.offline {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    main {
+      padding: 4px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-view {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .duo-subview {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Segmented controls */
+    .segmented {
+      display: grid;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      gap: 4px;
+    }
+    .segmented.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .segmented.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Hero Dark Card */
+    .hero-card {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 8px 20px rgba(28, 25, 23, 0.12);
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-label {
+      font-size: 12.5px;
+      color: rgba(250, 248, 245, 0.72);
+    }
+
+    .hero-actions-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hero-action-btn {
+      background: rgba(250, 248, 245, 0.14);
+      color: var(--accent-ink);
+      border: 1px solid rgba(250, 248, 245, 0.24);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hero-amount {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 6px 0 2px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hero-amount small {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(250, 248, 245, 0.72);
+    }
+
+    .hero-sub {
+      font-size: 12.5px;
+      color: rgba(250, 248, 245, 0.75);
+      margin-top: 4px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(250, 248, 245, 0.14);
+    }
+
+    .hero-metrics.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .metric-item span {
+      display: block;
+      font-size: 11px;
+      color: rgba(250, 248, 245, 0.68);
+      margin-bottom: 2px;
+    }
+
+    .metric-item strong {
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .sec-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sec-meta {
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+
+    /* Accounts Horizontal Pills */
+    .accounts-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .accounts-row::-webkit-scrollbar { display: none; }
+
+    .acc-pill {
+      flex: 0 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      min-width: 124px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .acc-pill.selected {
+      border-color: var(--ink);
+      background: #F5F1E8;
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    .acc-pill-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+
+    .acc-tag {
+      font-size: 10px;
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .acc-bal {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .acc-add {
+      flex: 0 0 auto;
+      width: 44px;
+      background: var(--surface-muted);
+      border: 1px dashed #C7BFB2;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+
+    /* Quick Entry Bar */
+    .quick-bar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    .quick-bar input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .quick-pill {
+      border: 1px solid var(--line);
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .quick-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 50/30/20 Cards */
+    .buckets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .bucket-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .bucket-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .bucket-spent {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .bucket-left {
+      font-size: 10.5px;
+      color: var(--ink-faint);
+      margin: 2px 0 7px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 5px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--ink);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .bar-fill.warn { background: var(--amber); }
+    .bar-fill.over { background: var(--red); }
+    .bar-fill.ok { background: var(--green); }
+
+    /* Slim Strip */
+    .slim-strip {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+
+    .slim-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* List Cards & Rows */
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
+      cursor: pointer;
+    }
+    .row-item:last-child { border-bottom: none; padding-bottom: 2px; }
+    .row-item:first-child { padding-top: 2px; }
+
+    .row-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--ink-faint);
+      margin-top: 2px;
+    }
+
+    .row-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .row-amt {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .row-amt.pos { color: var(--green); }
+
+    /* Category Budget Row in Presupuesto */
+    .cat-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .cat-item:last-child { border-bottom: none; padding-bottom: 2px; }
+    .cat-item:first-child { padding-top: 2px; }
+
+    .cat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .cat-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .cat-cap {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .cat-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--ink-faint);
+      margin-top: 6px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+    }
+    .status-pill.paid { background: var(--green-bg); color: var(--green); }
+    .status-pill.pay { background: var(--accent); color: var(--accent-ink); }
+
+    /* Chips */
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      font-size: 13.5px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .btn-dark {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-outline {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-outline.block {
+      width: 100%;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .btn-danger {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #FECACA;
+      background: var(--red-bg);
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Code box in Duo Sync */
+    .code-display-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-muted);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    .code-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+    }
+
+    .divider-or {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-faint);
+      font-size: 11.5px;
+      margin: 2px 0;
+    }
+    .divider-or::before, .divider-or::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #D6D0C4;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background-color: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* Annual Chart */
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 5px;
+      align-items: end;
+      height: 110px;
+      padding-top: 12px;
+    }
+
+    .month-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .bar-pair {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 84px;
+    }
+
+    .b-inc {
+      width: 5px;
+      background: var(--ink);
+      border-radius: 3px 3px 0 0;
+      min-height: 2px;
+    }
+
+    .b-exp {
+      width: 5px;
+      background: #C7BFB2;
+      border-radius: 3px 3px 0 0;
+      min-height: 2px;
+    }
+
+    .m-lbl {
+      font-size: 9.5px;
+      color: var(--ink-faint);
+    }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background: rgba(250, 248, 245, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px 12px;
+      z-index: 20;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-faint);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active {
+      color: var(--ink);
+    }
+
+    .nav-btn .ico {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    
+    /* Toast Banner */
+    .toast-bar {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 408px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-radius: 14px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 24px rgba(28, 25, 23, 0.22);
+      z-index: 45;
+      font-size: 13px;
+    }
+
+    .toast-bar .toast-edit-btn {
+      background: rgba(250, 248, 245, 0.16);
+      color: var(--accent-ink);
+      border: 1px solid rgba(250, 248, 245, 0.25);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    
+    .debt-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .debt-badge.lent {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .debt-badge.borrowed {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+    .debt-badge.card {
+      background: var(--surface-muted);
+      color: var(--ink-soft);
+      border: 1px solid var(--line);
+    }
+
+    
+    .card-meta-bar {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--ink-faint);
+    }
+    .card-actions-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    
+    .onb-preview-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .onb-choice-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .onb-choice-card:hover, .onb-choice-card.primary {
+      border-color: var(--ink);
+      background: #F5F1E8;
+    }
+    .onb-footer-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    /* Modal Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 20px;
+      max-height: 88vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 12px;
+      color: var(--ink-faint);
+      font-size: 13px;
+    }
+
+    .checkbox-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.5px solid #A8A29E;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .checkbox-box.checked {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFF;
+    }
+    .strike {
+      text-decoration: line-through;
+      color: var(--ink-faint);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="brand-row">
+          <span class="brand">Compi!</span>
+          <span class="cop-badge" id="currencyHeaderBadge">$ COP</span>
+        </div>
+        <div class="sub-context" id="headerContext">1ª Quincena · Diciembre</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="monthSelect" class="btn-outline" aria-label="Mes" onchange="changeMonth(this.value)"></select>
+        <button class="icon-btn" onclick="openSettingsModal()" aria-label="Ajustes">⚙</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- TAB 1: RESUMEN -->
+      <section id="tab-resumen" class="tab-view">
+        <div class="segmented cols-3">
+          <button class="seg-btn active" data-period="q1" onclick="setPeriod('q1')" data-i18n="period_q1">1ª Quincena</button>
+          <button class="seg-btn" data-period="q2" onclick="setPeriod('q2')" data-i18n="period_q2">2ª Quincena</button>
+          <button class="seg-btn" data-period="month" onclick="setPeriod('month')" data-i18n="period_month">Mensual</button>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-label" data-i18n="available_total">Disponible total</span>
+            <div class="hero-actions-wrap">
+              <button id="rolloverBtn" class="hero-action-btn hidden" onclick="openRolloverModal()"></button>
+              <button class="hero-action-btn" onclick="openMovementModal('income')" data-i18n="btn_add_income">+ Ingreso</button>
+            </div>
+          </div>
+          <div class="hero-amount">
+            <span id="heroBalance">$0</span>
+            <small id="heroCurrencyCode">COP</small>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('income')">
+              <span data-i18n="incomes">Ingresos</span>
+              <strong id="heroIncome">+$0</strong>
+            </div>
+            <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('expense')">
+              <span data-i18n="expenses">Gastos</span>
+              <strong id="heroExpense">-$0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <span class="sec-title" data-i18n="accounts">Cuentas</span>
+            <span class="sec-meta" id="accountFilterHint">Toca para filtrar</span>
+          </div>
+          <div class="accounts-row" id="accountsRow"></div>
+        </div>
+
+        <div class="quick-bar">
+          <input id="quickInput" type="text" placeholder="Registrar movimiento o ingreso..." onkeydown="if(event.key==='Enter') handleQuickParse()" />
+          <button class="quick-pill" onclick="openMovementModal('expense')" data-i18n="quick_expense">+ Gasto</button>
+          <button class="quick-pill" onclick="openMovementModal('income')" data-i18n="quick_income">+ Ingreso</button>
+          <button class="quick-icon" onclick="handleQuickParse()" title="Guardar">→</button>
+        </div>
+
+        <div class="buckets-grid" id="bucketsGrid"></div>
+
+        <div id="debtSummaryStrip" class="slim-strip hidden" onclick="switchTab('deudas')">
+          <div class="slim-strip-left">
+            <span>💳</span>
+            <span id="debtStripText">Deudas y tarjetas</span>
+          </div>
+          <span style="color:var(--ink-faint);">›</span>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <span class="sec-title" data-i18n="movements">Movimientos</span>
+            <span class="sec-meta" id="movementsCount">0 registros</span>
+          </div>
+          <div class="card-box" id="movementsList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRESUPUESTO -->
+      <section id="tab-presupuesto" class="tab-view hidden">
+        <div class="segmented cols-3">
+          <button class="seg-btn active" data-bucket="necesidades" onclick="setBudgetBucket('necesidades')" id="segNeedsBtn">Necesidades (50%)</button>
+          <button class="seg-btn" data-bucket="deseos" onclick="setBudgetBucket('deseos')" id="segWantsBtn">Deseos (30%)</button>
+          <button class="seg-btn" data-bucket="ahorros" onclick="setBudgetBucket('ahorros')" id="segSavingsBtn">Ahorros (20%)</button>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-label" data-i18n="budget_cut">Presupuesto del corte</span>
+            <button class="hero-action-btn" onclick="openCategoryModal()" data-i18n="add_category">+ Agregar categoría</button>
+          </div>
+          <div class="hero-amount">
+            <span id="budgetHeroTotal">$0</span>
+            <small id="budgetCurrencyCode">COP</small>
+          </div>
+          <div class="hero-sub" id="budgetHeroSub">Ejecutado: $0 · Quedan: $0</div>
+        </div>
+
+        <div class="card-box" id="budgetCategoriesList"></div>
+      </section>
+
+      <!-- TAB 3: DEUDAS -->
+      <section id="tab-deudas" class="tab-view hidden">
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-label" data-i18n="debt_total_label">Saldo total de deudas</span>
+            <button class="hero-action-btn" onclick="openDebtModal()" data-i18n="new_debt">+ Nueva deuda</button>
+          </div>
+          <div class="hero-amount">
+            <span id="debtTotalBalance">$0</span>
+            <small id="debtCurrencyCode">COP</small>
+          </div>
+          <div class="hero-metrics cols-3">
+            <div class="metric-item">
+              <span data-i18n="monthly_quota">Cuota mensual</span>
+              <strong id="debtMonthlyQuota">$0</strong>
+            </div>
+            <div class="metric-item">
+              <span data-i18n="paid_this_month">Pagado este mes</span>
+              <strong id="debtPaidMonth">$0</strong>
+            </div>
+            <div class="metric-item">
+              <span data-i18n="to_collect_total">Por cobrar</span>
+              <strong id="debtToCollectTotal">$0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="segmented cols-3">
+          <button class="seg-btn active" data-debtfilter="all" onclick="setDebtFilter('all')" data-i18n="filter_all">Todas</button>
+          <button class="seg-btn" data-debtfilter="card" onclick="setDebtFilter('card')" data-i18n="filter_cards">Tarjetas</button>
+          <button class="seg-btn" data-debtfilter="peer" onclick="setDebtFilter('peer')" data-i18n="filter_peers">Entre personas</button>
+        </div>
+
+        <div class="card-box" id="debtsList"></div>
+      </section>
+
+      <!-- TAB 4: DÚO (Sincronización independiente en pareja + Mercado + Metas juntos) -->
+      <section id="tab-duo" class="tab-view hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div id="duoSyncPill" class="sync-pill offline" onclick="openDuoSyncModal()">
+            <span id="duoSyncPillText">Conectar pareja por código</span>
+          </div>
+          <button class="btn-outline" onclick="openDuoSyncModal()" data-i18n="duo_sync_btn">Sincronizar</button>
+        </div>
+
+        <div class="segmented cols-2">
+          <button class="seg-btn active" data-duoview="mercado" onclick="setDuoView('mercado')" data-i18n="market">Mercado</button>
+          <button class="seg-btn" data-duoview="metas" onclick="setDuoView('metas')" data-i18n="shared_goals">Metas juntos</button>
+        </div>
+
+        <!-- Mercado View -->
+        <div id="duo-mercado-view" class="duo-subview">
+          <div class="card-box">
+            <div class="sec-head">
+              <span class="sec-title" data-i18n="market_list">Lista de Mercado</span>
+              <span class="sec-meta" id="marketProgressMeta">0 listos</span>
+            </div>
+            <div class="chips-wrap" id="quickMarketChips"></div>
+          </div>
+
+          <div class="card-box field-group">
+            <input id="marketItemName" class="input" type="text" placeholder="Producto (ej. Arroz, verduras...)" />
+            <div class="row-2">
+              <input id="marketItemQty" class="input" type="text" placeholder="Cant. (ej. 1 und)" />
+              <select id="marketItemBy" class="select"></select>
+            </div>
+            <button class="btn-dark" onclick="addMarketItem()" data-i18n="add_to_list">+ Añadir a la lista</button>
+          </div>
+
+          <div>
+            <div class="sec-head">
+              <span class="sec-title" data-i18n="to_buy">Por comprar</span>
+              <button class="btn-outline" onclick="clearCheckedMarket()" data-i18n="clear_done">Limpiar listos</button>
+            </div>
+            <div class="card-box" id="marketList"></div>
+          </div>
+        </div>
+
+        <!-- Metas Juntos View -->
+        <div id="duo-metas-view" class="duo-subview hidden">
+          <div class="hero-card">
+            <div class="hero-top">
+              <span class="hero-label" data-i18n="shared_savings_total">Ahorro compartido total</span>
+              <button class="hero-action-btn" onclick="openGoalModal()" data-i18n="create_goal">+ Crear meta</button>
+            </div>
+            <div class="hero-amount">
+              <span id="duoSavedTotal">$0</span>
+              <small id="duoCurrencyCode">COP</small>
+            </div>
+            <div class="hero-sub" id="duoGoalGlobalSub">Meta global: $0 · 0% completado</div>
+          </div>
+
+          <div id="duoGoalsContainer" style="display:flex; flex-direction:column; gap:12px;"></div>
+
+          <div>
+            <div class="sec-head">
+              <span class="sec-title" data-i18n="recent_contributions">Aportes recientes</span>
+            </div>
+            <div class="card-box" id="duoContributionsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ANUAL -->
+      <section id="tab-anual" class="tab-view hidden">
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-label" data-i18n="annual_net_balance">Balance neto anual</span>
+          </div>
+          <div class="hero-amount">
+            <span id="annualNetBalance">$0</span>
+            <small id="annualCurrencyCode">COP</small>
+          </div>
+          <div class="hero-metrics cols-3">
+            <div class="metric-item">
+              <span data-i18n="total_income">Ingresos totales</span>
+              <strong id="annualIncome">+$0</strong>
+            </div>
+            <div class="metric-item">
+              <span data-i18n="total_expense">Gastos totales</span>
+              <strong id="annualExpense">-$0</strong>
+            </div>
+            <div class="metric-item">
+              <span data-i18n="accumulated_savings">Ahorro acumulado</span>
+              <strong id="annualSavings">$0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-head">
+            <span class="sec-title" data-i18n="monthly_evolution">Evolución mensual</span>
+            <span class="sec-meta" data-i18n="inc_vs_exp">Ingresos vs Gastos</span>
+          </div>
+          <div class="chart-bars" id="annualChart"></div>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <span class="sec-title" data-i18n="annual_distribution">Distribución anual</span>
+          </div>
+          <div class="buckets-grid" id="annualBucketsGrid"></div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="slim-strip" onclick="switchTab('deudas')">
+            <div class="slim-strip-left">
+              <span>💳</span>
+              <div>
+                <div style="font-weight:700;" data-i18n="debts_paid">Deudas pagadas</div>
+                <div class="row-sub" id="annualDebtsSub">$0 pagados en el año</div>
+              </div>
+            </div>
+            <span style="color:var(--ink-faint);">›</span>
+          </div>
+
+          <div class="slim-strip" onclick="switchTab('duo'); setDuoView('metas');">
+            <div class="slim-strip-left">
+              <span>🎯</span>
+              <div>
+                <div style="font-weight:700;" data-i18n="shared_goals_duo">Metas juntos (Dúo)</div>
+                <div class="row-sub" id="annualDuoSub">$0 aportados · 0 metas cumplidas</div>
+              </div>
+            </div>
+            <span style="color:var(--ink-faint);">›</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <span class="sec-title" data-i18n="period_summary">Resumen por períodos</span>
+          </div>
+          <div class="card-box" id="annualSemesters"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="resumen" onclick="switchTab('resumen')">
+        <span class="ico">⌂</span>
+        <span data-i18n="nav_resumen">Resumen</span>
+      </button>
+      <button class="nav-btn" data-tab="presupuesto" onclick="switchTab('presupuesto')">
+        <span class="ico">◫</span>
+        <span data-i18n="nav_presupuesto">Presupuesto</span>
+      </button>
+      <button class="nav-btn" data-tab="deudas" onclick="switchTab('deudas')">
+        <span class="ico">▭</span>
+        <span data-i18n="nav_deudas">Deudas</span>
+      </button>
+      <button class="nav-btn" data-tab="duo" onclick="switchTab('duo')">
+        <span class="ico">◡◡</span>
+        <span data-i18n="nav_duo">Dúo</span>
+      </button>
+      <button class="nav-btn" data-tab="anual" onclick="switchTab('anual')">
+        <span class="ico">▦</span>
+        <span data-i18n="nav_anual">Anual</span>
+      </button>
+    </nav>
+  </div>
+
+    <!-- TOAST CONTAINER -->
+  <div id="toastBar" class="toast-bar hidden">
+    <span id="toastText"></span>
+    <button id="toastEditBtn" class="toast-edit-btn">Edit</button>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet" id="modalContent"></div>
+  </div>
+
+  <script>
+    /* Built-in Zero-URL Real-Time Relay for Duo Sync */
+    const BUILTIN_SYNC_RELAY = "https://ntfy.sh";
+
+    const CURRENCIES = {
+      COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
+      USD: { code: "USD", symbol: "$", locale: "en-US", decimals: 2, label: "USD ($) · US Dollar" },
+      BRL: { code: "BRL", symbol: "R$", locale: "pt-BR", decimals: 2, label: "BRL (R$) · Real Brasileiro" },
+      JPY: { code: "JPY", symbol: "¥", locale: "ja-JP", decimals: 0, label: "JPY (¥) · 日本円" },
+      EUR: { code: "EUR", symbol: "€", locale: "de-DE", decimals: 2, label: "EUR (€) · Euro" }
+    };
+
+    const I18N = {
+      es: {
+        months: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+        basics: ["Huevos", "Leche", "Café", "Frutas", "Pan", "Arroz"],
+        nav_resumen: "Resumen",
+        nav_presupuesto: "Presupuesto",
+        nav_deudas: "Deudas",
+        nav_duo: "Dúo",
+        nav_anual: "Anual",
+        period_q1: "1ª Quincena",
+        period_q2: "2ª Quincena",
+        period_month: "Mensual",
+        available_total: "Disponible total",
+        btn_add_income: "+ Ingreso",
+        incomes: "Ingresos",
+        expenses: "Gastos",
+        accounts: "Cuentas",
+        filter_tap: "Toca para filtrar · Doble toque edita",
+        filter_active: "Filtrado · Toca para ver todos",
+        filter_first: "Agrega tu primera cuenta",
+        quick_placeholder: "Registrar movimiento o ingreso...",
+        quick_expense: "+ Gasto",
+        quick_income: "+ Ingreso",
+        needs: "Necesidades",
+        wants: "Deseos",
+        savings: "Ahorros",
+        left: "Quedan",
+        no_cap: "Sin tope",
+        movements: "Movimientos",
+        records: "registros",
+        no_movements: "Sin movimientos en este corte.",
+        budget_cut: "Presupuesto del corte",
+        add_category: "+ Agregar categoría",
+        executed: "Ejecutado",
+        debt_total_label: "Saldo total de deudas",
+        new_debt: "+ Nueva deuda",
+        monthly_quota: "Cuota mensual",
+        paid_this_month: "Pagado este mes",
+        no_debts: "No tienes registros en esta sección.",
+        to_collect_total: "Por cobrar",
+        filter_all: "Todas",
+        filter_cards: "Tarjetas",
+        filter_peers: "Entre personas",
+        collect_btn: "Cobrar",
+        collected_status: "Cobrado",
+        owe_you_badge: "Te deben",
+        you_owe_badge: "Debes",
+        card_badge: "Tarjeta",
+        cut_day_lbl: "Corte día",
+        card_buy_btn: "+ Compra",
+        cycle_days_left: "días para corte",
+        cycle_today_cut: "Corte hoy",
+        cycle_pay_window: "Ventana de pago",
+        pay_day_lbl: "Pago día",
+        debt_type_card: "Tarjeta de crédito",
+        debt_type_loan: "Préstamo / Cuota",
+        debt_type_lent: "Prestado a alguien (me deben)",
+        debt_type_borrowed: "Me prestaron (debo)",
+        pay_btn: "Abonar",
+        settled: "Saldada",
+        duo_sync_btn: "Sincronizar",
+        save_btn: "Guardar",
+        delete_btn: "Eliminar",
+        cancel_btn: "Cancelar",
+        edit_record_title: "Editar registro",
+        new_account_title: "Nueva cuenta",
+        edit_account_title: "Editar cuenta",
+        new_category_title: "Nueva categoría",
+        edit_category_title: "Editar categoría",
+        edit_debt_title: "Editar registro",
+        fixed_monthly_lbl: "Fijo mensual",
+        variable_lbl: "Variable",
+        paid_badge: "Pagado",
+        link_debt_lbl: "Vincular con deuda / tarjeta (opcional)",
+        no_linked_debt: "Sin vincular a deuda",
+        linked_debt_badge: "Deuda",
+        view_guide: "Ver guía interactiva (5 pasos)",
+        generate_new_code_btn: "Generar código de la app",
+        duo_no_code_hint: "Aún no tienes un código activo. Decide si deseas generar uno dado por la app o ingresar el código de tu pareja.",
+        onboard_skip: "Omitir",
+        onboard_next: "Siguiente",
+        onboard_start: "Finalizar",
+        onboard_s1_title: "1. Moneda y primera cuenta",
+        onboard_s1_body: "Elige tu moneda y crea tu cuenta principal (nómina, débito o efectivo) con su saldo actual.",
+        onboard_s2_title: "2. Prueba el registro rápido",
+        onboard_s2_body: "Escribe un movimiento natural (ej. 'Café 8k' o 'Nómina 1.5m') y mira cómo Compi! lo detecta al instante.",
+        onboard_s3_title: "3. Regla 50/30/20 y categoría",
+        onboard_s3_body: "Ajusta tus porcentajes y crea una categoría esencial (ej. Arriendo o Mercado).",
+        onboard_s4_title: "4. Tarjetas o préstamos",
+        onboard_s4_body: "Registra opcionalmente una tarjeta (con día de corte y pago) o un préstamo entre personas.",
+        onboard_s5_title: "5. ¿Cómo usarás Compi!?",
+        onboard_s5_body: "Puedes llevar tus finanzas solo o conectar la pestaña Dúo con un código cuando quieras.",
+        onboard_solo_title: "Usar solo por ahora",
+        onboard_solo_sub: "Sin generar códigos ni sincronización activa.",
+        onboard_duo_title: "Conectar en pareja (Dúo)",
+        onboard_duo_sub: "Ir a Dúo para generar un código o ingresar el de tu pareja.",
+        duo_connect_prompt: "Conectar pareja por código",
+        duo_synced_prefix: "Sincronizado · Código:",
+        market: "Mercado",
+        shared_goals: "Metas juntos",
+        market_list: "Lista de Mercado",
+        ready_of: "listos",
+        add_to_list: "+ Añadir a la lista",
+        to_buy: "Por comprar",
+        clear_done: "Limpiar listos",
+        empty_market: "Lista de mercado vacía.",
+        shared_savings_total: "Ahorro compartido total",
+        create_goal: "+ Crear meta",
+        global_goal: "Meta global",
+        completed: "completado",
+        recent_contributions: "Aportes recientes",
+        no_contributions: "Sin aportes registrados aún.",
+        annual_net_balance: "Balance neto anual",
+        total_income: "Ingresos totales",
+        total_expense: "Gastos totales",
+        accumulated_savings: "Ahorro acumulado",
+        monthly_evolution: "Evolución mensual",
+        inc_vs_exp: "Ingresos vs Gastos",
+        annual_distribution: "Distribución anual",
+        debts_paid: "Deudas pagadas",
+        shared_goals_duo: "Metas juntos (Dúo)",
+        period_summary: "Resumen por períodos",
+        settings_title: "Ajustes",
+        your_name: "Tu nombre",
+        split_title: "Distribución 50/30/20",
+        default_period: "Período por defecto",
+        budget_alert: "Alerta de presupuesto",
+        notify_80: "Notificar al 80% de uso",
+        language_label: "Idioma",
+        currency_label: "Formato de moneda",
+        backup_label: "Respaldo de datos",
+        export_copy: "Exportar copia",
+        import_copy: "Importar copia",
+        help_label: "Ayuda",
+        view_guide: "Ver guía interactiva (5 pasos)",
+        save_settings: "Guardar ajustes",
+        duo_modal_title: "Sincronizar con tu pareja",
+        duo_modal_desc: "Sincroniza la lista de mercado y metas de ahorro en tiempo real. Tus cuentas y movimientos personales se mantendrán 100% privados.",
+        partner_name: "Nombre de tu pareja",
+        opt1_generate: "Opción 1: Generar mi código",
+        copy_code: "Copiar código",
+        copied: "¡Copiado!",
+        opt2_enter: "Opción 2: Ingresar código de pareja",
+        connect_partner: "Conectar con mi pareja",
+        disconnect_partner: "Desvincular código"
+      },
+      pt: {
+        months: ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"],
+        basics: ["Ovos", "Leite", "Café", "Frutas", "Pão", "Arroz"],
+        nav_resumen: "Resumo",
+        nav_presupuesto: "Orçamento",
+        nav_deudas: "Dívidas",
+        nav_duo: "Dupla",
+        nav_anual: "Anual",
+        period_q1: "1ª Quinzena",
+        period_q2: "2ª Quinzena",
+        period_month: "Mensal",
+        available_total: "Disponível total",
+        btn_add_income: "+ Receita",
+        incomes: "Receitas",
+        expenses: "Despesas",
+        accounts: "Contas",
+        filter_tap: "Toque para filtrar · Toque duplo edita",
+        filter_active: "Filtrado · Toque para ver todos",
+        filter_first: "Adicione sua primeira conta",
+        quick_placeholder: "Registrar despesa ou receita...",
+        quick_expense: "+ Despesa",
+        quick_income: "+ Receita",
+        needs: "Necessidades",
+        wants: "Desejos",
+        savings: "Poupança",
+        left: "Restam",
+        no_cap: "Sem limite",
+        movements: "Movimentações",
+        records: "registros",
+        no_movements: "Sem movimentações neste período.",
+        budget_cut: "Orçamento do período",
+        add_category: "+ Nova categoria",
+        executed: "Executado",
+        debt_total_label: "Saldo total de dívidas",
+        new_debt: "+ Nova dívida",
+        monthly_quota: "Parcela mensal",
+        paid_this_month: "Pago este mês",
+        no_debts: "Nenhum registro nesta seção.",
+        to_collect_total: "A receber",
+        filter_all: "Todas",
+        filter_cards: "Cartões",
+        filter_peers: "Entre pessoas",
+        collect_btn: "Receber",
+        collected_status: "Recebido",
+        owe_you_badge: "Te devem",
+        you_owe_badge: "Você deve",
+        card_badge: "Cartão",
+        cut_day_lbl: "Fechamento dia",
+        card_buy_btn: "+ Compra",
+        cycle_days_left: "dias para o fechamento",
+        cycle_today_cut: "Fechamento hoje",
+        cycle_pay_window: "Janela de pagamento",
+        pay_day_lbl: "Vencimento dia",
+        debt_type_card: "Cartão de crédito",
+        debt_type_loan: "Empréstimo / Parcela",
+        debt_type_lent: "Emprestei a alguém (me devem)",
+        debt_type_borrowed: "Me emprestaram (devo)",
+        pay_btn: "Pagar",
+        settled: "Quitada",
+        duo_sync_btn: "Sincronizar",
+        save_btn: "Salvar",
+        delete_btn: "Excluir",
+        cancel_btn: "Cancelar",
+        edit_record_title: "Editar registro",
+        new_account_title: "Nova conta",
+        edit_account_title: "Editar conta",
+        new_category_title: "Nova categoria",
+        edit_category_title: "Editar categoria",
+        edit_debt_title: "Editar registro",
+        fixed_monthly_lbl: "Fixo mensal",
+        variable_lbl: "Variável",
+        paid_badge: "Pago",
+        link_debt_lbl: "Vincular a dívida / cartão (opcional)",
+        no_linked_debt: "Sem vínculo com dívida",
+        linked_debt_badge: "Dívida",
+        generate_new_code_btn: "Gerar código do app",
+        duo_no_code_hint: "Você ainda não tem um código ativo. Decida se deseja gerar um código do app ou inserir o do seu parceiro(a).",
+        onboard_skip: "Pular",
+        onboard_next: "Próximo",
+        onboard_start: "Concluir",
+        onboard_s1_title: "1. Moeda e primeira conta",
+        onboard_s1_body: "Escolha sua moeda e crie sua conta principal (salário, débito ou dinheiro) com o saldo atual.",
+        onboard_s2_title: "2. Teste o registro rápido",
+        onboard_s2_body: "Digite algo natural (ex. 'Café 15' ou 'Salário 3000') e veja como o Compi! classifica na hora.",
+        onboard_s3_title: "3. Regra 50/30/20 e categoria",
+        onboard_s3_body: "Ajuste seus percentuais e crie uma categoria essencial (ex. Aluguel ou Mercado).",
+        onboard_s4_title: "4. Cartões ou empréstimos",
+        onboard_s4_body: "Cadastre opcionalmente um cartão (com fechamento e vencimento) ou empréstimo pessoal.",
+        onboard_s5_title: "5. Como você vai usar o Compi!?",
+        onboard_s5_body: "Use individualmente ou conecte a aba Dupla com um código quando quiser.",
+        onboard_solo_title: "Usar sozinho por enquanto",
+        onboard_solo_sub: "Sem gerar códigos nem sincronização ativa.",
+        onboard_duo_title: "Conectar em dupla (Dupla)",
+        onboard_duo_sub: "Ir para Dupla para gerar um código ou inserir o do parceiro(a).",
+        duo_connect_prompt: "Conectar parceiro por código",
+        duo_synced_prefix: "Sincronizado · Código:",
+        market: "Mercado",
+        shared_goals: "Metas juntos",
+        market_list: "Lista de Mercado",
+        ready_of: "prontos",
+        add_to_list: "+ Adicionar à lista",
+        to_buy: "Para comprar",
+        clear_done: "Limpar prontos",
+        empty_market: "Lista de mercado vazia.",
+        shared_savings_total: "Poupança compartilhada",
+        create_goal: "+ Criar meta",
+        global_goal: "Meta global",
+        completed: "concluído",
+        recent_contributions: "Aportes recentes",
+        no_contributions: "Nenhum aporte registrado.",
+        annual_net_balance: "Saldo líquido anual",
+        total_income: "Receitas totais",
+        total_expense: "Despesas totais",
+        accumulated_savings: "Poupança acumulada",
+        monthly_evolution: "Evolução mensal",
+        inc_vs_exp: "Receitas vs Despesas",
+        annual_distribution: "Distribuição anual",
+        debts_paid: "Dívidas pagas",
+        shared_goals_duo: "Metas juntos (Dupla)",
+        period_summary: "Resumo por períodos",
+        settings_title: "Ajustes",
+        your_name: "Seu nome",
+        split_title: "Distribuição 50/30/20",
+        default_period: "Período padrão",
+        budget_alert: "Alerta de orçamento",
+        notify_80: "Notificar aos 80% de uso",
+        language_label: "Idioma",
+        currency_label: "Formato de moeda",
+        backup_label: "Backup de dados",
+        export_copy: "Exportar cópia",
+        import_copy: "Importar cópia",
+        help_label: "Ajuda",
+        view_guide: "Ver guia interativo (5 passos)",
+        save_settings: "Salvar ajustes",
+        duo_modal_title: "Sincronizar com parceiro",
+        duo_modal_desc: "Sincronize a lista de mercado e metas em tempo real. Suas contas pessoais continuam 100% privadas.",
+        partner_name: "Nome do parceiro(a)",
+        opt1_generate: "Opção 1: Gerar meu código",
+        copy_code: "Copiar código",
+        copied: "Copiado!",
+        opt2_enter: "Opção 2: Inserir código do parceiro",
+        connect_partner: "Conectar com parceiro",
+        disconnect_partner: "Desvincular código"
+      },
+      ja: {
+        months: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
+        basics: ["卵", "牛乳", "コーヒー", "果物", "パン", "お米"],
+        nav_resumen: "概要",
+        nav_presupuesto: "予算",
+        nav_deudas: "負債",
+        nav_duo: "ペア",
+        nav_anual: "年間",
+        period_q1: "前半 (1-15日)",
+        period_q2: "後半 (16-末日)",
+        period_month: "月間",
+        available_total: "利用可能残高",
+        btn_add_income: "+ 収入",
+        incomes: "収入",
+        expenses: "支出",
+        accounts: "口座",
+        filter_tap: "タップで絞込・ダブルタップで編集",
+        filter_active: "絞込中・タップで解除",
+        filter_first: "最初の口座を追加",
+        quick_placeholder: "支出または収入を入力...",
+        quick_expense: "+ 支出",
+        quick_income: "+ 収入",
+        needs: "必要経費",
+        wants: "欲しいもの",
+        savings: "貯蓄",
+        left: "残り",
+        no_cap: "上限なし",
+        movements: "取引履歴",
+        records: "件",
+        no_movements: "この期間の取引はありません。",
+        budget_cut: "期間予算",
+        add_category: "+ カテゴリ追加",
+        executed: "使用済み",
+        debt_total_label: "負債残高合計",
+        new_debt: "+ 負債追加",
+        monthly_quota: "毎月の支払額",
+        paid_this_month: "今月の支払済",
+        no_debts: "この項目に記録はありません。",
+        to_collect_total: "回収予定",
+        filter_all: "すべて",
+        filter_cards: "カード",
+        filter_peers: "個人間貸借",
+        collect_btn: "回収",
+        collected_status: "回収済",
+        owe_you_badge: "貸し",
+        you_owe_badge: "借り",
+        card_badge: "カード",
+        cut_day_lbl: "締め日",
+        card_buy_btn: "+ 購入",
+        cycle_days_left: "日後が締め日",
+        cycle_today_cut: "本日締め日",
+        cycle_pay_window: "支払期間",
+        pay_day_lbl: "支払日",
+        debt_type_card: "クレジットカード",
+        debt_type_loan: "ローン・分割払い",
+        debt_type_lent: "貸したお金（回収予定）",
+        debt_type_borrowed: "借りたお金（返済予定）",
+        pay_btn: "支払う",
+        settled: "完済",
+        duo_sync_btn: "同期",
+        save_btn: "保存",
+        delete_btn: "削除",
+        cancel_btn: "キャンセル",
+        edit_record_title: "履歴を編集",
+        new_account_title: "新規口座",
+        edit_account_title: "口座を編集",
+        new_category_title: "新規カテゴリ",
+        edit_category_title: "カテゴリを編集",
+        edit_debt_title: "負債を編集",
+        fixed_monthly_lbl: "毎月固定",
+        variable_lbl: "変動",
+        paid_badge: "支払済",
+        link_debt_lbl: "負債・カードと連携（任意）",
+        no_linked_debt: "負債と連携しない",
+        linked_debt_badge: "負債連携",
+        generate_new_code_btn: "アプリのコードを生成",
+        duo_no_code_hint: "有効なコードはまだありません。アプリが発行するコードを生成するか、パートナーのコードを入力してください。",
+        onboard_skip: "スキップ",
+        onboard_next: "次へ",
+        onboard_start: "完了",
+        onboard_s1_title: "1. 通貨と最初の口座",
+        onboard_s1_body: "通貨を選択し、メイン口座（給与・デビット・現金）と現在の残高を登録します。",
+        onboard_s2_title: "2. クイック入力を試す",
+        onboard_s2_body: "「コーヒー 500」や「給料 250000」のように入力して自動判定を確認できます。",
+        onboard_s3_title: "3. 50/30/20 配分とカテゴリ",
+        onboard_s3_body: "配分比率を調整し、主要な支出カテゴリ（家賃や食費など）を1つ作成します。",
+        onboard_s4_title: "4. カード・貸借の登録",
+        onboard_s4_body: "必要に応じてクレジットカード（締め日・支払日）や個人間の貸借を登録できます。",
+        onboard_s5_title: "5. 利用スタイルを選択",
+        onboard_s5_body: "個人だけで使うか、ペアタブでコード連携を始めるかを選べます。",
+        onboard_solo_title: "まずは個人で利用",
+        onboard_solo_sub: "コードは生成せずローカルで管理します。",
+        onboard_duo_title: "パートナーと連携 (ペア)",
+        onboard_duo_sub: "ペアタブへ移動してコード生成または入力を選択します。",
+        duo_connect_prompt: "コードでパートナーと連携",
+        duo_synced_prefix: "同期中 · コード:",
+        market: "買い物",
+        shared_goals: "共同目標",
+        market_list: "買い物リスト",
+        ready_of: "完了",
+        add_to_list: "+ リストに追加",
+        to_buy: "購入予定",
+        clear_done: "完了を削除",
+        empty_market: "買い物リストは空です。",
+        shared_savings_total: "共同貯蓄合計",
+        create_goal: "+ 目標を作成",
+        global_goal: "全体目標",
+        completed: "達成",
+        recent_contributions: "最近の積立",
+        no_contributions: "積立記録はまだありません。",
+        annual_net_balance: "年間純収支",
+        total_income: "年間総収入",
+        total_expense: "年間総支出",
+        accumulated_savings: "累計貯蓄",
+        monthly_evolution: "月別推移",
+        inc_vs_exp: "収入 vs 支出",
+        annual_distribution: "年間配分",
+        debts_paid: "返済済み負債",
+        shared_goals_duo: "共同目標 (ペア)",
+        period_summary: "期間別サマリー",
+        settings_title: "設定",
+        your_name: "あなたの名前",
+        split_title: "50/30/20 配分",
+        default_period: "初期表示期間",
+        budget_alert: "予算アラート",
+        notify_80: "80%到達時に通知",
+        language_label: "言語",
+        currency_label: "通貨フォーマット",
+        backup_label: "データバックアップ",
+        export_copy: "エクスポート",
+        import_copy: "インポート",
+        help_label: "ヘルプ",
+        view_guide: "5ステップガイドを見る",
+        save_settings: "設定を保存",
+        duo_modal_title: "パートナーと同期",
+        duo_modal_desc: "買い物リストと共同目標をリアルタイムで同期します。個人の口座と取引は完全に非公開です。",
+        partner_name: "パートナーの名前",
+        opt1_generate: "方法1: コードを生成",
+        copy_code: "コードをコピー",
+        copied: "コピーしました！",
+        opt2_enter: "方法2: パートナーのコードを入力",
+        connect_partner: "パートナーと接続",
+        disconnect_partner: "連携を解除"
+      },
+      en: {
+        months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+        basics: ["Eggs", "Milk", "Coffee", "Fruit", "Bread", "Rice"],
+        nav_resumen: "Summary",
+        nav_presupuesto: "Budget",
+        nav_deudas: "Debts",
+        nav_duo: "Duo",
+        nav_anual: "Annual",
+        period_q1: "1st Half",
+        period_q2: "2nd Half",
+        period_month: "Monthly",
+        available_total: "Total available",
+        btn_add_income: "+ Income",
+        incomes: "Income",
+        expenses: "Expenses",
+        accounts: "Accounts",
+        filter_tap: "Tap to filter · Double tap edits",
+        filter_active: "Filtered · Tap to show all",
+        filter_first: "Add your first account",
+        quick_placeholder: "Log expense or income...",
+        quick_expense: "+ Expense",
+        quick_income: "+ Income",
+        needs: "Needs",
+        wants: "Wants",
+        savings: "Savings",
+        left: "Left",
+        no_cap: "No cap",
+        movements: "Transactions",
+        records: "records",
+        no_movements: "No transactions in this period.",
+        budget_cut: "Period budget",
+        add_category: "+ Add category",
+        executed: "Spent",
+        debt_total_label: "Total debt balance",
+        new_debt: "+ New debt",
+        monthly_quota: "Monthly payment",
+        paid_this_month: "Paid this month",
+        no_debts: "No records in this view.",
+        to_collect_total: "To collect",
+        filter_all: "All",
+        filter_cards: "Cards",
+        filter_peers: "Peer loans",
+        collect_btn: "Collect",
+        collected_status: "Collected",
+        owe_you_badge: "Owed to you",
+        you_owe_badge: "You owe",
+        card_badge: "Card",
+        cut_day_lbl: "Cut-off day",
+        card_buy_btn: "+ Purchase",
+        cycle_days_left: "days to cut-off",
+        cycle_today_cut: "Cut-off today",
+        cycle_pay_window: "Payment window",
+        pay_day_lbl: "Due day",
+        debt_type_card: "Credit card",
+        debt_type_loan: "Installment loan",
+        debt_type_lent: "Lent to someone",
+        debt_type_borrowed: "Borrowed from someone",
+        pay_btn: "Pay",
+        settled: "Paid off",
+        duo_sync_btn: "Sync",
+        save_btn: "Save",
+        delete_btn: "Delete",
+        cancel_btn: "Cancel",
+        edit_record_title: "Edit entry",
+        new_account_title: "New account",
+        edit_account_title: "Edit account",
+        new_category_title: "New category",
+        edit_category_title: "Edit category",
+        edit_debt_title: "Edit entry",
+        fixed_monthly_lbl: "Monthly fixed",
+        variable_lbl: "Variable",
+        paid_badge: "Paid",
+        link_debt_lbl: "Link to debt / card (optional)",
+        no_linked_debt: "Not linked to a debt",
+        linked_debt_badge: "Debt",
+        generate_new_code_btn: "Generate app code",
+        duo_no_code_hint: "No active code yet. Choose whether to generate an app-issued code or enter your partner's code.",
+        onboard_skip: "Skip",
+        onboard_next: "Next",
+        onboard_start: "Finish",
+        onboard_s1_title: "1. Currency & first account",
+        onboard_s1_body: "Pick your currency and add your primary account (checking, paycheck, or cash) with its current balance.",
+        onboard_s2_title: "2. Try live quick entry",
+        onboard_s2_body: "Type a natural phrase (e.g. 'Coffee 5' or 'Salary 2500') and see how Compi! classifies it live.",
+        onboard_s3_title: "3. 50/30/20 split & category",
+        onboard_s3_body: "Fine-tune your split percentages and create one essential category (e.g. Rent or Groceries).",
+        onboard_s4_title: "4. Cards or peer loans",
+        onboard_s4_body: "Optionally add a credit card (cut-off & due day) or a peer loan.",
+        onboard_s5_title: "5. How will you use Compi!?",
+        onboard_s5_body: "Use it solo or head to the Duo tab to pair with your partner via code.",
+        onboard_solo_title: "Use solo for now",
+        onboard_solo_sub: "No code generated or background sync active.",
+        onboard_duo_title: "Pair with partner (Duo)",
+        onboard_duo_sub: "Go to Duo to generate an app code or enter your partner's code.",
+        duo_connect_prompt: "Pair partner with code",
+        duo_synced_prefix: "Synced · Code:",
+        market: "Groceries",
+        shared_goals: "Shared goals",
+        market_list: "Grocery List",
+        ready_of: "done",
+        add_to_list: "+ Add to list",
+        to_buy: "To buy",
+        clear_done: "Clear done",
+        empty_market: "Grocery list is empty.",
+        shared_savings_total: "Total shared savings",
+        create_goal: "+ Create goal",
+        global_goal: "Overall goal",
+        completed: "completed",
+        recent_contributions: "Recent contributions",
+        no_contributions: "No contributions logged yet.",
+        annual_net_balance: "Annual net balance",
+        total_income: "Total income",
+        total_expense: "Total expenses",
+        accumulated_savings: "Accumulated savings",
+        monthly_evolution: "Monthly trend",
+        inc_vs_exp: "Income vs Expenses",
+        annual_distribution: "Annual split",
+        debts_paid: "Debts paid",
+        shared_goals_duo: "Shared goals (Duo)",
+        period_summary: "Period summary",
+        settings_title: "Settings",
+        your_name: "Your name",
+        split_title: "50/30/20 Split",
+        default_period: "Default period",
+        budget_alert: "Budget alert",
+        notify_80: "Notify at 80% usage",
+        language_label: "Language",
+        currency_label: "Currency format",
+        backup_label: "Data backup",
+        export_copy: "Export backup",
+        import_copy: "Import backup",
+        help_label: "Help",
+        view_guide: "View 5-step interactive guide",
+        save_settings: "Save settings",
+        duo_modal_title: "Sync with your partner",
+        duo_modal_desc: "Sync your grocery list and shared savings goals in real time. Personal accounts and transactions stay 100% private.",
+        partner_name: "Partner's name",
+        opt1_generate: "Option 1: Generate my code",
+        copy_code: "Copy code",
+        copied: "Copied!",
+        opt2_enter: "Option 2: Enter partner's code",
+        connect_partner: "Connect with partner",
+        disconnect_partner: "Unlink code"
+      }
+    };
+
+    const DEFAULT_STATE = {
+      onboarded: false,
+      year: 2026,
+      selectedMonth: new Date().getMonth(),
+      defaultPeriod: "q1",
+      period: "q1",
+      activeTab: "resumen",
+      budgetBucket: "necesidades",
+      debtFilter: "all",
+      duoView: "mercado",
+      selectedAccountFilter: null,
+      language: "es",
+      currency: "COP",
+      alert80: true,
+      splitNeeds: 50,
+      splitWants: 30,
+      splitSavings: 20,
+      userName: "Luis Daniel",
+      partnerName: "Pareja",
+      duoRoomCode: "",
+      duoLastUpdated: 0,
+      accounts: [],
+      categories: [],
+      movements: [],
+      debts: [],
+      marketItems: [],
+      duoGoals: [],
+      duoContributions: [],
+      rollovers: {}
+    };
+
+    let state = loadState();
+    let syncTimer = null;
+
+    function t(key) {
+      const langPack = I18N[state.language] || I18N.es;
+      return langPack[key] !== undefined ? langPack[key] : (I18N.es[key] || key);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("compi_v3_state");
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        const merged = { ...structuredClone(DEFAULT_STATE), ...parsed };
+        if (merged.defaultPeriod) merged.period = merged.defaultPeriod;
+        return merged;
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState(pushDuo = false) {
+      if (pushDuo) {
+        state.duoLastUpdated = Date.now();
+      }
+      localStorage.setItem("compi_v3_state", JSON.stringify(state));
+      if (pushDuo && state.duoRoomCode) {
+        pushDuoToCloud();
+      }
+      render();
+    }
+
+    function formatMoney(val) {
+      const cfg = CURRENCIES[state.currency] || CURRENCIES.COP;
+      const num = Number(val) || 0;
+      const formatted = num.toLocaleString(cfg.locale, {
+        minimumFractionDigits: cfg.decimals,
+        maximumFractionDigits: cfg.decimals
+      });
+      return cfg.symbol + formatted;
+    }
+
+    function uid(prefix = "id") {
+      return prefix + "_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function matchesCurrentPeriod(item) {
+      if (item.month !== state.selectedMonth) return false;
+      if (state.period === "month") return true;
+      return item.period === state.period;
+    }
+
+    /* Navigation & Selectors */
+    function initMonthSelect() {
+      const sel = document.getElementById("monthSelect");
+      const months = t("months");
+      sel.innerHTML = months.map((m, idx) =>
+        `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${m.slice(0, 3)} ${state.year}</option>`
+      ).join("");
+    }
+
+    function changeMonth(val) {
+      state.selectedMonth = Number(val);
+      saveState();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll(".tab-view").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function setPeriod(p) {
+      state.period = p;
+      document.querySelectorAll("#tab-resumen .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.period === p);
+      });
+      render();
+    }
+
+    function setBudgetBucket(b) {
+      state.budgetBucket = b;
+      document.querySelectorAll("#tab-presupuesto .seg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.bucket === b);
+      });
+      render();
+    }
+
+    function setDebtFilter(f) {
+      state.debtFilter = f;
+      document.querySelectorAll("#tab-deudas .seg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.debtfilter === f);
+      });
+      renderDeudas();
+    }
+
+    function setDuoView(v) {
+      state.duoView = v;
+      document.querySelectorAll("#tab-duo .seg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.duoview === v);
+      });
+      document.getElementById("duo-mercado-view").classList.toggle("hidden", v !== "mercado");
+      document.getElementById("duo-metas-view").classList.toggle("hidden", v !== "metas");
+      render();
+    }
+
+    /* Accounts */
+    function toggleAccountFilter(accId) {
+      state.selectedAccountFilter = state.selectedAccountFilter === accId ? null : accId;
+      render();
+    }
+
+    function openAccountModal(accId = null) {
+      const acc = accId ? state.accounts.find(a => a.id === accId) : null;
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${acc ? t("edit_account_title") : t("new_account_title")}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field-group">
+          <input id="accName" class="input" type="text" placeholder="Nombre (ej. Bancolombia, Nequi, Efectivo)" value="${acc ? acc.name : ""}" />
+          <div class="row-2">
+            <select id="accType" class="select">
+              <option value="Débito" ${acc && acc.type === "Débito" ? "selected" : ""}>Débito</option>
+              <option value="Nómina" ${acc && acc.type === "Nómina" ? "selected" : ""}>Nómina</option>
+              <option value="Efectivo" ${acc && acc.type === "Efectivo" ? "selected" : ""}>Efectivo</option>
+              <option value="Ahorros" ${acc && acc.type === "Ahorros" ? "selected" : ""}>Ahorros</option>
+            </select>
+            <input id="accBalance" class="input" type="number" step="any" placeholder="Saldo actual (${state.currency})" value="${acc ? acc.balance : ""}" />
+          </div>
+          <button class="btn-dark" onclick="saveAccount('${acc ? acc.id : ""}')">Guardar cuenta</button>
+          ${acc ? `<button class="btn-danger" onclick="deleteAccount('${acc.id}')">Eliminar cuenta</button>` : ""}
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function saveAccount(accId) {
+      const name = document.getElementById("accName").value.trim();
+      const type = document.getElementById("accType").value;
+      const balance = Number(document.getElementById("accBalance").value) || 0;
+      if (!name) return;
+
+      if (accId) {
+        const idx = state.accounts.findIndex(a => a.id === accId);
+        if (idx >= 0) state.accounts[idx] = { ...state.accounts[idx], name, type, balance };
+      } else {
+        state.accounts.push({ id: uid("acc"), name, type, balance });
+      }
+      closeModal();
+      saveState();
+    }
+
+    function deleteAccount(accId) {
+      state.accounts = state.accounts.filter(a => a.id !== accId);
+      if (state.selectedAccountFilter === accId) state.selectedAccountFilter = null;
+      closeModal();
+      saveState();
+    }
+
+    /* Movements & Flexible Natural Language Parser */
+    let toastTimeout = null;
+
+    function showQuickToast(message, editCallback) {
+      const bar = document.getElementById("toastBar");
+      const txt = document.getElementById("toastText");
+      const btn = document.getElementById("toastEditBtn");
+      btn.textContent = state.language === "en" ? "Edit" : (state.language === "pt" ? "Editar" : (state.language === "ja" ? "編集" : "Editar"));
+      txt.textContent = message;
+      btn.onclick = () => {
+        bar.classList.add("hidden");
+        if (editCallback) editCallback();
+      };
+      bar.classList.remove("hidden");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        bar.classList.add("hidden");
+      }, 5000);
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function parseFlexibleEntry(raw) {
+      const cleaned = raw.trim();
+      const norm = normalizeText(cleaned);
+
+      // 1. Extract amount from anywhere in the string (before or after text, with $, COP, dots, commas, k, mil, m, millones, palo/palos)
+      const amountRegex = /(?:\$|cop|usd|brl|r\$|jpy|¥|eur|€)?\s*(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|mil|m|millon|millones|palo|palos)?\b/i;
+      const numMatch = cleaned.match(amountRegex);
+
+      let amount = 0;
+      let matchedAmountStr = "";
+      if (numMatch) {
+        matchedAmountStr = numMatch[0];
+        const token = numMatch[1];
+        const unit = normalizeText(numMatch[2] || "");
+        let base = 0;
+
+        if (/^\d{1,3}(?:\.\d{3})+$/.test(token)) {
+          base = Number(token.replace(/\./g, ""));
+        } else if (/^\d{1,3}(?:,\d{3})+$/.test(token)) {
+          base = Number(token.replace(/,/g, ""));
+        } else {
+          base = parseFloat(token.replace(",", "."));
+        }
+
+        if (unit === "k" || unit === "mil") base *= 1000;
+        else if (unit === "m" || unit === "millon" || unit === "millones" || unit === "palo" || unit === "palos") base *= 1000000;
+
+        amount = (state.currency === "COP" || state.currency === "JPY") ? Math.round(base) : Number(base.toFixed(2));
+      }
+
+      // 2. Detect shared goal / Dúo savings intent (e.g. "1000000 ahorros con bonos", "meta viaje 500k")
+      const isDuoGoalPhrase = /\b(meta|metas|ahorro juntos|ahorros con bonos|ahorro compartido|duo)\b/.test(norm);
+      let matchedGoal = null;
+      if (state.duoGoals.length > 0) {
+        matchedGoal = state.duoGoals.find(g => norm.includes(normalizeText(g.title))) || (isDuoGoalPhrase ? state.duoGoals[0] : null);
+      }
+
+      // 3. Detect Income vs Expense
+      const isIncome = !isDuoGoalPhrase && /\b(bono|bonos|nomina|salario|sueldo|prima|ingreso|ingresos|quincena|pago recibido|me pagaron|recibi|ganancia|reembolso|extra|income|salary|bonus|給料|ボーナス)\b/.test(norm);
+
+      // 4. Detect Account if mentioned in text (e.g. "bono 2m bancolombia", "cafe 8k nequi")
+      let matchedAccount = state.accounts.find(a => norm.includes(normalizeText(a.name)));
+      if (!matchedAccount && state.selectedAccountFilter) {
+        matchedAccount = state.accounts.find(a => a.id === state.selectedAccountFilter);
+      }
+      if (!matchedAccount && state.accounts.length > 0) {
+        matchedAccount = state.accounts[0];
+      }
+
+      // 5. Detect Category if mentioned or if "ahorro/ahorros" matches savings bucket
+      let matchedCat = null;
+      if (!isIncome) {
+        matchedCat = state.categories.find(c => norm.includes(normalizeText(c.name)));
+        if (!matchedCat && /\b(ahorro|ahorros|inversion|reserva)\b/.test(norm)) {
+          matchedCat = state.categories.find(c => c.bucket === "ahorros");
+        }
+      }
+
+      // 6. Clean concept title by removing amount token and connector prepositions
+      let title = (matchedAmountStr ? cleaned.replace(matchedAmountStr, " ") : cleaned)
+        .replace(/\s+/g, " ")
+        .replace(/^[-–:.,\s]+|[-–:.,\s]+$/g, "")
+        .trim();
+
+      if (matchedAccount) {
+        const accRegex = new RegExp("\\b(?:en|a|por|desde|con)?\\s*" + matchedAccount.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+        title = title.replace(accRegex, "").replace(/\s+/g, " ").trim();
+      }
+
+      if (!title) {
+        if (isDuoGoalPhrase && matchedGoal) title = matchedGoal.title;
+        else title = isIncome ? t("incomes") : t("expenses");
+      } else {
+        title = title.charAt(0).toUpperCase() + title.slice(1);
+      }
+
+      return {
+        type: isIncome ? "income" : "expense",
+        isDuoGoal: Boolean(isDuoGoalPhrase && matchedGoal),
+        matchedGoal,
+        title,
+        amount,
+        accountId: matchedAccount ? matchedAccount.id : "",
+        categoryId: matchedCat ? matchedCat.id : "",
+        source: /\b(bono|bonos)\b/.test(norm) ? "Bono / Extra" : "Quincena"
+      };
+    }
+
+    function handleQuickParse() {
+      const inputEl = document.getElementById("quickInput");
+      const raw = inputEl.value.trim();
+      if (!raw) {
+        openMovementModal("expense");
+        return;
+      }
+
+      const parsed = parseFlexibleEntry(raw);
+      inputEl.value = "";
+
+      // If no valid amount was detected, open pre-filled modal so user can enter amount
+      if (!parsed.amount || parsed.amount <= 0) {
+        openMovementModal(parsed.type, null, {
+          title: parsed.title,
+          amount: "",
+          accountId: parsed.accountId,
+          categoryId: parsed.categoryId
+        });
+        return;
+      }
+
+      // If phrase maps directly to a Dúo shared goal (e.g. "1000000 ahorros con bonos")
+      if (parsed.isDuoGoal && parsed.matchedGoal) {
+        const contribId = uid("cnt");
+        const movId = uid("mov");
+        state.duoContributions.unshift({
+          id: contribId,
+          goalId: parsed.matchedGoal.id,
+          goalTitle: parsed.matchedGoal.title,
+          amount: parsed.amount,
+          author: state.userName,
+          source: parsed.source,
+          month: state.selectedMonth,
+          dateLabel: new Date().toLocaleDateString((CURRENCIES[state.currency] || CURRENCIES.COP).locale, { day: "2-digit", month: "short" })
+        });
+        if (parsed.accountId) {
+          applyAccountDelta(parsed.accountId, -parsed.amount);
+        }
+        state.movements.unshift({
+          id: movId,
+          type: "expense",
+          title: `Meta Dúo: ${parsed.matchedGoal.title} (${parsed.source})`,
+          amount: parsed.amount,
+          month: state.selectedMonth,
+          period: state.period === "month" ? "q1" : state.period,
+          day: new Date().getDate(),
+          accountId: parsed.accountId,
+          categoryId: parsed.categoryId,
+          duoContributionId: contribId
+        });
+        saveState(true);
+        showQuickToast(`✓ ${parsed.matchedGoal.title}: +${formatMoney(parsed.amount)}`, () => {
+          openMovementModal("expense", movId);
+        });
+        return;
+      }
+
+      // Otherwise instant-save the movement and offer 1-tap Edit toast
+      const movId = uid("mov");
+      const activePeriod = state.period === "month" ? "q1" : state.period;
+      state.movements.unshift({
+        id: movId,
+        type: parsed.type,
+        title: parsed.title,
+        amount: parsed.amount,
+        month: state.selectedMonth,
+        period: activePeriod,
+        day: new Date().getDate(),
+        accountId: parsed.accountId,
+        categoryId: parsed.categoryId
+      });
+
+      applyAccountDelta(parsed.accountId, parsed.type === "income" ? parsed.amount : -parsed.amount);
+      saveState();
+
+      const sign = parsed.type === "income" ? "+" : "-";
+      const acc = state.accounts.find(a => a.id === parsed.accountId);
+      const accLabel = acc ? ` · ${acc.name}` : "";
+      showQuickToast(`✓ ${parsed.title}: ${sign}${formatMoney(parsed.amount)}${accLabel}`, () => {
+        openMovementModal(parsed.type, movId);
+      });
+    }
+
+    function applyIncomePreset(label) {
+      const input = document.getElementById("movTitle");
+      if (input) input.value = label;
+    }
+
+    function openMovementModal(defaultType = "expense", movId = null, prefill = {}) {
+      const mov = movId ? state.movements.find(m => m.id === movId) : null;
+      const type = mov ? mov.type : defaultType;
+      const accOptions = state.accounts.length
+        ? state.accounts.map(a => `<option value="${a.id}" ${(mov ? mov.accountId : prefill.accountId) === a.id ? "selected" : ""}>${a.name} (${formatMoney(a.balance)})</option>`).join("")
+        : `<option value="">Sin cuentas (crea una en Resumen)</option>`;
+
+      const catOptions = `<option value="">Sin categoría</option>` + state.categories.map(c =>
+        `<option value="${c.id}" ${(mov ? mov.categoryId : prefill.categoryId) === c.id ? "selected" : ""}>${c.name}</option>`
+      ).join("");
+
+      const defaultPeriod = mov ? mov.period : (state.period === "month" ? "q1" : state.period);
+
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${mov ? t("edit_record_title") : (type === "income" ? t("btn_add_income") : t("quick_expense"))}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="segmented cols-2">
+          <button type="button" id="movTypeExp" class="seg-btn ${type === 'expense' ? 'active' : ''}" onclick="setModalMovType('expense')">${t("expenses")}</button>
+          <button type="button" id="movTypeInc" class="seg-btn ${type === 'income' ? 'active' : ''}" onclick="setModalMovType('income')">${t("incomes")}</button>
+        </div>
+        <input type="hidden" id="movTypeVal" value="${type}" />
+        <div id="incomePresetChips" class="chips-wrap ${type === 'income' ? '' : 'hidden'}">
+          <button type="button" class="chip" onclick="applyIncomePreset('Nómina quincenal')">Nómina quincenal</button>
+          <button type="button" class="chip" onclick="applyIncomePreset('Bono')">Bono</button>
+          <button type="button" class="chip" onclick="applyIncomePreset('Ingreso extra')">Ingreso extra</button>
+        </div>
+        <div class="field-group">
+          <input id="movTitle" class="input" type="text" placeholder="Concepto (ej. Nómina, Bono, Mercado)" value="${mov ? mov.title : (prefill.title || "")}" />
+          <div class="row-2">
+            <input id="movAmount" class="input" type="number" step="any" placeholder="Valor (${state.currency})" value="${mov ? mov.amount : (prefill.amount || "")}" />
+            <select id="movPeriod" class="select">
+              <option value="q1" ${defaultPeriod === "q1" ? "selected" : ""}>${t("period_q1")}</option>
+              <option value="q2" ${defaultPeriod === "q2" ? "selected" : ""}>${t("period_q2")}</option>
+            </select>
+          </div>
+          <select id="movAccount" class="select">${accOptions}</select>
+          <div id="movCatRow" class="${type === 'income' ? 'hidden' : ''}">
+            <select id="movCategory" class="select">${catOptions}</select>
+          </div>
+          <button class="btn-dark" onclick="saveMovement('${mov ? mov.id : ""}')">${t("save_btn")}</button>
+          ${mov ? `<button class="btn-danger" onclick="deleteMovement('${mov.id}')">Eliminar registro</button>` : ""}
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function setModalMovType(t) {
+      document.getElementById("movTypeVal").value = t;
+      document.getElementById("movTypeExp").classList.toggle("active", t === "expense");
+      document.getElementById("movTypeInc").classList.toggle("active", t === "income");
+      document.getElementById("movCatRow").classList.toggle("hidden", t === "income");
+      document.getElementById("incomePresetChips").classList.toggle("hidden", t !== "income");
+    }
+
+    function applyAccountDelta(accountId, delta) {
+      if (!accountId) return;
+      const acc = state.accounts.find(a => a.id === accountId);
+      if (acc) acc.balance = Math.max(0, (Number(acc.balance) || 0) + delta);
+    }
+
+    function syncLinkedRecordOnEditOrDelete(mov, newAmount = 0) {
+      let touchedDuo = false;
+      if (mov.debtId) {
+        const d = state.debts.find(x => x.id === mov.debtId);
+        if (d) {
+          const diff = newAmount - mov.amount;
+          if (mov.isCardPurchase) {
+            d.balance = Math.max(0, d.balance + diff);
+          } else {
+            d.balance = Math.max(0, d.balance - diff);
+            if (newAmount === 0) {
+              d.paidHistory = (d.paidHistory || []).filter(h => h.movId !== mov.id);
+            } else {
+              const hItem = (d.paidHistory || []).find(h => h.movId === mov.id);
+              if (hItem) hItem.amount = newAmount;
+            }
+          }
+        }
+      }
+      if (mov.duoContributionId) {
+        if (newAmount === 0) {
+          state.duoContributions = state.duoContributions.filter(c => c.id !== mov.duoContributionId);
+        } else {
+          const cItem = state.duoContributions.find(c => c.id === mov.duoContributionId);
+          if (cItem) cItem.amount = newAmount;
+        }
+        touchedDuo = true;
+      }
+      if (newAmount === 0) {
+        state.categories.forEach(c => {
+          if (c.paidMonths) {
+            Object.keys(c.paidMonths).forEach(k => {
+              if (c.paidMonths[k] === mov.id) delete c.paidMonths[k];
+            });
+          }
+        });
+      }
+      return touchedDuo;
+    }
+
+    function saveMovement(movId) {
+      const type = document.getElementById("movTypeVal").value;
+      const title = document.getElementById("movTitle").value.trim() || (type === "income" ? t("incomes") : t("expenses"));
+      const amount = Math.abs(Number(document.getElementById("movAmount").value) || 0);
+      const period = document.getElementById("movPeriod").value;
+      const accountId = document.getElementById("movAccount").value;
+      const categoryId = type === "expense" ? document.getElementById("movCategory").value : "";
+
+      if (!amount) return;
+
+      let touchedDuo = false;
+
+      if (movId) {
+        const old = state.movements.find(m => m.id === movId);
+        if (old) {
+          applyAccountDelta(old.accountId, old.type === "income" ? -old.amount : old.amount);
+          touchedDuo = syncLinkedRecordOnEditOrDelete(old, amount);
+          Object.assign(old, { type, title, amount, period, accountId, categoryId });
+        }
+      } else {
+        const today = new Date();
+        state.movements.unshift({
+          id: uid("mov"),
+          type,
+          title,
+          amount,
+          month: state.selectedMonth,
+          period,
+          day: today.getDate(),
+          accountId,
+          categoryId
+        });
+      }
+
+      applyAccountDelta(accountId, type === "income" ? amount : -amount);
+      closeModal();
+      saveState(touchedDuo);
+    }
+
+    function deleteMovement(movId, skipSave = false) {
+      let touchedDuo = false;
+      const old = state.movements.find(m => m.id === movId);
+      if (old) {
+        applyAccountDelta(old.accountId, old.type === "income" ? -old.amount : old.amount);
+        touchedDuo = syncLinkedRecordOnEditOrDelete(old, 0);
+        state.movements = state.movements.filter(m => m.id !== movId);
+      }
+      closeModal();
+      if (!skipSave) saveState(touchedDuo);
+    }
+
+    /* Rollover */
+    function openRolloverModal() {
+      const key = `${state.year}-${state.selectedMonth}-${state.period}`;
+      const prevBal = getPreviousRolloverAvailable();
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">Saldo anterior disponible</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">
+          Tienes <strong>${formatMoney(prevBal)} ${state.currency}</strong> sin gastar del corte anterior. Puedes sumarlo al disponible de este período.
+        </p>
+        <button class="btn-dark" onclick="applyRollover('${key}', ${prevBal})">Sumar ${formatMoney(prevBal)} al corte actual</button>
+      `;
+      showModalHtml(html);
+    }
+
+    function applyRollover(key, amount) {
+      state.rollovers[key] = amount;
+      closeModal();
+      saveState();
+    }
+
+    function getPreviousRolloverAvailable() {
+      const key = `${state.year}-${state.selectedMonth}-${state.period}`;
+      if (state.rollovers[key]) return 0;
+      let prevMonth = state.selectedMonth;
+      let prevPeriod = "q1";
+      if (state.period === "q2") {
+        prevPeriod = "q1";
+      } else {
+        prevMonth = state.selectedMonth - 1;
+        prevPeriod = "q2";
+      }
+      if (prevMonth < 0) return 0;
+      const prevItems = state.movements.filter(m => m.month === prevMonth && m.period === prevPeriod);
+      const inc = prevItems.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
+      const exp = prevItems.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
+      return Math.max(0, inc - exp);
+    }
+
+    /* Presupuesto */
+    function openCategoryModal(catId = null) {
+      const cat = catId ? state.categories.find(c => c.id === catId) : null;
+      const bucket = cat ? cat.bucket : state.budgetBucket;
+      const payableDebts = state.debts.filter(d => d.debtType !== "lent");
+      const debtLinkOptions = `<option value="">${t("no_linked_debt")}</option>` + payableDebts.map(d =>
+        `<option value="${d.id}" ${(cat && cat.linkedDebtId === d.id) ? "selected" : ""}>${d.name} (${formatMoney(d.balance)})</option>`
+      ).join("");
+
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${cat ? t("edit_category_title") : t("new_category_title")}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field-group">
+          <select id="catBucket" class="select">
+            <option value="necesidades" ${bucket === "necesidades" ? "selected" : ""}>${t("needs")} (${state.splitNeeds}%)</option>
+            <option value="deseos" ${bucket === "deseos" ? "selected" : ""}>${t("wants")} (${state.splitWants}%)</option>
+            <option value="ahorros" ${bucket === "ahorros" ? "selected" : ""}>${t("savings")} (${state.splitSavings}%)</option>
+          </select>
+          <input id="catName" class="input" type="text" placeholder="Nombre (ej. Mercado, Arriendo, Cuota Tarjeta)" value="${cat ? cat.name : ""}" />
+          <div class="row-2">
+            <input id="catAmount" class="input" type="number" step="any" placeholder="Presupuesto (${state.currency})" value="${cat ? cat.budget : ""}" />
+            <select id="catRecurrence" class="select">
+              <option value="variable" ${cat && !cat.isFixed ? "selected" : ""}>${t("variable_lbl")}</option>
+              <option value="fixed" ${cat && cat.isFixed ? "selected" : ""}>${t("fixed_monthly_lbl")}</option>
+            </select>
+          </div>
+          ${payableDebts.length ? `
+          <div>
+            <label class="field-label">${t("link_debt_lbl")}</label>
+            <select id="catLinkedDebt" class="select">${debtLinkOptions}</select>
+          </div>` : `<input type="hidden" id="catLinkedDebt" value="" />`}
+          <button class="btn-dark" onclick="saveCategory('${cat ? cat.id : ""}')">Guardar categoría</button>
+          ${cat ? `<button class="btn-danger" onclick="deleteCategory('${cat.id}')">Eliminar categoría</button>` : ""}
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function saveCategory(catId) {
+      const bucket = document.getElementById("catBucket").value;
+      const name = document.getElementById("catName").value.trim();
+      const budget = Math.max(0, Number(document.getElementById("catAmount").value) || 0);
+      const isFixed = document.getElementById("catRecurrence").value === "fixed";
+      const linkedDebtEl = document.getElementById("catLinkedDebt");
+      const linkedDebtId = linkedDebtEl ? linkedDebtEl.value : "";
+      if (!name) return;
+
+      if (catId) {
+        const c = state.categories.find(x => x.id === catId);
+        if (c) Object.assign(c, { bucket, name, budget, isFixed, linkedDebtId });
+      } else {
+        state.categories.push({ id: uid("cat"), bucket, name, budget, isFixed, linkedDebtId, paidMonths: {} });
+      }
+      closeModal();
+      saveState();
+    }
+
+    function deleteCategory(catId) {
+      state.categories = state.categories.filter(c => c.id !== catId);
+      closeModal();
+      saveState();
+    }
+
+    function getFixedPaidKey() {
+      const activePeriod = state.period === "month" ? "q1" : state.period;
+      return `${state.year}-${state.selectedMonth}-${activePeriod}`;
+    }
+
+    function toggleFixedPaid(catId, e) {
+      e.stopPropagation();
+      const cat = state.categories.find(c => c.id === catId);
+      if (!cat) return;
+      const mKey = getFixedPaidKey();
+      if (!cat.paidMonths) cat.paidMonths = {};
+
+      if (cat.paidMonths[mKey]) {
+        const movId = cat.paidMonths[mKey];
+        delete cat.paidMonths[mKey];
+        deleteMovement(movId);
+        return;
+      }
+
+      const primaryAcc = state.accounts[0] ? state.accounts[0].id : "";
+      const movId = uid("mov");
+      const activePeriod = state.period === "month" ? "q1" : state.period;
+      cat.paidMonths[mKey] = movId;
+
+      if (cat.linkedDebtId) {
+        const linkedDebt = state.debts.find(d => d.id === cat.linkedDebtId);
+        if (linkedDebt) {
+          linkedDebt.balance = Math.max(0, linkedDebt.balance - cat.budget);
+          if (!linkedDebt.paidHistory) linkedDebt.paidHistory = [];
+          linkedDebt.paidHistory.push({ movId, month: state.selectedMonth, amount: cat.budget, isCollection: false });
+        }
+      }
+
+      state.movements.unshift({
+        id: movId,
+        type: "expense",
+        title: cat.name,
+        amount: cat.budget,
+        month: state.selectedMonth,
+        period: activePeriod,
+        day: new Date().getDate(),
+        accountId: primaryAcc,
+        categoryId: cat.id,
+        debtId: cat.linkedDebtId || ""
+      });
+      applyAccountDelta(primaryAcc, -cat.budget);
+      saveState();
+    }
+
+    /* Deudas (Tarjetas con Corte/Pago + Préstamos + Prestado a alguien / Me prestaron) */
+    function openDebtModal(debtId = null) {
+      const d = debtId ? state.debts.find(x => x.id === debtId) : null;
+      const debtType = d ? (d.debtType || "loan") : "card";
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${d ? t("edit_debt_title") : t("new_debt")}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field-group">
+          <div>
+            <label class="field-label">Tipo</label>
+            <select id="debtType" class="select" onchange="toggleDebtModalFields(this.value)">
+              <option value="card" ${debtType === "card" ? "selected" : ""}>${t("debt_type_card")}</option>
+              <option value="loan" ${debtType === "loan" ? "selected" : ""}>${t("debt_type_loan")}</option>
+              <option value="lent" ${debtType === "lent" ? "selected" : ""}>${t("debt_type_lent")}</option>
+              <option value="borrowed" ${debtType === "borrowed" ? "selected" : ""}>${t("debt_type_borrowed")}</option>
+            </select>
+          </div>
+          <input id="debtName" class="input" type="text" placeholder="Nombre o persona (ej. Tarjeta Nu, Camilo, Papá)" value="${d ? d.name : ""}" />
+          <div class="row-2">
+            <div>
+              <label class="field-label" id="debtBalLabel">Saldo actual (${state.currency})</label>
+              <input id="debtBalance" class="input" type="number" step="any" placeholder="0" value="${d ? d.balance : ""}" />
+            </div>
+            <div id="debtQuotaWrap">
+              <label class="field-label" id="debtQuotaLabel">Pago mín. / Cuota</label>
+              <input id="debtQuota" class="input" type="number" step="any" placeholder="0" value="${d ? d.quota : ""}" />
+            </div>
+          </div>
+          <div id="debtCardDatesRow" class="row-2">
+            <div>
+              <label class="field-label">${t("cut_day_lbl")} (1-31)</label>
+              <input id="debtCutDay" class="input" type="number" min="1" max="31" placeholder="Ej. 20" value="${d && d.cutDay ? d.cutDay : ""}" />
+            </div>
+            <div>
+              <label class="field-label">${t("pay_day_lbl")} (1-31)</label>
+              <input id="debtDueDay" class="input" type="number" min="1" max="31" placeholder="Ej. 5" value="${d ? d.dueDay : ""}" />
+            </div>
+          </div>
+          <div id="debtSingleDateRow" class="row-2 hidden">
+            <div>
+              <label class="field-label" id="debtSingleDateLabel">Día de pago / retorno</label>
+              <input id="debtDueDayAlt" class="input" type="number" min="1" max="31" placeholder="1-31" value="${d ? d.dueDay : ""}" />
+            </div>
+            <div id="debtBucketWrap">
+              <label class="field-label">Categoría</label>
+              <select id="debtBucket" class="select">
+                <option value="necesidades" ${d && d.bucket === "necesidades" ? "selected" : ""}>${t("needs")}</option>
+                <option value="deseos" ${d && d.bucket === "deseos" ? "selected" : ""}>${t("wants")}</option>
+              </select>
+            </div>
+          </div>
+          <div id="debtLimitRow">
+            <label class="field-label">Cupo total de la tarjeta (opcional)</label>
+            <input id="debtLimit" class="input" type="number" step="any" placeholder="Cupo máximo (${state.currency})" value="${d && d.creditLimit ? d.creditLimit : ""}" />
+          </div>
+          <button class="btn-dark" onclick="saveDebt('${d ? d.id : ""}')">${t("save_btn")}</button>
+          ${d ? `<button class="btn-danger" onclick="deleteDebt('${d.id}')">Eliminar</button>` : ""}
+        </div>
+      `;
+      showModalHtml(html);
+      toggleDebtModalFields(debtType);
+    }
+
+    function toggleDebtModalFields(debtType) {
+      const isCard = debtType === "card";
+      const isPeer = debtType === "lent" || debtType === "borrowed";
+      document.getElementById("debtCardDatesRow").classList.toggle("hidden", !isCard);
+      document.getElementById("debtLimitRow").classList.toggle("hidden", !isCard);
+      document.getElementById("debtSingleDateRow").classList.toggle("hidden", isCard);
+      document.getElementById("debtQuotaWrap").classList.toggle("hidden", isPeer);
+      document.getElementById("debtBucketWrap").classList.toggle("hidden", debtType === "lent");
+
+      document.getElementById("debtBalLabel").textContent =
+        debtType === "lent" ? `Monto prestado (${state.currency})` : `Saldo actual (${state.currency})`;
+      document.getElementById("debtSingleDateLabel").textContent =
+        debtType === "lent" ? "Día estimado de cobro" : "Día de pago";
+    }
+
+    function saveDebt(debtId) {
+      const debtType = document.getElementById("debtType").value;
+      const name = document.getElementById("debtName").value.trim();
+      const balance = Math.max(0, Number(document.getElementById("debtBalance").value) || 0);
+      const isPeer = debtType === "lent" || debtType === "borrowed";
+      const quota = isPeer ? 0 : Math.max(0, Number(document.getElementById("debtQuota").value) || 0);
+      const cutDay = debtType === "card"
+        ? Math.min(31, Math.max(1, Number(document.getElementById("debtCutDay").value) || 20))
+        : null;
+      const rawDue = debtType === "card"
+        ? document.getElementById("debtDueDay").value
+        : document.getElementById("debtDueDayAlt").value;
+      const dueDay = Math.min(31, Math.max(1, Number(rawDue) || 15));
+      const creditLimit = debtType === "card"
+        ? Math.max(0, Number(document.getElementById("debtLimit").value) || 0)
+        : 0;
+      const bucket = document.getElementById("debtBucket").value;
+
+      if (!name) return;
+
+      if (debtId) {
+        const d = state.debts.find(x => x.id === debtId);
+        if (d) Object.assign(d, { debtType, name, balance, quota, cutDay, dueDay, creditLimit, bucket });
+      } else {
+        state.debts.push({
+          id: uid("debt"),
+          debtType,
+          name,
+          balance,
+          quota,
+          cutDay,
+          dueDay,
+          creditLimit,
+          bucket,
+          paidHistory: []
+        });
+      }
+      closeModal();
+      saveState();
+    }
+
+    function deleteDebt(debtId) {
+      state.debts = state.debts.filter(d => d.id !== debtId);
+      closeModal();
+      saveState();
+    }
+
+    function openPayDebtModal(debtId) {
+      const d = state.debts.find(x => x.id === debtId);
+      if (!d) return;
+      const isLent = d.debtType === "lent";
+      const accOptions = state.accounts.length
+        ? state.accounts.map(a => `<option value="${a.id}">${a.name} (${formatMoney(a.balance)})</option>`).join("")
+        : `<option value="">Sin cuentas registradas</option>`;
+      const defaultAmt = isLent ? d.balance : Math.min(d.quota || d.balance, d.balance);
+
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${isLent ? t("collect_btn") : t("pay_btn")} · ${d.name}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field-group">
+          <input id="payDebtAmt" class="input" type="number" step="any" value="${defaultAmt}" placeholder="Monto (${state.currency})" />
+          <select id="payDebtAcc" class="select">${accOptions}</select>
+          <button class="btn-dark" onclick="confirmPayDebt('${d.id}')">${isLent ? "Confirmar cobro" : "Confirmar pago"}</button>
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function confirmPayDebt(debtId) {
+      const d = state.debts.find(x => x.id === debtId);
+      const amount = Math.max(0, Number(document.getElementById("payDebtAmt").value) || 0);
+      const accountId = document.getElementById("payDebtAcc").value;
+      if (!d || !amount) return;
+
+      const isLent = d.debtType === "lent";
+      const movId = uid("mov");
+      d.balance = Math.max(0, d.balance - amount);
+      if (!d.paidHistory) d.paidHistory = [];
+      d.paidHistory.push({ movId, month: state.selectedMonth, amount, isCollection: isLent });
+
+      const matchingCat = !isLent
+        ? (state.categories.find(c => c.linkedDebtId === d.id) || state.categories.find(c => c.bucket === d.bucket))
+        : null;
+      state.movements.unshift({
+        id: movId,
+        type: isLent ? "income" : "expense",
+        title: isLent ? `Cobro préstamo: ${d.name}` : `Pago ${d.name}`,
+        amount,
+        month: state.selectedMonth,
+        period: state.period === "month" ? "q1" : state.period,
+        day: new Date().getDate(),
+        accountId,
+        categoryId: matchingCat ? matchingCat.id : "",
+        debtId: d.id
+      });
+
+      applyAccountDelta(accountId, isLent ? amount : -amount);
+      closeModal();
+      saveState();
+    }
+
+    function getCardCycleStatus(d) {
+      const cutDay = Math.min(31, Math.max(1, Number(d.cutDay) || 20));
+      const dueDay = Math.min(31, Math.max(1, Number(d.dueDay) || 5));
+      const todayDay = new Date().getDate();
+      if (todayDay === cutDay) return t("cycle_today_cut");
+      if (todayDay < cutDay) {
+        const diff = cutDay - todayDay;
+        return `${diff} ${t("cycle_days_left")}`;
+      }
+      return `${t("cycle_pay_window")} · ${t("pay_day_lbl")} ${dueDay}`;
+    }
+
+    function openCardPurchaseModal(debtId) {
+      const d = state.debts.find(x => x.id === debtId);
+      if (!d) return;
+      const catOptions = `<option value="">Sin categoría</option>` + state.categories.map(c =>
+        `<option value="${c.id}" ${c.linkedDebtId === d.id ? "selected" : ""}>${c.name}</option>`
+      ).join("");
+
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${t("card_buy_btn")} · ${d.name}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field-group">
+          <input id="cardBuyTitle" class="input" type="text" placeholder="Concepto (ej. Cena, Mercado, Suscripción)" />
+          <div class="row-2">
+            <input id="cardBuyAmt" class="input" type="number" step="any" placeholder="Monto (${state.currency})" />
+            <select id="cardBuyCat" class="select">${catOptions}</select>
+          </div>
+          <button class="btn-dark" onclick="confirmCardPurchase('${d.id}')">Registrar compra en tarjeta</button>
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function confirmCardPurchase(debtId) {
+      const d = state.debts.find(x => x.id === debtId);
+      const amount = Math.max(0, Number(document.getElementById("cardBuyAmt").value) || 0);
+      const title = document.getElementById("cardBuyTitle").value.trim() || `${d ? d.name : "Tarjeta"} (${t("card_badge")})`;
+      const categoryId = document.getElementById("cardBuyCat").value;
+      if (!d || !amount) return;
+
+      d.balance = (Number(d.balance) || 0) + amount;
+      const movId = uid("mov");
+      state.movements.unshift({
+        id: movId,
+        type: "expense",
+        title,
+        amount,
+        month: state.selectedMonth,
+        period: state.period === "month" ? "q1" : state.period,
+        day: new Date().getDate(),
+        accountId: "",
+        categoryId,
+        debtId: d.id,
+        isCardPurchase: true
+      });
+
+      closeModal();
+      saveState();
+    }
+
+    /* Dúo: Mercado & Metas Juntos */
+    function quickAddMarket(name) {
+      state.marketItems.unshift({
+        id: uid("mkt"),
+        name,
+        qty: "1 und",
+        addedBy: state.userName,
+        checked: false
+      });
+      saveState(true);
+    }
+
+    function addMarketItem() {
+      const name = document.getElementById("marketItemName").value.trim();
+      const qty = document.getElementById("marketItemQty").value.trim() || "1 und";
+      const addedBy = document.getElementById("marketItemBy").value || state.userName;
+      if (!name) return;
+
+      state.marketItems.unshift({
+        id: uid("mkt"),
+        name,
+        qty,
+        addedBy,
+        checked: false
+      });
+      document.getElementById("marketItemName").value = "";
+      document.getElementById("marketItemQty").value = "";
+      saveState(true);
+    }
+
+    function toggleMarketItem(id) {
+      const item = state.marketItems.find(i => i.id === id);
+      if (item) {
+        item.checked = !item.checked;
+        item.checkedBy = item.checked ? state.userName : "";
+        saveState(true);
+      }
+    }
+
+    function deleteMarketItem(id, e) {
+      e.stopPropagation();
+      state.marketItems = state.marketItems.filter(i => i.id !== id);
+      saveState(true);
+    }
+
+    function clearCheckedMarket() {
+      state.marketItems = state.marketItems.filter(i => !i.checked);
+      saveState(true);
+    }
+
+    function openGoalModal(goalId = null) {
+      const g = goalId ? state.duoGoals.find(x => x.id === goalId) : null;
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${g ? "Editar meta" : t("create_goal")}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field-group">
+          <input id="goalTitle" class="input" type="text" placeholder="Nombre de la meta (ej. Viaje, Fondo hogar)" value="${g ? g.title : ""}" />
+          <input id="goalTarget" class="input" type="number" step="any" placeholder="Meta total (${state.currency})" value="${g ? g.target : ""}" />
+          <button class="btn-dark" onclick="saveGoal('${g ? g.id : ""}')">Guardar meta</button>
+          ${g ? `<button class="btn-danger" onclick="deleteGoal('${g.id}')">Eliminar meta</button>` : ""}
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function saveGoal(goalId) {
+      const title = document.getElementById("goalTitle").value.trim();
+      const target = Math.max(0, Number(document.getElementById("goalTarget").value) || 0);
+      if (!title || !target) return;
+
+      if (goalId) {
+        const g = state.duoGoals.find(x => x.id === goalId);
+        if (g) Object.assign(g, { title, target });
+      } else {
+        state.duoGoals.push({ id: uid("goal"), title, target });
+      }
+      closeModal();
+      saveState(true);
+    }
+
+    function deleteGoal(goalId) {
+      state.duoGoals = state.duoGoals.filter(g => g.id !== goalId);
+      state.duoContributions = state.duoContributions.filter(c => c.goalId !== goalId);
+      closeModal();
+      saveState(true);
+    }
+
+    function openContributeModal(goalId) {
+      const g = state.duoGoals.find(x => x.id === goalId);
+      if (!g) return;
+      const accOptions = `<option value="">No descontar de cuenta local</option>` + state.accounts.map(a =>
+        `<option value="${a.id}">${a.name} (${formatMoney(a.balance)})</option>`
+      ).join("");
+
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">Aportar a ${g.title}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.4;">
+          Puedes aportar cualquier monto de tu quincena o bonos completos sin límite del ${state.splitSavings}%.
+        </p>
+        <div class="field-group">
+          <input id="contribAmt" class="input" type="number" step="any" placeholder="Monto del aporte (${state.currency})" />
+          <div class="row-2">
+            <select id="contribAuthor" class="select">
+              <option value="${state.userName}">${state.userName}</option>
+              <option value="${state.partnerName}">${state.partnerName}</option>
+            </select>
+            <select id="contribSource" class="select">
+              <option value="Quincena">Quincena</option>
+              <option value="Bono / Extra">Bono / Extra (libre)</option>
+            </select>
+          </div>
+          <select id="contribAcc" class="select">${accOptions}</select>
+          <button class="btn-dark" onclick="saveContribution('${g.id}')">Registrar aporte</button>
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function saveContribution(goalId) {
+      const amount = Math.max(0, Number(document.getElementById("contribAmt").value) || 0);
+      const author = document.getElementById("contribAuthor").value;
+      const source = document.getElementById("contribSource").value;
+      const accountId = document.getElementById("contribAcc").value;
+      const g = state.duoGoals.find(x => x.id === goalId);
+      if (!amount || !g) return;
+
+      const contribId = uid("cnt");
+      state.duoContributions.unshift({
+        id: contribId,
+        goalId,
+        goalTitle: g.title,
+        amount,
+        author,
+        source,
+        month: state.selectedMonth,
+        dateLabel: new Date().toLocaleDateString((CURRENCIES[state.currency] || CURRENCIES.COP).locale, { day: "2-digit", month: "short" })
+      });
+
+      if (accountId && author === state.userName) {
+        applyAccountDelta(accountId, -amount);
+        state.movements.unshift({
+          id: uid("mov"),
+          type: "expense",
+          title: `Meta Dúo: ${g.title} (${source})`,
+          amount,
+          month: state.selectedMonth,
+          period: state.period === "month" ? "q1" : state.period,
+          day: new Date().getDate(),
+          accountId,
+          categoryId: "",
+          duoContributionId: contribId
+        });
+      }
+
+      closeModal();
+      saveState(true);
+    }
+
+    function deleteDuoContribution(contribId, e) {
+      if (e) e.stopPropagation();
+      const linkedMov = state.movements.find(m => m.duoContributionId === contribId);
+      if (linkedMov) {
+        deleteMovement(linkedMov.id, true);
+      }
+      state.duoContributions = state.duoContributions.filter(c => c.id !== contribId);
+      saveState(true);
+    }
+
+    /* Independent Code-Only Real-Time Sync inside Dúo */
+    function getDuoTopic(code) {
+      return "compi_duo_room_" + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    async function pushDuoToCloud() {
+      if (!state.duoRoomCode) return;
+      const topic = getDuoTopic(state.duoRoomCode);
+      const payload = {
+        marketItems: state.marketItems,
+        duoGoals: state.duoGoals,
+        duoContributions: state.duoContributions,
+        updatedAt: state.duoLastUpdated || Date.now()
+      };
+      try {
+        await fetch(`${BUILTIN_SYNC_RELAY}/${topic}`, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {}
+    }
+
+    async function pullDuoFromCloud() {
+      if (!state.duoRoomCode) return;
+      const topic = getDuoTopic(state.duoRoomCode);
+      try {
+        const res = await fetch(`${BUILTIN_SYNC_RELAY}/${topic}/json?poll=1&since=all`);
+        if (!res.ok) return;
+        const text = await res.text();
+        const lines = text.trim().split("\n").filter(Boolean);
+        for (let i = lines.length - 1; i >= 0; i--) {
+          const evt = JSON.parse(lines[i]);
+          if (evt && evt.message) {
+            const data = JSON.parse(evt.message);
+            const remoteTs = Number(data.updatedAt) || 0;
+            if (remoteTs > (state.duoLastUpdated || 0)) {
+              if (Array.isArray(data.marketItems)) state.marketItems = data.marketItems;
+              if (Array.isArray(data.duoGoals)) state.duoGoals = data.duoGoals;
+              if (Array.isArray(data.duoContributions)) state.duoContributions = data.duoContributions;
+              state.duoLastUpdated = remoteTs;
+              localStorage.setItem("compi_v3_state", JSON.stringify(state));
+              render();
+            }
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function startSyncLoop() {
+      if (syncTimer) clearInterval(syncTimer);
+      if (state.duoRoomCode) {
+        pullDuoFromCloud();
+        syncTimer = setInterval(pullDuoFromCloud, 6000);
+      }
+    }
+
+    function generateNewDuoCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let suffix = "";
+      for (let i = 0; i < 4; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+      return "CP-" + suffix;
+    }
+
+    function openDuoSyncModal() {
+      const hasCode = Boolean(state.duoRoomCode);
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${t("duo_modal_title")}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${t("duo_modal_desc")}</p>
+        <div class="field-group">
+          <div class="row-2">
+            <div>
+              <label class="field-label">${t("your_name")}</label>
+              <input id="duoUserNameInput" class="input" type="text" value="${state.userName}" />
+            </div>
+            <div>
+              <label class="field-label">${t("partner_name")}</label>
+              <input id="duoPartnerNameInput" class="input" type="text" value="${state.partnerName}" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">${t("opt1_generate")}</label>
+            ${hasCode ? `
+              <div class="code-display-box">
+                <span class="code-value" id="myDuoCodeText">${state.duoRoomCode}</span>
+                <button type="button" class="btn-outline" id="copyDuoBtn" onclick="copyDuoCode()">${t("copy_code")}</button>
+              </div>
+              <button type="button" class="btn-outline block" style="margin-top:6px;" onclick="regenerateDuoCode()">Generar nuevo código</button>
+            ` : `
+              <p style="font-size:12.5px; color:var(--ink-faint); margin-bottom:6px; line-height:1.4;">${t("duo_no_code_hint")}</p>
+              <button type="button" class="btn-outline block" onclick="createAppDuoCode()">${t("generate_new_code_btn")}</button>
+            `}
+          </div>
+
+          <div class="divider-or">o</div>
+
+          <div>
+            <label class="field-label">${t("opt2_enter")}</label>
+            <input id="partnerCodeInput" class="input" type="text" placeholder="Ej. CP-84K2" style="text-transform:uppercase;" />
+          </div>
+
+          <button class="btn-dark" onclick="saveDuoSync()">${hasCode ? t("save_btn") : t("connect_partner")}</button>
+          ${hasCode ? `<button type="button" class="btn-danger" onclick="disconnectDuoCode()">${t("disconnect_partner")}</button>` : ""}
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function createAppDuoCode() {
+      const uEl = document.getElementById("duoUserNameInput");
+      const pEl = document.getElementById("duoPartnerNameInput");
+      if (uEl) state.userName = uEl.value.trim() || state.userName;
+      if (pEl) state.partnerName = pEl.value.trim() || state.partnerName;
+      state.duoRoomCode = generateNewDuoCode();
+      saveState(true);
+      startSyncLoop();
+      openDuoSyncModal();
+    }
+
+    function copyDuoCode() {
+      const code = state.duoRoomCode;
+      if (navigator.clipboard && code) {
+        navigator.clipboard.writeText(code);
+      }
+      const btn = document.getElementById("copyDuoBtn");
+      if (btn) btn.textContent = t("copied");
+    }
+
+    function regenerateDuoCode() {
+      state.duoRoomCode = generateNewDuoCode();
+      saveState(true);
+      startSyncLoop();
+      openDuoSyncModal();
+    }
+
+    function disconnectDuoCode() {
+      state.duoRoomCode = "";
+      state.duoLastUpdated = 0;
+      if (syncTimer) clearInterval(syncTimer);
+      closeModal();
+      saveState(false);
+    }
+
+    function saveDuoSync() {
+      state.userName = document.getElementById("duoUserNameInput").value.trim() || state.userName;
+      state.partnerName = document.getElementById("duoPartnerNameInput").value.trim() || state.partnerName;
+      const enteredPartnerCode = document.getElementById("partnerCodeInput").value.trim().toUpperCase();
+      if (enteredPartnerCode) {
+        state.duoRoomCode = enteredPartnerCode;
+        state.duoLastUpdated = 0;
+      }
+      closeModal();
+      saveState(Boolean(state.duoRoomCode));
+      startSyncLoop();
+    }
+
+    /* Global App Settings Modal (Whole App, No Reset, Clean Single-Select Language & Currency) */
+    function openSettingsModal() {
+      const langOptions = [
+        { val: "es", label: "Español" },
+        { val: "pt", label: "Português" },
+        { val: "ja", label: "日本語" },
+        { val: "en", label: "English" }
+      ].map(o => `<option value="${o.val}" ${state.language === o.val ? "selected" : ""}>${o.label}</option>`).join("");
+
+      const currOptions = Object.values(CURRENCIES).map(c =>
+        `<option value="${c.code}" ${state.currency === c.code ? "selected" : ""}>${c.label}</option>`
+      ).join("");
+
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${t("settings_title")}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field-group">
+          <div>
+            <label class="field-label">${t("your_name")}</label>
+            <input id="setGlobalUserName" class="input" type="text" value="${state.userName}" />
+          </div>
+
+          <div>
+            <label class="field-label">${t("split_title")}</label>
+            <div class="row-3">
+              <div>
+                <span class="sec-meta">${t("needs")} (%)</span>
+                <input id="setSplitNeeds" class="input" type="number" min="0" max="100" value="${state.splitNeeds}" />
+              </div>
+              <div>
+                <span class="sec-meta">${t("wants")} (%)</span>
+                <input id="setSplitWants" class="input" type="number" min="0" max="100" value="${state.splitWants}" />
+              </div>
+              <div>
+                <span class="sec-meta">${t("savings")} (%)</span>
+                <input id="setSplitSavings" class="input" type="number" min="0" max="100" value="${state.splitSavings}" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">${t("default_period")}</label>
+            <div class="segmented cols-3">
+              <button type="button" class="seg-btn ${state.defaultPeriod === 'q1' ? 'active' : ''}" data-defp="q1" onclick="selectDefaultPeriodBtn('q1')">${t("period_q1")}</button>
+              <button type="button" class="seg-btn ${state.defaultPeriod === 'q2' ? 'active' : ''}" data-defp="q2" onclick="selectDefaultPeriodBtn('q2')">${t("period_q2")}</button>
+              <button type="button" class="seg-btn ${state.defaultPeriod === 'month' ? 'active' : ''}" data-defp="month" onclick="selectDefaultPeriodBtn('month')">${t("period_month")}</button>
+            </div>
+            <input type="hidden" id="setDefaultPeriodVal" value="${state.defaultPeriod}" />
+          </div>
+
+          <div>
+            <label class="field-label">${t("budget_alert")}</label>
+            <div class="toggle-row">
+              <span style="font-size:13.5px; color:var(--ink-soft);">${t("notify_80")}</span>
+              <label class="switch">
+                <input id="setAlert80" type="checkbox" ${state.alert80 ? "checked" : ""} />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">${t("language_label")}</label>
+            <select id="setLanguage" class="select" onchange="previewLanguageChange(this.value)">${langOptions}</select>
+          </div>
+
+          <div>
+            <label class="field-label">${t("currency_label")}</label>
+            <select id="setCurrency" class="select">${currOptions}</select>
+          </div>
+
+          <div>
+            <label class="field-label">${t("backup_label")}</label>
+            <div class="row-2">
+              <button type="button" class="btn-outline block" onclick="exportBackupJSON()">${t("export_copy")}</button>
+              <button type="button" class="btn-outline block" onclick="document.getElementById('importJsonInput').click()">${t("import_copy")}</button>
+              <input id="importJsonInput" type="file" accept="application/json" class="hidden" onchange="importBackupJSON(event)" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">${t("help_label")}</label>
+            <button type="button" class="btn-outline block" onclick="openOnboarding(1)">${t("view_guide")}</button>
+          </div>
+
+          <button type="button" class="btn-dark" onclick="saveGlobalSettings()">${t("save_settings")}</button>
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function selectDefaultPeriodBtn(p) {
+      document.getElementById("setDefaultPeriodVal").value = p;
+      document.querySelectorAll("[data-defp]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.defp === p);
+      });
+    }
+
+    function previewLanguageChange(lang) {
+      state.language = lang;
+      initMonthSelect();
+      render();
+      openSettingsModal();
+    }
+
+    function saveGlobalSettings() {
+      state.userName = document.getElementById("setGlobalUserName").value.trim() || "Luis Daniel";
+      const n = Math.max(0, Number(document.getElementById("setSplitNeeds").value) || 0);
+      const w = Math.max(0, Number(document.getElementById("setSplitWants").value) || 0);
+      const s = Math.max(0, Number(document.getElementById("setSplitSavings").value) || 0);
+      if (n + w + s > 0) {
+        state.splitNeeds = n;
+        state.splitWants = w;
+        state.splitSavings = s;
+      }
+      state.defaultPeriod = document.getElementById("setDefaultPeriodVal").value || "q1";
+      state.period = state.defaultPeriod;
+      state.alert80 = document.getElementById("setAlert80").checked;
+      state.language = document.getElementById("setLanguage").value;
+      state.currency = document.getElementById("setCurrency").value;
+
+      document.documentElement.lang = state.language;
+      initMonthSelect();
+      closeModal();
+      saveState();
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `compi-respaldo-${state.year}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          state = { ...structuredClone(DEFAULT_STATE), ...imported };
+          initMonthSelect();
+          closeModal();
+          saveState();
+          startSyncLoop();
+        } catch (err) {}
+      };
+      reader.readAsText(file);
+    }
+
+    /* 5-Step Interactive Welcome Tutorial (Omitir advances step-by-step until step 5) */
+    function skipOnboardingStep(step) {
+      if (step < 5) {
+        openOnboarding(step + 1);
+      } else {
+        finishOnboarding();
+      }
+    }
+
+    function openOnboarding(step = 1) {
+      const currOptions = Object.values(CURRENCIES).map(c =>
+        `<option value="${c.code}" ${state.currency === c.code ? "selected" : ""}>${c.label}</option>`
+      ).join("");
+
+      let bodyHtml = "";
+      let primaryBtnHtml = "";
+      let titleText = "";
+
+      if (step === 1) {
+        titleText = t("onboard_s1_title");
+        bodyHtml = `
+          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s1_body")}</p>
+          <div class="field-group">
+            <div>
+              <label class="field-label">${t("currency_label")}</label>
+              <select id="onbCurrency" class="select" onchange="onbChangeCurrency(this.value)">${currOptions}</select>
+            </div>
+            <input id="onbAccName" class="input" type="text" placeholder="Nombre cuenta (ej. Bancolombia, Nequi, Efectivo)" />
+            <div class="row-2">
+              <select id="onbAccType" class="select">
+                <option value="Débito">Débito</option>
+                <option value="Nómina">Nómina</option>
+                <option value="Efectivo">Efectivo</option>
+                <option value="Ahorros">Ahorros</option>
+              </select>
+              <input id="onbAccBal" class="input" type="number" step="any" placeholder="Saldo (${state.currency})" />
+            </div>
+          </div>
+        `;
+        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep1()">${t("onboard_next")}</button>`;
+      } else if (step === 2) {
+        titleText = t("onboard_s2_title");
+        bodyHtml = `
+          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s2_body")}</p>
+          <div class="field-group">
+            <input id="onbQuickTest" class="input" type="text" placeholder="Ej. Café 8k o Nómina 1.5m" oninput="previewOnbQuickParse(this.value)" />
+            <div id="onbQuickPreview" class="onb-preview-box">
+              <span>Escribe un ejemplo arriba para ver cómo se detecta automáticamente.</span>
+            </div>
+          </div>
+        `;
+        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep2()">${t("onboard_next")}</button>`;
+      } else if (step === 3) {
+        titleText = t("onboard_s3_title");
+        bodyHtml = `
+          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s3_body")}</p>
+          <div class="field-group">
+            <div class="row-3">
+              <div>
+                <span class="sec-meta">${t("needs")} (%)</span>
+                <input id="onbSplitN" class="input" type="number" min="0" max="100" value="${state.splitNeeds}" />
+              </div>
+              <div>
+                <span class="sec-meta">${t("wants")} (%)</span>
+                <input id="onbSplitW" class="input" type="number" min="0" max="100" value="${state.splitWants}" />
+              </div>
+              <div>
+                <span class="sec-meta">${t("savings")} (%)</span>
+                <input id="onbSplitS" class="input" type="number" min="0" max="100" value="${state.splitSavings}" />
+              </div>
+            </div>
+            <div class="row-2">
+              <input id="onbCatName" class="input" type="text" placeholder="Categoría (ej. Arriendo)" />
+              <input id="onbCatBudget" class="input" type="number" step="any" placeholder="Tope (${state.currency})" />
+            </div>
+          </div>
+        `;
+        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep3()">${t("onboard_next")}</button>`;
+      } else if (step === 4) {
+        titleText = t("onboard_s4_title");
+        bodyHtml = `
+          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s4_body")}</p>
+          <div class="field-group">
+            <select id="onbDebtType" class="select">
+              <option value="card">${t("debt_type_card")}</option>
+              <option value="loan">${t("debt_type_loan")}</option>
+              <option value="lent">${t("debt_type_lent")}</option>
+              <option value="borrowed">${t("debt_type_borrowed")}</option>
+            </select>
+            <div class="row-2">
+              <input id="onbDebtName" class="input" type="text" placeholder="Nombre (ej. Tarjeta Nu)" />
+              <input id="onbDebtBal" class="input" type="number" step="any" placeholder="Saldo (${state.currency})" />
+            </div>
+          </div>
+        `;
+        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep4()">${t("onboard_next")}</button>`;
+      } else {
+        titleText = t("onboard_s5_title");
+        bodyHtml = `
+          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s5_body")}</p>
+          <div class="field-group">
+            <div class="onb-choice-card primary" onclick="finishOnboarding('solo')">
+              <strong style="font-size:14px;">${t("onboard_solo_title")}</strong>
+              <span class="row-sub">${t("onboard_solo_sub")}</span>
+            </div>
+            <div class="onb-choice-card" onclick="finishOnboarding('duo')">
+              <strong style="font-size:14px;">${t("onboard_duo_title")}</strong>
+              <span class="row-sub">${t("onboard_duo_sub")}</span>
+            </div>
+          </div>
+        `;
+        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="finishOnboarding('solo')">${t("onboard_start")}</button>`;
+      }
+
+      const html = `
+        <div class="modal-head">
+          <span class="modal-title">${titleText}</span>
+          <span class="sec-meta">${step} / 5</span>
+        </div>
+        ${bodyHtml}
+        <div class="onb-footer-row">
+          <button type="button" class="btn-outline" onclick="skipOnboardingStep(${step})">${t("onboard_skip")}</button>
+          ${primaryBtnHtml}
+        </div>
+      `;
+      showModalHtml(html);
+    }
+
+    function onbChangeCurrency(code) {
+      state.currency = code;
+      saveState();
+      openOnboarding(1);
+    }
+
+    function submitOnbStep1() {
+      const name = (document.getElementById("onbAccName").value || "").trim();
+      const type = document.getElementById("onbAccType").value;
+      const balance = Math.max(0, Number(document.getElementById("onbAccBal").value) || 0);
+      if (name) {
+        state.accounts.push({ id: uid("acc"), name, type, balance });
+        saveState();
+      }
+      openOnboarding(2);
+    }
+
+    function previewOnbQuickParse(val) {
+      const box = document.getElementById("onbQuickPreview");
+      if (!box) return;
+      if (!val.trim()) {
+        box.innerHTML = `<span>Escribe un ejemplo arriba para ver cómo se detecta automáticamente.</span>`;
+        return;
+      }
+      const p = parseFlexibleEntry(val);
+      const kind = p.type === "income" ? t("incomes") : t("expenses");
+      const sign = p.type === "income" ? "+" : "-";
+      const acc = state.accounts.find(a => a.id === p.accountId);
+      box.innerHTML = `
+        <strong>${kind}: ${p.title}</strong>
+        <span>${p.amount > 0 ? `${sign}${formatMoney(p.amount)}` : "Sin monto detectado"}${acc ? ` · ${acc.name}` : ""}</span>
+      `;
+    }
+
+    function submitOnbStep2() {
+      const raw = (document.getElementById("onbQuickTest").value || "").trim();
+      if (raw) {
+        const parsed = parseFlexibleEntry(raw);
+        if (parsed.amount > 0) {
+          const activePeriod = state.period === "month" ? "q1" : state.period;
+          state.movements.unshift({
+            id: uid("mov"),
+            type: parsed.type,
+            title: parsed.title,
+            amount: parsed.amount,
+            month: state.selectedMonth,
+            period: activePeriod,
+            day: new Date().getDate(),
+            accountId: parsed.accountId,
+            categoryId: parsed.categoryId
+          });
+          applyAccountDelta(parsed.accountId, parsed.type === "income" ? parsed.amount : -parsed.amount);
+          saveState();
+        }
+      }
+      openOnboarding(3);
+    }
+
+    function submitOnbStep3() {
+      const n = Math.max(0, Number(document.getElementById("onbSplitN").value) || 0);
+      const w = Math.max(0, Number(document.getElementById("onbSplitW").value) || 0);
+      const s = Math.max(0, Number(document.getElementById("onbSplitS").value) || 0);
+      if (n + w + s > 0) {
+        state.splitNeeds = n;
+        state.splitWants = w;
+        state.splitSavings = s;
+      }
+      const catName = (document.getElementById("onbCatName").value || "").trim();
+      const catBudget = Math.max(0, Number(document.getElementById("onbCatBudget").value) || 0);
+      if (catName) {
+        state.categories.push({
+          id: uid("cat"),
+          bucket: "necesidades",
+          name: catName,
+          budget: catBudget,
+          isFixed: false,
+          linkedDebtId: "",
+          paidMonths: {}
+        });
+      }
+      saveState();
+      openOnboarding(4);
+    }
+
+    function submitOnbStep4() {
+      const debtType = document.getElementById("onbDebtType").value;
+      const name = (document.getElementById("onbDebtName").value || "").trim();
+      const balance = Math.max(0, Number(document.getElementById("onbDebtBal").value) || 0);
+      if (name) {
+        state.debts.push({
+          id: uid("debt"),
+          debtType,
+          name,
+          balance,
+          quota: 0,
+          cutDay: debtType === "card" ? 20 : null,
+          dueDay: 5,
+          creditLimit: 0,
+          bucket: "necesidades",
+          paidHistory: []
+        });
+        saveState();
+      }
+      openOnboarding(5);
+    }
+
+    function finishOnboarding(mode = "solo") {
+      state.onboarded = true;
+      closeModal();
+      saveState();
+      if (mode === "duo") {
+        switchTab("duo");
+        openDuoSyncModal();
+      }
+    }
+
+    function showModalHtml(html) {
+      document.getElementById("modalContent").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.add("hidden");
+    }
+
+    function applyStaticTranslations() {
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (key) el.textContent = t(key);
+      });
+      const qi = document.getElementById("quickInput");
+      if (qi) qi.placeholder = t("quick_placeholder");
+
+      document.getElementById("segNeedsBtn").textContent = `${t("needs")} (${state.splitNeeds}%)`;
+      document.getElementById("segWantsBtn").textContent = `${t("wants")} (${state.splitWants}%)`;
+      document.getElementById("segSavingsBtn").textContent = `${t("savings")} (${state.splitSavings}%)`;
+    }
+
+    /* MAIN RENDER */
+    function render() {
+      applyStaticTranslations();
+
+      const currCfg = CURRENCIES[state.currency] || CURRENCIES.COP;
+      document.getElementById("currencyHeaderBadge").textContent = `${currCfg.symbol} ${currCfg.code}`;
+      document.getElementById("heroCurrencyCode").textContent = currCfg.code;
+      document.getElementById("budgetCurrencyCode").textContent = currCfg.code;
+      document.getElementById("debtCurrencyCode").textContent = currCfg.code;
+      document.getElementById("duoCurrencyCode").textContent = currCfg.code;
+      document.getElementById("annualCurrencyCode").textContent = currCfg.code;
+
+      const months = t("months");
+      const monthName = months[state.selectedMonth];
+      const periodLabel = state.period === "q1" ? t("period_q1") : state.period === "q2" ? t("period_q2") : t("period_month");
+
+      const headerEl = document.getElementById("headerContext");
+      if (state.activeTab === "resumen") {
+        headerEl.textContent = `${periodLabel} · ${monthName}`;
+      } else if (state.activeTab === "presupuesto") {
+        headerEl.textContent = `${t("nav_presupuesto")} · ${monthName}`;
+      } else if (state.activeTab === "deudas") {
+        headerEl.textContent = `${t("nav_deudas")} · ${monthName}`;
+      } else if (state.activeTab === "duo") {
+        headerEl.textContent = `${t("nav_duo")} · ${state.duoView === "mercado" ? t("market") : t("shared_goals")}`;
+      } else if (state.activeTab === "anual") {
+        headerEl.textContent = `${t("nav_anual")} · ${state.year}`;
+      }
+
+      // Sync period segmented buttons with state.period
+      document.querySelectorAll("#tab-resumen .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.period === state.period);
+      });
+
+      renderResumen();
+      renderPresupuesto();
+      renderDeudas();
+      renderDuo();
+      renderAnual();
+    }
+
+    function renderResumen() {
+      const periodMovs = state.movements.filter(matchesCurrentPeriod);
+      const income = periodMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
+      const expense = periodMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
+
+      const rollKey = `${state.year}-${state.selectedMonth}-${state.period}`;
+      const appliedRollover = state.rollovers[rollKey] || 0;
+      const availableRollover = getPreviousRolloverAvailable();
+
+      const rollBtn = document.getElementById("rolloverBtn");
+      if (availableRollover > 0) {
+        rollBtn.classList.remove("hidden");
+        rollBtn.textContent = `+ ${formatMoney(availableRollover)}`;
+      } else {
+        rollBtn.classList.add("hidden");
+      }
+
+      const totalAccountsBal = state.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      const heroAvailable = state.accounts.length > 0 ? totalAccountsBal : Math.max(0, income + appliedRollover - expense);
+
+      document.getElementById("heroBalance").textContent = formatMoney(heroAvailable);
+      document.getElementById("heroIncome").textContent = `+${formatMoney(income + appliedRollover)}`;
+      document.getElementById("heroExpense").textContent = `-${formatMoney(expense)}`;
+
+      const accRow = document.getElementById("accountsRow");
+      accRow.innerHTML = state.accounts.map(a => `
+        <div class="acc-pill ${state.selectedAccountFilter === a.id ? "selected" : ""}"
+             onclick="toggleAccountFilter('${a.id}')"
+             ondblclick="openAccountModal('${a.id}')">
+          <div class="acc-pill-top">
+            <span>${a.name}</span>
+            <span class="acc-tag">${a.type}</span>
+          </div>
+          <div class="acc-bal">${formatMoney(a.balance)}</div>
+        </div>
+      `).join("") + `<button class="acc-add" onclick="openAccountModal()" title="Agregar cuenta">+</button>`;
+
+      document.getElementById("accountFilterHint").textContent =
+        state.selectedAccountFilter ? t("filter_active") : (state.accounts.length ? t("filter_tap") : t("filter_first"));
+
+      const basePool = income + appliedRollover;
+      const buckets = [
+        { key: "necesidades", label: `${t("needs")} · ${state.splitNeeds}%`, pct: state.splitNeeds / 100 },
+        { key: "deseos", label: `${t("wants")} · ${state.splitWants}%`, pct: state.splitWants / 100 },
+        { key: "ahorros", label: `${t("savings")} · ${state.splitSavings}%`, pct: state.splitSavings / 100 }
+      ];
+
+      document.getElementById("bucketsGrid").innerHTML = buckets.map(b => {
+        const cats = state.categories.filter(c => c.bucket === b.key);
+        const plannedCap = cats.reduce((s, c) => s + c.budget, 0);
+        const cap = plannedCap > 0 ? plannedCap : Math.round(basePool * b.pct);
+        const catIds = new Set(cats.map(c => c.id));
+        const spent = periodMovs
+          .filter(m => m.type === "expense" && catIds.has(m.categoryId))
+          .reduce((s, m) => s + m.amount, 0);
+        const left = Math.max(0, cap - spent);
+        const ratio = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
+        const fillClass = b.key === "ahorros" ? "ok" : (ratio >= 100 ? "over" : (state.alert80 && ratio >= 80) ? "warn" : "");
+
+        return `
+          <div class="bucket-card" onclick="switchTab('presupuesto'); setBudgetBucket('${b.key}');">
+            <div class="bucket-title">${b.label}</div>
+            <div class="bucket-spent">${formatMoney(spent)}</div>
+            <div class="bucket-left">${cap > 0 ? `${t("left")} ${formatMoney(left)}` : t("no_cap")}</div>
+            <div class="bar-track"><div class="bar-fill ${fillClass}" style="width:${ratio}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      const months = t("months");
+      const strip = document.getElementById("debtSummaryStrip");
+      const owedDebts = state.debts.filter(d => d.balance > 0 && d.debtType !== "lent");
+      if (owedDebts.length > 0) {
+        strip.classList.remove("hidden");
+        const monthlyQuota = owedDebts.reduce((s, d) => s + (d.quota || d.balance || 0), 0);
+        const nextDue = [...owedDebts].sort((a, b) => a.dueDay - b.dueDay)[0];
+        const cutInfo = nextDue.debtType === "card" && nextDue.cutDay ? ` (${t("cut_day_lbl")} ${nextDue.cutDay})` : "";
+        document.getElementById("debtStripText").textContent =
+          `${nextDue.name} · ${formatMoney(monthlyQuota)} · ${t("pay_day_lbl")} ${nextDue.dueDay}${cutInfo}`;
+      } else {
+        strip.classList.add("hidden");
+      }
+
+      const visibleMovs = state.selectedAccountFilter
+        ? periodMovs.filter(m => m.accountId === state.selectedAccountFilter)
+        : periodMovs;
+
+      document.getElementById("movementsCount").textContent = `${visibleMovs.length} ${t("records")}`;
+      const movList = document.getElementById("movementsList");
+      if (!visibleMovs.length) {
+        movList.innerHTML = `<div class="empty-state">${t("no_movements")}</div>`;
+      } else {
+        movList.innerHTML = visibleMovs.map(m => {
+          const acc = state.accounts.find(a => a.id === m.accountId);
+          const cat = state.categories.find(c => c.id === m.categoryId);
+          const metaParts = [`${m.day || 1} ${months[m.month].slice(0, 3)}`];
+          if (acc) metaParts.push(acc.name);
+          if (cat) metaParts.push(cat.name);
+
+          return `
+            <div class="row-item" onclick="openMovementModal('${m.type}', '${m.id}')">
+              <div class="row-main">
+                <div class="row-title">${m.title}</div>
+                <div class="row-sub">${metaParts.join(" · ")}</div>
+              </div>
+              <div class="row-right">
+                <div class="row-amt ${m.type === "income" ? "pos" : ""}">
+                  ${m.type === "income" ? "+" : "-"}${formatMoney(m.amount)}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function renderPresupuesto() {
+      const periodMovs = state.movements.filter(matchesCurrentPeriod);
+      const cats = state.categories.filter(c => c.bucket === state.budgetBucket);
+      const totalAssigned = cats.reduce((s, c) => s + c.budget, 0);
+      const totalSpent = cats.reduce((s, c) => {
+        const spent = periodMovs
+          .filter(m => m.type === "expense" && m.categoryId === c.id)
+          .reduce((sum, m) => sum + m.amount, 0);
+        return s + spent;
+      }, 0);
+      const remaining = Math.max(0, totalAssigned - totalSpent);
+
+      document.getElementById("budgetHeroTotal").textContent = formatMoney(totalAssigned);
+      document.getElementById("budgetHeroSub").textContent =
+        `${t("executed")}: ${formatMoney(totalSpent)} · ${t("left")}: ${formatMoney(remaining)}`;
+
+      const listEl = document.getElementById("budgetCategoriesList");
+      if (!cats.length) {
+        listEl.innerHTML = `<div class="empty-state">${t("add_category")}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = cats.map(c => {
+        const spent = periodMovs
+          .filter(m => m.type === "expense" && m.categoryId === c.id)
+          .reduce((s, m) => s + m.amount, 0);
+        const left = Math.max(0, c.budget - spent);
+        const pct = c.budget > 0 ? Math.min(100, Math.round((spent / c.budget) * 100)) : 0;
+        const mKey = getFixedPaidKey();
+        const isPaid = c.isFixed && c.paidMonths && c.paidMonths[mKey];
+
+        return `
+          <div class="cat-item" onclick="openCategoryModal('${c.id}')">
+            <div class="cat-top">
+              <span class="cat-name">${c.name}${c.linkedDebtId ? ` <span class="debt-badge card">${t("linked_debt_badge")}</span>` : ""}</span>
+              <span class="cat-cap">${formatMoney(c.budget)}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill ${pct >= 100 ? "over" : (state.alert80 && pct >= 80) ? "warn" : ""}" style="width:${pct}%"></div></div>
+            <div class="cat-bottom">
+              <span>${c.isFixed ? t("fixed_monthly_lbl") : `${formatMoney(spent)} · ${t("left")} ${formatMoney(left)}`}</span>
+              ${c.isFixed
+                ? `<button class="status-pill ${isPaid ? "paid" : "pay"}" onclick="toggleFixedPaid('${c.id}', event)">${isPaid ? t("paid_badge") : t("pay_btn")}</button>`
+                : `<span>${pct}%</span>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderDeudas() {
+      const owedDebts = state.debts.filter(d => d.debtType !== "lent");
+      const lentDebts = state.debts.filter(d => d.debtType === "lent");
+
+      const totalBal = owedDebts.reduce((s, d) => s + d.balance, 0);
+      const toCollectTotal = lentDebts.reduce((s, d) => s + d.balance, 0);
+      const monthlyQuota = owedDebts.filter(d => d.balance > 0).reduce((s, d) => s + (d.quota || 0), 0);
+      const paidThisMonth = owedDebts.reduce((s, d) => {
+        const p = (d.paidHistory || []).filter(h => h.month === state.selectedMonth).reduce((a, b) => a + b.amount, 0);
+        return s + p;
+      }, 0);
+
+      document.getElementById("debtTotalBalance").textContent = formatMoney(totalBal);
+      document.getElementById("debtMonthlyQuota").textContent = formatMoney(monthlyQuota);
+      document.getElementById("debtPaidMonth").textContent = formatMoney(paidThisMonth);
+      document.getElementById("debtToCollectTotal").textContent = formatMoney(toCollectTotal);
+
+      document.querySelectorAll("#tab-deudas .seg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.debtfilter === (state.debtFilter || "all"));
+      });
+
+      const filtered = state.debts.filter(d => {
+        const dtype = d.debtType || "loan";
+        if (state.debtFilter === "card") return dtype === "card";
+        if (state.debtFilter === "peer") return dtype === "lent" || dtype === "borrowed";
+        return true;
+      });
+
+      const listEl = document.getElementById("debtsList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-state">${t("no_debts")}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(d => {
+        const dtype = d.debtType || "loan";
+        let badgeHtml = "";
+        let subLine = "";
+        let actionBtn = "";
+
+        if (dtype === "card") {
+          badgeHtml = `<span class="debt-badge card">${t("card_badge")}</span>`;
+          const cycleText = getCardCycleStatus(d);
+          const quotaPart = d.quota > 0 ? ` · ${t("monthly_quota")}: ${formatMoney(d.quota)}` : "";
+          subLine = `${t("cut_day_lbl")} ${d.cutDay || 20} · ${t("pay_day_lbl")} ${d.dueDay} · ${cycleText}${quotaPart}`;
+          const buyBtn = `<button class="btn-outline" onclick="event.stopPropagation(); openCardPurchaseModal('${d.id}')">${t("card_buy_btn")}</button>`;
+          const payBtn = d.balance > 0
+            ? `<button class="status-pill pay" onclick="event.stopPropagation(); openPayDebtModal('${d.id}')">${t("pay_btn")}</button>`
+            : `<span class="status-pill paid">${t("settled")}</span>`;
+          actionBtn = `<div class="card-actions-row">${buyBtn}${payBtn}</div>`;
+        } else if (dtype === "lent") {
+          badgeHtml = `<span class="debt-badge lent">${t("owe_you_badge")}</span>`;
+          subLine = `Prestado a persona · ${t("pay_day_lbl")} ${d.dueDay}`;
+          actionBtn = d.balance > 0
+            ? `<button class="status-pill paid" onclick="event.stopPropagation(); openPayDebtModal('${d.id}')">${t("collect_btn")}</button>`
+            : `<span class="status-pill paid">${t("collected_status")}</span>`;
+        } else if (dtype === "borrowed") {
+          badgeHtml = `<span class="debt-badge borrowed">${t("you_owe_badge")}</span>`;
+          subLine = `Préstamo recibido · ${t("pay_day_lbl")} ${d.dueDay}`;
+          actionBtn = d.balance > 0
+            ? `<button class="status-pill pay" onclick="event.stopPropagation(); openPayDebtModal('${d.id}')">${t("pay_btn")}</button>`
+            : `<span class="status-pill paid">${t("settled")}</span>`;
+        } else {
+          subLine = `${t("monthly_quota")}: ${formatMoney(d.quota)} · ${t("pay_day_lbl")} ${d.dueDay}`;
+          actionBtn = d.balance > 0
+            ? `<button class="status-pill pay" onclick="event.stopPropagation(); openPayDebtModal('${d.id}')">${t("pay_btn")}</button>`
+            : `<span class="status-pill paid">${t("settled")}</span>`;
+        }
+
+        return `
+          <div class="row-item" onclick="openDebtModal('${d.id}')">
+            <div class="row-main">
+              <div class="row-title">${d.name}${badgeHtml}</div>
+              <div class="row-sub">${subLine}</div>
+              ${(dtype === "card" && d.creditLimit > 0) ? (() => {
+                const usedPct = Math.min(100, Math.round((d.balance / d.creditLimit) * 100));
+                const barCls = usedPct >= 90 ? "over" : (usedPct >= 75 ? "warn" : "");
+                return `<div style="margin-top:7px;"><div class="bar-track"><div class="bar-fill ${barCls}" style="width:${usedPct}%"></div></div><div class="card-meta-bar"><span>${formatMoney(d.balance)} / ${formatMoney(d.creditLimit)}</span><span>${usedPct}%</span></div></div>`;
+              })() : ""}
+            </div>
+            <div class="row-right" style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+              <div class="row-amt ${dtype === "lent" ? "pos" : ""}">${formatMoney(d.balance)}</div>
+              ${actionBtn}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderDuo() {
+      const pill = document.getElementById("duoSyncPill");
+      const pillText = document.getElementById("duoSyncPillText");
+      if (state.duoRoomCode) {
+        pill.classList.remove("offline");
+        pillText.textContent = `${t("duo_synced_prefix")} ${state.duoRoomCode}`;
+      } else {
+        pill.classList.add("offline");
+        pillText.textContent = t("duo_connect_prompt");
+      }
+
+      const basics = t("basics");
+      document.getElementById("quickMarketChips").innerHTML = basics.map(item =>
+        `<button class="chip" onclick="quickAddMarket('${item}')">+ ${item}</button>`
+      ).join("");
+
+      const bySel = document.getElementById("marketItemBy");
+      bySel.innerHTML = `
+        <option value="${state.userName}">${state.userName}</option>
+        <option value="${state.partnerName}">${state.partnerName}</option>
+      `;
+
+      const doneCount = state.marketItems.filter(i => i.checked).length;
+      document.getElementById("marketProgressMeta").textContent = `${doneCount} / ${state.marketItems.length} ${t("ready_of")}`;
+
+      const mList = document.getElementById("marketList");
+      if (!state.marketItems.length) {
+        mList.innerHTML = `<div class="empty-state">${t("empty_market")}</div>`;
+      } else {
+        mList.innerHTML = state.marketItems.map(item => `
+          <div class="row-item" onclick="toggleMarketItem('${item.id}')">
+            <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
+              <span class="checkbox-box ${item.checked ? "checked" : ""}">${item.checked ? "✓" : ""}</span>
+              <div class="row-main">
+                <div class="row-title ${item.checked ? "strike" : ""}">${item.name}</div>
+                <div class="row-sub">${item.qty} · ${item.checked ? (item.checkedBy || state.userName) : item.addedBy}</div>
+              </div>
+            </div>
+            <button class="btn-outline" onclick="deleteMarketItem('${item.id}', event)">✕</button>
+          </div>
+        `).join("");
+      }
+
+      const totalTarget = state.duoGoals.reduce((s, g) => s + g.target, 0);
+      const totalSaved = state.duoContributions.reduce((s, c) => s + c.amount, 0);
+      const globalPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+
+      document.getElementById("duoSavedTotal").textContent = formatMoney(totalSaved);
+      document.getElementById("duoGoalGlobalSub").textContent =
+        `${t("global_goal")}: ${formatMoney(totalTarget)} · ${globalPct}% ${t("completed")}`;
+
+      const goalsBox = document.getElementById("duoGoalsContainer");
+      if (!state.duoGoals.length) {
+        goalsBox.innerHTML = `<div class="card-box empty-state">${t("create_goal")}</div>`;
+      } else {
+        goalsBox.innerHTML = state.duoGoals.map(g => {
+          const contribs = state.duoContributions.filter(c => c.goalId === g.id);
+          const saved = contribs.reduce((s, c) => s + c.amount, 0);
+          const mySum = contribs.filter(c => c.author === state.userName).reduce((s, c) => s + c.amount, 0);
+          const partnerSum = contribs.filter(c => c.author !== state.userName).reduce((s, c) => s + c.amount, 0);
+          const pct = g.target > 0 ? Math.min(100, Math.round((saved / g.target) * 100)) : 0;
+          const myShare = saved > 0 ? Math.round((mySum / saved) * 100) : 0;
+          const partnerShare = saved > 0 ? 100 - myShare : 0;
+
+          return `
+            <div class="card-box" onclick="openGoalModal('${g.id}')">
+              <div class="sec-head">
+                <span class="sec-title">${g.title}</span>
+                <button class="btn-outline" onclick="event.stopPropagation(); openContributeModal('${g.id}')">+ Aportar</button>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+                <span><strong>${formatMoney(saved)}</strong> / ${formatMoney(g.target)}</span>
+                <strong>${pct}%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill ok" style="width:${pct}%"></div></div>
+              <div class="row-sub" style="margin-top:7px;">
+                ${state.userName}: ${formatMoney(mySum)} (${myShare}%) · ${state.partnerName}: ${formatMoney(partnerSum)} (${partnerShare}%)
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const cList = document.getElementById("duoContributionsList");
+      if (!state.duoContributions.length) {
+        cList.innerHTML = `<div class="empty-state">${t("no_contributions")}</div>`;
+      } else {
+        cList.innerHTML = state.duoContributions.slice(0, 10).map(c => `
+          <div class="row-item">
+            <div class="row-main">
+              <div class="row-title">${c.goalTitle} (${c.source})</div>
+              <div class="row-sub">${c.dateLabel || ""} · ${c.author}</div>
+            </div>
+            <div class="row-right" style="display:flex; align-items:center; gap:8px;">
+              <div class="row-amt pos">+${formatMoney(c.amount)}</div>
+              <button class="btn-outline" onclick="deleteDuoContribution('${c.id}', event)" title="Deshacer aporte">✕</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderAnual() {
+      const yearInc = state.movements.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
+      const yearExp = state.movements.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
+
+      const savCatIds = new Set(state.categories.filter(c => c.bucket === "ahorros").map(c => c.id));
+      const catSavings = state.movements
+        .filter(m => m.type === "expense" && savCatIds.has(m.categoryId))
+        .reduce((s, m) => s + m.amount, 0);
+      const duoSavings = state.duoContributions.reduce((s, c) => s + c.amount, 0);
+      const totalSavings = catSavings + duoSavings;
+
+      document.getElementById("annualNetBalance").textContent = formatMoney(yearInc - yearExp);
+      document.getElementById("annualIncome").textContent = `+${formatMoney(yearInc)}`;
+      document.getElementById("annualExpense").textContent = `-${formatMoney(yearExp)}`;
+      document.getElementById("annualSavings").textContent = formatMoney(totalSavings);
+
+      const months = t("months");
+      const monthlyData = months.map((m, idx) => {
+        const inc = state.movements.filter(x => x.month === idx && x.type === "income").reduce((s, x) => s + x.amount, 0);
+        const exp = state.movements.filter(x => x.month === idx && x.type === "expense").reduce((s, x) => s + x.amount, 0);
+        return { label: m.slice(0, 3), inc, exp };
+      });
+      const maxVal = Math.max(1, ...monthlyData.map(d => Math.max(d.inc, d.exp)));
+
+      document.getElementById("annualChart").innerHTML = monthlyData.map(d => {
+        const hInc = Math.round((d.inc / maxVal) * 80);
+        const hExp = Math.round((d.exp / maxVal) * 80);
+        return `
+          <div class="month-col">
+            <div class="bar-pair">
+              <div class="b-inc" style="height:${Math.max(2, hInc)}px"></div>
+              <div class="b-exp" style="height:${Math.max(2, hExp)}px"></div>
+            </div>
+            <span class="m-lbl">${d.label}</span>
+          </div>
+        `;
+      }).join("");
+
+      const buckets = [
+        { key: "necesidades", label: `${t("needs")} · ${state.splitNeeds}%`, pct: state.splitNeeds / 100 },
+        { key: "deseos", label: `${t("wants")} · ${state.splitWants}%`, pct: state.splitWants / 100 },
+        { key: "ahorros", label: `${t("savings")} · ${state.splitSavings}%`, pct: state.splitSavings / 100 }
+      ];
+      document.getElementById("annualBucketsGrid").innerHTML = buckets.map(b => {
+        const catIds = new Set(state.categories.filter(c => c.bucket === b.key).map(c => c.id));
+        let actual = state.movements.filter(m => m.type === "expense" && catIds.has(m.categoryId)).reduce((s, m) => s + m.amount, 0);
+        if (b.key === "ahorros") actual += duoSavings;
+        const target = Math.round(yearInc * b.pct);
+        const ratio = target > 0 ? Math.min(100, Math.round((actual / target) * 100)) : 0;
+        return `
+          <div class="bucket-card">
+            <div class="bucket-title">${b.label}</div>
+            <div class="bucket-spent">${formatMoney(actual)}</div>
+            <div class="bucket-left">${ratio}%</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${ratio}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      const totalDebtPaid = state.debts
+        .filter(d => d.debtType !== "lent")
+        .reduce((s, d) => s + (d.paidHistory || []).reduce((a, b) => a + b.amount, 0), 0);
+      document.getElementById("annualDebtsSub").textContent = `${formatMoney(totalDebtPaid)}`;
+
+      const completedGoals = state.duoGoals.filter(g => {
+        const saved = state.duoContributions.filter(c => c.goalId === g.id).reduce((s, c) => s + c.amount, 0);
+        return saved >= g.target && g.target > 0;
+      }).length;
+      document.getElementById("annualDuoSub").textContent =
+        `${formatMoney(duoSavings)} · ${completedGoals} ${t("completed")}`;
+
+      const s1Inc = monthlyData.slice(0, 6).reduce((s, d) => s + d.inc, 0);
+      const s1Exp = monthlyData.slice(0, 6).reduce((s, d) => s + d.exp, 0);
+      const s2Inc = monthlyData.slice(6, 12).reduce((s, d) => s + d.inc, 0);
+      const s2Exp = monthlyData.slice(6, 12).reduce((s, d) => s + d.exp, 0);
+
+      document.getElementById("annualSemesters").innerHTML = `
+        <div class="row-item">
+          <div class="row-main"><div class="row-title">1º Semestre · Ene - Jun</div></div>
+          <div class="row-right"><span class="row-sub">+${formatMoney(s1Inc)} · -${formatMoney(s1Exp)}</span></div>
+        </div>
+        <div class="row-item">
+          <div class="row-main"><div class="row-title">2º Semestre · Jul - Dic</div></div>
+          <div class="row-right"><span class="row-sub">+${formatMoney(s2Inc)} · -${formatMoney(s2Exp)}</span></div>
+        </div>
+      `;
+    }
+
+    initMonthSelect();
+    render();
+    startSyncLoop();
+    if (!state.onboarded) {
+      openOnboarding(1);
+    }
+  </script>
+</body>
+</html>
