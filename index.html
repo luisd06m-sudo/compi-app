@@ -58,7 +58,6 @@
       padding-bottom: 84px;
     }
 
-    /* Header */
     header {
       padding: 18px 20px 10px;
       display: flex;
@@ -159,7 +158,6 @@
       display: none !important;
     }
 
-    /* Segmented controls */
     .segmented {
       display: grid;
       background: var(--surface-muted);
@@ -192,7 +190,6 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
     }
 
-    /* Hero Dark Card */
     .hero-card {
       background: var(--accent);
       color: var(--accent-ink);
@@ -280,7 +277,6 @@
       font-weight: 600;
     }
 
-    /* Section Header */
     .sec-head {
       display: flex;
       justify-content: space-between;
@@ -300,7 +296,6 @@
       color: var(--ink-faint);
     }
 
-    /* Accounts Horizontal Pills */
     .accounts-row {
       display: flex;
       gap: 8px;
@@ -366,7 +361,6 @@
       cursor: pointer;
     }
 
-    /* Quick Entry Bar */
     .quick-bar {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -417,7 +411,6 @@
       flex-shrink: 0;
     }
 
-    /* 50/30/20 Cards */
     .buckets-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -470,7 +463,6 @@
     .bar-fill.over { background: var(--red); }
     .bar-fill.ok { background: var(--green); }
 
-    /* Slim Strip */
     .slim-strip {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -492,7 +484,6 @@
       font-weight: 500;
     }
 
-    /* List Cards & Rows */
     .card-box {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -546,7 +537,6 @@
 
     .row-amt.pos { color: var(--green); }
 
-    /* Category Budget Row in Presupuesto */
     .cat-item {
       padding: 12px 0;
       border-bottom: 1px solid var(--line);
@@ -593,7 +583,6 @@
     .status-pill.paid { background: var(--green-bg); color: var(--green); }
     .status-pill.pay { background: var(--accent); color: var(--accent-ink); }
 
-    /* Chips */
     .chips-wrap {
       display: flex;
       flex-wrap: wrap;
@@ -612,7 +601,6 @@
       cursor: pointer;
     }
 
-    /* Form Controls */
     .field-group {
       display: flex;
       flex-direction: column;
@@ -691,7 +679,6 @@
       cursor: pointer;
     }
 
-    /* Code box in Duo Sync */
     .code-display-box {
       display: flex;
       align-items: center;
@@ -726,7 +713,6 @@
       background: var(--line);
     }
 
-    /* Toggle Switch */
     .toggle-row {
       display: flex;
       align-items: center;
@@ -765,7 +751,6 @@
     .switch input:checked + .slider { background-color: var(--accent); }
     .switch input:checked + .slider::before { transform: translateX(20px); }
 
-    /* Annual Chart */
     .chart-bars {
       display: grid;
       grid-template-columns: repeat(12, 1fr);
@@ -810,7 +795,6 @@
       color: var(--ink-faint);
     }
 
-    /* Bottom Nav */
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
@@ -848,8 +832,6 @@
       line-height: 1;
     }
 
-    
-    /* Toast Banner */
     .toast-bar {
       position: fixed;
       bottom: 76px;
@@ -882,7 +864,6 @@
       flex-shrink: 0;
     }
 
-    
     .debt-badge {
       display: inline-flex;
       align-items: center;
@@ -907,7 +888,6 @@
       border: 1px solid var(--line);
     }
 
-    
     .card-meta-bar {
       margin-top: 8px;
       display: flex;
@@ -924,7 +904,6 @@
       flex-shrink: 0;
     }
 
-    
     .onb-preview-box {
       background: var(--surface-muted);
       border: 1px solid var(--line);
@@ -952,15 +931,79 @@
       border-color: var(--ink);
       background: #F5F1E8;
     }
-    .onb-footer-row {
+    .onb-stepper {
       display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 2px 0 4px;
+    }
+    .onb-step-dot {
+      height: 5px;
+      border-radius: 999px;
+      border: none;
+      background: var(--surface-muted);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.2s ease;
+    }
+    .onb-step-dot.done {
+      background: #78716C;
+    }
+    .onb-step-dot.active {
+      background: var(--accent);
+      height: 6px;
+    }
+    .onb-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .onb-footer-row {
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      margin-top: 2px;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .onb-skip-link {
+      border: none;
+      background: transparent;
+      color: var(--ink-faint);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 4px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .onb-skip-link:hover {
+      color: var(--ink);
+    }
+    .onb-next-link {
+      border: none;
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .onb-next-link:hover {
+      background: #E7E2D8;
+    }
+    .onb-finish-link {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
     }
 
-    /* Modal Sheet */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1041,7 +1084,6 @@
     </header>
 
     <main>
-      <!-- TAB 1: RESUMEN -->
       <section id="tab-resumen" class="tab-view">
         <div class="segmented cols-3">
           <button class="seg-btn active" data-period="q1" onclick="setPeriod('q1')" data-i18n="period_q1">1ª Quincena</button>
@@ -1107,7 +1149,6 @@
         </div>
       </section>
 
-      <!-- TAB 2: PRESUPUESTO -->
       <section id="tab-presupuesto" class="tab-view hidden">
         <div class="segmented cols-3">
           <button class="seg-btn active" data-bucket="necesidades" onclick="setBudgetBucket('necesidades')" id="segNeedsBtn">Necesidades (50%)</button>
@@ -1117,7 +1158,7 @@
 
         <div class="hero-card">
           <div class="hero-top">
-            <span class="hero-label" data-i18n="budget_cut">Presupuesto del corte</span>
+            <span class="hero-label" data-i18n="budget_cut">Presupuesto</span>
             <button class="hero-action-btn" onclick="openCategoryModal()" data-i18n="add_category">+ Agregar categoría</button>
           </div>
           <div class="hero-amount">
@@ -1130,7 +1171,6 @@
         <div class="card-box" id="budgetCategoriesList"></div>
       </section>
 
-      <!-- TAB 3: DEUDAS -->
       <section id="tab-deudas" class="tab-view hidden">
         <div class="hero-card">
           <div class="hero-top">
@@ -1166,7 +1206,6 @@
         <div class="card-box" id="debtsList"></div>
       </section>
 
-      <!-- TAB 4: DÚO (Sincronización independiente en pareja + Mercado + Metas juntos) -->
       <section id="tab-duo" class="tab-view hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div id="duoSyncPill" class="sync-pill offline" onclick="openDuoSyncModal()">
@@ -1180,7 +1219,6 @@
           <button class="seg-btn" data-duoview="metas" onclick="setDuoView('metas')" data-i18n="shared_goals">Metas juntos</button>
         </div>
 
-        <!-- Mercado View -->
         <div id="duo-mercado-view" class="duo-subview">
           <div class="card-box">
             <div class="sec-head">
@@ -1208,7 +1246,6 @@
           </div>
         </div>
 
-        <!-- Metas Juntos View -->
         <div id="duo-metas-view" class="duo-subview hidden">
           <div class="hero-card">
             <div class="hero-top">
@@ -1233,7 +1270,6 @@
         </div>
       </section>
 
-      <!-- TAB 5: ANUAL -->
       <section id="tab-anual" class="tab-view hidden">
         <div class="hero-card">
           <div class="hero-top">
@@ -1331,19 +1367,16 @@
     </nav>
   </div>
 
-    <!-- TOAST CONTAINER -->
   <div id="toastBar" class="toast-bar hidden">
     <span id="toastText"></span>
     <button id="toastEditBtn" class="toast-edit-btn">Edit</button>
   </div>
 
-  <!-- MODAL CONTAINER -->
   <div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
     <div class="modal-sheet" id="modalContent"></div>
   </div>
 
   <script>
-    /* Built-in Zero-URL Real-Time Relay for Duo Sync */
     const BUILTIN_SYNC_RELAY = "https://ntfy.sh";
 
     const CURRENCIES = {
@@ -1385,7 +1418,7 @@
         movements: "Movimientos",
         records: "registros",
         no_movements: "Sin movimientos en este corte.",
-        budget_cut: "Presupuesto del corte",
+        budget_cut: "Presupuesto",
         add_category: "+ Agregar categoría",
         executed: "Ejecutado",
         debt_total_label: "Saldo total de deudas",
@@ -1451,7 +1484,8 @@
         onboard_duo_title: "Conectar en pareja (Dúo)",
         onboard_duo_sub: "Ir a Dúo para generar un código o ingresar el de tu pareja.",
         duo_connect_prompt: "Conectar pareja por código",
-        duo_synced_prefix: "Sincronizado · Código:",
+        duo_pending_prefix: "Código listo (pendiente) ·",
+        duo_synced_prefix: "Sincronizado ·",
         market: "Mercado",
         shared_goals: "Metas juntos",
         market_list: "Lista de Mercado",
@@ -1488,7 +1522,6 @@
         export_copy: "Exportar copia",
         import_copy: "Importar copia",
         help_label: "Ayuda",
-        view_guide: "Ver guía interactiva (5 pasos)",
         save_settings: "Guardar ajustes",
         duo_modal_title: "Sincronizar con tu pareja",
         duo_modal_desc: "Sincroniza la lista de mercado y metas de ahorro en tiempo real. Tus cuentas y movimientos personales se mantendrán 100% privados.",
@@ -1499,438 +1532,6 @@
         opt2_enter: "Opción 2: Ingresar código de pareja",
         connect_partner: "Conectar con mi pareja",
         disconnect_partner: "Desvincular código"
-      },
-      pt: {
-        months: ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"],
-        basics: ["Ovos", "Leite", "Café", "Frutas", "Pão", "Arroz"],
-        nav_resumen: "Resumo",
-        nav_presupuesto: "Orçamento",
-        nav_deudas: "Dívidas",
-        nav_duo: "Dupla",
-        nav_anual: "Anual",
-        period_q1: "1ª Quinzena",
-        period_q2: "2ª Quinzena",
-        period_month: "Mensal",
-        available_total: "Disponível total",
-        btn_add_income: "+ Receita",
-        incomes: "Receitas",
-        expenses: "Despesas",
-        accounts: "Contas",
-        filter_tap: "Toque para filtrar · Toque duplo edita",
-        filter_active: "Filtrado · Toque para ver todos",
-        filter_first: "Adicione sua primeira conta",
-        quick_placeholder: "Registrar despesa ou receita...",
-        quick_expense: "+ Despesa",
-        quick_income: "+ Receita",
-        needs: "Necessidades",
-        wants: "Desejos",
-        savings: "Poupança",
-        left: "Restam",
-        no_cap: "Sem limite",
-        movements: "Movimentações",
-        records: "registros",
-        no_movements: "Sem movimentações neste período.",
-        budget_cut: "Orçamento do período",
-        add_category: "+ Nova categoria",
-        executed: "Executado",
-        debt_total_label: "Saldo total de dívidas",
-        new_debt: "+ Nova dívida",
-        monthly_quota: "Parcela mensal",
-        paid_this_month: "Pago este mês",
-        no_debts: "Nenhum registro nesta seção.",
-        to_collect_total: "A receber",
-        filter_all: "Todas",
-        filter_cards: "Cartões",
-        filter_peers: "Entre pessoas",
-        collect_btn: "Receber",
-        collected_status: "Recebido",
-        owe_you_badge: "Te devem",
-        you_owe_badge: "Você deve",
-        card_badge: "Cartão",
-        cut_day_lbl: "Fechamento dia",
-        card_buy_btn: "+ Compra",
-        cycle_days_left: "dias para o fechamento",
-        cycle_today_cut: "Fechamento hoje",
-        cycle_pay_window: "Janela de pagamento",
-        pay_day_lbl: "Vencimento dia",
-        debt_type_card: "Cartão de crédito",
-        debt_type_loan: "Empréstimo / Parcela",
-        debt_type_lent: "Emprestei a alguém (me devem)",
-        debt_type_borrowed: "Me emprestaram (devo)",
-        pay_btn: "Pagar",
-        settled: "Quitada",
-        duo_sync_btn: "Sincronizar",
-        save_btn: "Salvar",
-        delete_btn: "Excluir",
-        cancel_btn: "Cancelar",
-        edit_record_title: "Editar registro",
-        new_account_title: "Nova conta",
-        edit_account_title: "Editar conta",
-        new_category_title: "Nova categoria",
-        edit_category_title: "Editar categoria",
-        edit_debt_title: "Editar registro",
-        fixed_monthly_lbl: "Fixo mensal",
-        variable_lbl: "Variável",
-        paid_badge: "Pago",
-        link_debt_lbl: "Vincular a dívida / cartão (opcional)",
-        no_linked_debt: "Sem vínculo com dívida",
-        linked_debt_badge: "Dívida",
-        generate_new_code_btn: "Gerar código do app",
-        duo_no_code_hint: "Você ainda não tem um código ativo. Decida se deseja gerar um código do app ou inserir o do seu parceiro(a).",
-        onboard_skip: "Pular",
-        onboard_next: "Próximo",
-        onboard_start: "Concluir",
-        onboard_s1_title: "1. Moeda e primeira conta",
-        onboard_s1_body: "Escolha sua moeda e crie sua conta principal (salário, débito ou dinheiro) com o saldo atual.",
-        onboard_s2_title: "2. Teste o registro rápido",
-        onboard_s2_body: "Digite algo natural (ex. 'Café 15' ou 'Salário 3000') e veja como o Compi! classifica na hora.",
-        onboard_s3_title: "3. Regra 50/30/20 e categoria",
-        onboard_s3_body: "Ajuste seus percentuais e crie uma categoria essencial (ex. Aluguel ou Mercado).",
-        onboard_s4_title: "4. Cartões ou empréstimos",
-        onboard_s4_body: "Cadastre opcionalmente um cartão (com fechamento e vencimento) ou empréstimo pessoal.",
-        onboard_s5_title: "5. Como você vai usar o Compi!?",
-        onboard_s5_body: "Use individualmente ou conecte a aba Dupla com um código quando quiser.",
-        onboard_solo_title: "Usar sozinho por enquanto",
-        onboard_solo_sub: "Sem gerar códigos nem sincronização ativa.",
-        onboard_duo_title: "Conectar em dupla (Dupla)",
-        onboard_duo_sub: "Ir para Dupla para gerar um código ou inserir o do parceiro(a).",
-        duo_connect_prompt: "Conectar parceiro por código",
-        duo_synced_prefix: "Sincronizado · Código:",
-        market: "Mercado",
-        shared_goals: "Metas juntos",
-        market_list: "Lista de Mercado",
-        ready_of: "prontos",
-        add_to_list: "+ Adicionar à lista",
-        to_buy: "Para comprar",
-        clear_done: "Limpar prontos",
-        empty_market: "Lista de mercado vazia.",
-        shared_savings_total: "Poupança compartilhada",
-        create_goal: "+ Criar meta",
-        global_goal: "Meta global",
-        completed: "concluído",
-        recent_contributions: "Aportes recentes",
-        no_contributions: "Nenhum aporte registrado.",
-        annual_net_balance: "Saldo líquido anual",
-        total_income: "Receitas totais",
-        total_expense: "Despesas totais",
-        accumulated_savings: "Poupança acumulada",
-        monthly_evolution: "Evolução mensal",
-        inc_vs_exp: "Receitas vs Despesas",
-        annual_distribution: "Distribuição anual",
-        debts_paid: "Dívidas pagas",
-        shared_goals_duo: "Metas juntos (Dupla)",
-        period_summary: "Resumo por períodos",
-        settings_title: "Ajustes",
-        your_name: "Seu nome",
-        split_title: "Distribuição 50/30/20",
-        default_period: "Período padrão",
-        budget_alert: "Alerta de orçamento",
-        notify_80: "Notificar aos 80% de uso",
-        language_label: "Idioma",
-        currency_label: "Formato de moeda",
-        backup_label: "Backup de dados",
-        export_copy: "Exportar cópia",
-        import_copy: "Importar cópia",
-        help_label: "Ajuda",
-        view_guide: "Ver guia interativo (5 passos)",
-        save_settings: "Salvar ajustes",
-        duo_modal_title: "Sincronizar com parceiro",
-        duo_modal_desc: "Sincronize a lista de mercado e metas em tempo real. Suas contas pessoais continuam 100% privadas.",
-        partner_name: "Nome do parceiro(a)",
-        opt1_generate: "Opção 1: Gerar meu código",
-        copy_code: "Copiar código",
-        copied: "Copiado!",
-        opt2_enter: "Opção 2: Inserir código do parceiro",
-        connect_partner: "Conectar com parceiro",
-        disconnect_partner: "Desvincular código"
-      },
-      ja: {
-        months: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
-        basics: ["卵", "牛乳", "コーヒー", "果物", "パン", "お米"],
-        nav_resumen: "概要",
-        nav_presupuesto: "予算",
-        nav_deudas: "負債",
-        nav_duo: "ペア",
-        nav_anual: "年間",
-        period_q1: "前半 (1-15日)",
-        period_q2: "後半 (16-末日)",
-        period_month: "月間",
-        available_total: "利用可能残高",
-        btn_add_income: "+ 収入",
-        incomes: "収入",
-        expenses: "支出",
-        accounts: "口座",
-        filter_tap: "タップで絞込・ダブルタップで編集",
-        filter_active: "絞込中・タップで解除",
-        filter_first: "最初の口座を追加",
-        quick_placeholder: "支出または収入を入力...",
-        quick_expense: "+ 支出",
-        quick_income: "+ 収入",
-        needs: "必要経費",
-        wants: "欲しいもの",
-        savings: "貯蓄",
-        left: "残り",
-        no_cap: "上限なし",
-        movements: "取引履歴",
-        records: "件",
-        no_movements: "この期間の取引はありません。",
-        budget_cut: "期間予算",
-        add_category: "+ カテゴリ追加",
-        executed: "使用済み",
-        debt_total_label: "負債残高合計",
-        new_debt: "+ 負債追加",
-        monthly_quota: "毎月の支払額",
-        paid_this_month: "今月の支払済",
-        no_debts: "この項目に記録はありません。",
-        to_collect_total: "回収予定",
-        filter_all: "すべて",
-        filter_cards: "カード",
-        filter_peers: "個人間貸借",
-        collect_btn: "回収",
-        collected_status: "回収済",
-        owe_you_badge: "貸し",
-        you_owe_badge: "借り",
-        card_badge: "カード",
-        cut_day_lbl: "締め日",
-        card_buy_btn: "+ 購入",
-        cycle_days_left: "日後が締め日",
-        cycle_today_cut: "本日締め日",
-        cycle_pay_window: "支払期間",
-        pay_day_lbl: "支払日",
-        debt_type_card: "クレジットカード",
-        debt_type_loan: "ローン・分割払い",
-        debt_type_lent: "貸したお金（回収予定）",
-        debt_type_borrowed: "借りたお金（返済予定）",
-        pay_btn: "支払う",
-        settled: "完済",
-        duo_sync_btn: "同期",
-        save_btn: "保存",
-        delete_btn: "削除",
-        cancel_btn: "キャンセル",
-        edit_record_title: "履歴を編集",
-        new_account_title: "新規口座",
-        edit_account_title: "口座を編集",
-        new_category_title: "新規カテゴリ",
-        edit_category_title: "カテゴリを編集",
-        edit_debt_title: "負債を編集",
-        fixed_monthly_lbl: "毎月固定",
-        variable_lbl: "変動",
-        paid_badge: "支払済",
-        link_debt_lbl: "負債・カードと連携（任意）",
-        no_linked_debt: "負債と連携しない",
-        linked_debt_badge: "負債連携",
-        generate_new_code_btn: "アプリのコードを生成",
-        duo_no_code_hint: "有効なコードはまだありません。アプリが発行するコードを生成するか、パートナーのコードを入力してください。",
-        onboard_skip: "スキップ",
-        onboard_next: "次へ",
-        onboard_start: "完了",
-        onboard_s1_title: "1. 通貨と最初の口座",
-        onboard_s1_body: "通貨を選択し、メイン口座（給与・デビット・現金）と現在の残高を登録します。",
-        onboard_s2_title: "2. クイック入力を試す",
-        onboard_s2_body: "「コーヒー 500」や「給料 250000」のように入力して自動判定を確認できます。",
-        onboard_s3_title: "3. 50/30/20 配分とカテゴリ",
-        onboard_s3_body: "配分比率を調整し、主要な支出カテゴリ（家賃や食費など）を1つ作成します。",
-        onboard_s4_title: "4. カード・貸借の登録",
-        onboard_s4_body: "必要に応じてクレジットカード（締め日・支払日）や個人間の貸借を登録できます。",
-        onboard_s5_title: "5. 利用スタイルを選択",
-        onboard_s5_body: "個人だけで使うか、ペアタブでコード連携を始めるかを選べます。",
-        onboard_solo_title: "まずは個人で利用",
-        onboard_solo_sub: "コードは生成せずローカルで管理します。",
-        onboard_duo_title: "パートナーと連携 (ペア)",
-        onboard_duo_sub: "ペアタブへ移動してコード生成または入力を選択します。",
-        duo_connect_prompt: "コードでパートナーと連携",
-        duo_synced_prefix: "同期中 · コード:",
-        market: "買い物",
-        shared_goals: "共同目標",
-        market_list: "買い物リスト",
-        ready_of: "完了",
-        add_to_list: "+ リストに追加",
-        to_buy: "購入予定",
-        clear_done: "完了を削除",
-        empty_market: "買い物リストは空です。",
-        shared_savings_total: "共同貯蓄合計",
-        create_goal: "+ 目標を作成",
-        global_goal: "全体目標",
-        completed: "達成",
-        recent_contributions: "最近の積立",
-        no_contributions: "積立記録はまだありません。",
-        annual_net_balance: "年間純収支",
-        total_income: "年間総収入",
-        total_expense: "年間総支出",
-        accumulated_savings: "累計貯蓄",
-        monthly_evolution: "月別推移",
-        inc_vs_exp: "収入 vs 支出",
-        annual_distribution: "年間配分",
-        debts_paid: "返済済み負債",
-        shared_goals_duo: "共同目標 (ペア)",
-        period_summary: "期間別サマリー",
-        settings_title: "設定",
-        your_name: "あなたの名前",
-        split_title: "50/30/20 配分",
-        default_period: "初期表示期間",
-        budget_alert: "予算アラート",
-        notify_80: "80%到達時に通知",
-        language_label: "言語",
-        currency_label: "通貨フォーマット",
-        backup_label: "データバックアップ",
-        export_copy: "エクスポート",
-        import_copy: "インポート",
-        help_label: "ヘルプ",
-        view_guide: "5ステップガイドを見る",
-        save_settings: "設定を保存",
-        duo_modal_title: "パートナーと同期",
-        duo_modal_desc: "買い物リストと共同目標をリアルタイムで同期します。個人の口座と取引は完全に非公開です。",
-        partner_name: "パートナーの名前",
-        opt1_generate: "方法1: コードを生成",
-        copy_code: "コードをコピー",
-        copied: "コピーしました！",
-        opt2_enter: "方法2: パートナーのコードを入力",
-        connect_partner: "パートナーと接続",
-        disconnect_partner: "連携を解除"
-      },
-      en: {
-        months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-        basics: ["Eggs", "Milk", "Coffee", "Fruit", "Bread", "Rice"],
-        nav_resumen: "Summary",
-        nav_presupuesto: "Budget",
-        nav_deudas: "Debts",
-        nav_duo: "Duo",
-        nav_anual: "Annual",
-        period_q1: "1st Half",
-        period_q2: "2nd Half",
-        period_month: "Monthly",
-        available_total: "Total available",
-        btn_add_income: "+ Income",
-        incomes: "Income",
-        expenses: "Expenses",
-        accounts: "Accounts",
-        filter_tap: "Tap to filter · Double tap edits",
-        filter_active: "Filtered · Tap to show all",
-        filter_first: "Add your first account",
-        quick_placeholder: "Log expense or income...",
-        quick_expense: "+ Expense",
-        quick_income: "+ Income",
-        needs: "Needs",
-        wants: "Wants",
-        savings: "Savings",
-        left: "Left",
-        no_cap: "No cap",
-        movements: "Transactions",
-        records: "records",
-        no_movements: "No transactions in this period.",
-        budget_cut: "Period budget",
-        add_category: "+ Add category",
-        executed: "Spent",
-        debt_total_label: "Total debt balance",
-        new_debt: "+ New debt",
-        monthly_quota: "Monthly payment",
-        paid_this_month: "Paid this month",
-        no_debts: "No records in this view.",
-        to_collect_total: "To collect",
-        filter_all: "All",
-        filter_cards: "Cards",
-        filter_peers: "Peer loans",
-        collect_btn: "Collect",
-        collected_status: "Collected",
-        owe_you_badge: "Owed to you",
-        you_owe_badge: "You owe",
-        card_badge: "Card",
-        cut_day_lbl: "Cut-off day",
-        card_buy_btn: "+ Purchase",
-        cycle_days_left: "days to cut-off",
-        cycle_today_cut: "Cut-off today",
-        cycle_pay_window: "Payment window",
-        pay_day_lbl: "Due day",
-        debt_type_card: "Credit card",
-        debt_type_loan: "Installment loan",
-        debt_type_lent: "Lent to someone",
-        debt_type_borrowed: "Borrowed from someone",
-        pay_btn: "Pay",
-        settled: "Paid off",
-        duo_sync_btn: "Sync",
-        save_btn: "Save",
-        delete_btn: "Delete",
-        cancel_btn: "Cancel",
-        edit_record_title: "Edit entry",
-        new_account_title: "New account",
-        edit_account_title: "Edit account",
-        new_category_title: "New category",
-        edit_category_title: "Edit category",
-        edit_debt_title: "Edit entry",
-        fixed_monthly_lbl: "Monthly fixed",
-        variable_lbl: "Variable",
-        paid_badge: "Paid",
-        link_debt_lbl: "Link to debt / card (optional)",
-        no_linked_debt: "Not linked to a debt",
-        linked_debt_badge: "Debt",
-        generate_new_code_btn: "Generate app code",
-        duo_no_code_hint: "No active code yet. Choose whether to generate an app-issued code or enter your partner's code.",
-        onboard_skip: "Skip",
-        onboard_next: "Next",
-        onboard_start: "Finish",
-        onboard_s1_title: "1. Currency & first account",
-        onboard_s1_body: "Pick your currency and add your primary account (checking, paycheck, or cash) with its current balance.",
-        onboard_s2_title: "2. Try live quick entry",
-        onboard_s2_body: "Type a natural phrase (e.g. 'Coffee 5' or 'Salary 2500') and see how Compi! classifies it live.",
-        onboard_s3_title: "3. 50/30/20 split & category",
-        onboard_s3_body: "Fine-tune your split percentages and create one essential category (e.g. Rent or Groceries).",
-        onboard_s4_title: "4. Cards or peer loans",
-        onboard_s4_body: "Optionally add a credit card (cut-off & due day) or a peer loan.",
-        onboard_s5_title: "5. How will you use Compi!?",
-        onboard_s5_body: "Use it solo or head to the Duo tab to pair with your partner via code.",
-        onboard_solo_title: "Use solo for now",
-        onboard_solo_sub: "No code generated or background sync active.",
-        onboard_duo_title: "Pair with partner (Duo)",
-        onboard_duo_sub: "Go to Duo to generate an app code or enter your partner's code.",
-        duo_connect_prompt: "Pair partner with code",
-        duo_synced_prefix: "Synced · Code:",
-        market: "Groceries",
-        shared_goals: "Shared goals",
-        market_list: "Grocery List",
-        ready_of: "done",
-        add_to_list: "+ Add to list",
-        to_buy: "To buy",
-        clear_done: "Clear done",
-        empty_market: "Grocery list is empty.",
-        shared_savings_total: "Total shared savings",
-        create_goal: "+ Create goal",
-        global_goal: "Overall goal",
-        completed: "completed",
-        recent_contributions: "Recent contributions",
-        no_contributions: "No contributions logged yet.",
-        annual_net_balance: "Annual net balance",
-        total_income: "Total income",
-        total_expense: "Total expenses",
-        accumulated_savings: "Accumulated savings",
-        monthly_evolution: "Monthly trend",
-        inc_vs_exp: "Income vs Expenses",
-        annual_distribution: "Annual split",
-        debts_paid: "Debts paid",
-        shared_goals_duo: "Shared goals (Duo)",
-        period_summary: "Period summary",
-        settings_title: "Settings",
-        your_name: "Your name",
-        split_title: "50/30/20 Split",
-        default_period: "Default period",
-        budget_alert: "Budget alert",
-        notify_80: "Notify at 80% usage",
-        language_label: "Language",
-        currency_label: "Currency format",
-        backup_label: "Data backup",
-        export_copy: "Export backup",
-        import_copy: "Import backup",
-        help_label: "Help",
-        view_guide: "View 5-step interactive guide",
-        save_settings: "Save settings",
-        duo_modal_title: "Sync with your partner",
-        duo_modal_desc: "Sync your grocery list and shared savings goals in real time. Personal accounts and transactions stay 100% private.",
-        partner_name: "Partner's name",
-        opt1_generate: "Option 1: Generate my code",
-        copy_code: "Copy code",
-        copied: "Copied!",
-        opt2_enter: "Option 2: Enter partner's code",
-        connect_partner: "Connect with partner",
-        disconnect_partner: "Unlink code"
       }
     };
 
@@ -1954,6 +1555,7 @@
       userName: "Luis Daniel",
       partnerName: "Pareja",
       duoRoomCode: "",
+      duoVerified: false,
       duoLastUpdated: 0,
       accounts: [],
       categories: [],
@@ -2017,7 +1619,6 @@
       return item.period === state.period;
     }
 
-    /* Navigation & Selectors */
     function initMonthSelect() {
       const sel = document.getElementById("monthSelect");
       const months = t("months");
@@ -2075,7 +1676,6 @@
       render();
     }
 
-    /* Accounts */
     function toggleAccountFilter(accId) {
       state.selectedAccountFilter = state.selectedAccountFilter === accId ? null : accId;
       render();
@@ -2129,14 +1729,13 @@
       saveState();
     }
 
-    /* Movements & Flexible Natural Language Parser */
     let toastTimeout = null;
 
     function showQuickToast(message, editCallback) {
       const bar = document.getElementById("toastBar");
       const txt = document.getElementById("toastText");
       const btn = document.getElementById("toastEditBtn");
-      btn.textContent = state.language === "en" ? "Edit" : (state.language === "pt" ? "Editar" : (state.language === "ja" ? "編集" : "Editar"));
+      btn.textContent = "Editar";
       txt.textContent = message;
       btn.onclick = () => {
         bar.classList.add("hidden");
@@ -2159,8 +1758,6 @@
     function parseFlexibleEntry(raw) {
       const cleaned = raw.trim();
       const norm = normalizeText(cleaned);
-
-      // 1. Extract amount from anywhere in the string (before or after text, with $, COP, dots, commas, k, mil, m, millones, palo/palos)
       const amountRegex = /(?:\$|cop|usd|brl|r\$|jpy|¥|eur|€)?\s*(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|mil|m|millon|millones|palo|palos)?\b/i;
       const numMatch = cleaned.match(amountRegex);
 
@@ -2186,17 +1783,14 @@
         amount = (state.currency === "COP" || state.currency === "JPY") ? Math.round(base) : Number(base.toFixed(2));
       }
 
-      // 2. Detect shared goal / Dúo savings intent (e.g. "1000000 ahorros con bonos", "meta viaje 500k")
       const isDuoGoalPhrase = /\b(meta|metas|ahorro juntos|ahorros con bonos|ahorro compartido|duo)\b/.test(norm);
       let matchedGoal = null;
       if (state.duoGoals.length > 0) {
         matchedGoal = state.duoGoals.find(g => norm.includes(normalizeText(g.title))) || (isDuoGoalPhrase ? state.duoGoals[0] : null);
       }
 
-      // 3. Detect Income vs Expense
-      const isIncome = !isDuoGoalPhrase && /\b(bono|bonos|nomina|salario|sueldo|prima|ingreso|ingresos|quincena|pago recibido|me pagaron|recibi|ganancia|reembolso|extra|income|salary|bonus|給料|ボーナス)\b/.test(norm);
+      const isIncome = !isDuoGoalPhrase && /\b(bono|bonos|nomina|salario|sueldo|prima|ingreso|ingresos|quincena|pago recibido|me pagaron|recibi|ganancia|reembolso|extra|income|salary|bonus)\b/.test(norm);
 
-      // 4. Detect Account if mentioned in text (e.g. "bono 2m bancolombia", "cafe 8k nequi")
       let matchedAccount = state.accounts.find(a => norm.includes(normalizeText(a.name)));
       if (!matchedAccount && state.selectedAccountFilter) {
         matchedAccount = state.accounts.find(a => a.id === state.selectedAccountFilter);
@@ -2205,7 +1799,6 @@
         matchedAccount = state.accounts[0];
       }
 
-      // 5. Detect Category if mentioned or if "ahorro/ahorros" matches savings bucket
       let matchedCat = null;
       if (!isIncome) {
         matchedCat = state.categories.find(c => norm.includes(normalizeText(c.name)));
@@ -2214,7 +1807,6 @@
         }
       }
 
-      // 6. Clean concept title by removing amount token and connector prepositions
       let title = (matchedAmountStr ? cleaned.replace(matchedAmountStr, " ") : cleaned)
         .replace(/\s+/g, " ")
         .replace(/^[-–:.,\s]+|[-–:.,\s]+$/g, "")
@@ -2255,7 +1847,6 @@
       const parsed = parseFlexibleEntry(raw);
       inputEl.value = "";
 
-      // If no valid amount was detected, open pre-filled modal so user can enter amount
       if (!parsed.amount || parsed.amount <= 0) {
         openMovementModal(parsed.type, null, {
           title: parsed.title,
@@ -2266,7 +1857,6 @@
         return;
       }
 
-      // If phrase maps directly to a Dúo shared goal (e.g. "1000000 ahorros con bonos")
       if (parsed.isDuoGoal && parsed.matchedGoal) {
         const contribId = uid("cnt");
         const movId = uid("mov");
@@ -2302,7 +1892,6 @@
         return;
       }
 
-      // Otherwise instant-save the movement and offer 1-tap Edit toast
       const movId = uid("mov");
       const activePeriod = state.period === "month" ? "q1" : state.period;
       state.movements.unshift({
@@ -2486,7 +2075,6 @@
       if (!skipSave) saveState(touchedDuo);
     }
 
-    /* Rollover */
     function openRolloverModal() {
       const key = `${state.year}-${state.selectedMonth}-${state.period}`;
       const prevBal = getPreviousRolloverAvailable();
@@ -2527,7 +2115,6 @@
       return Math.max(0, inc - exp);
     }
 
-    /* Presupuesto */
     function openCategoryModal(catId = null) {
       const cat = catId ? state.categories.find(c => c.id === catId) : null;
       const bucket = cat ? cat.bucket : state.budgetBucket;
@@ -2641,7 +2228,6 @@
       saveState();
     }
 
-    /* Deudas (Tarjetas con Corte/Pago + Préstamos + Prestado a alguien / Me prestaron) */
     function openDebtModal(debtId = null) {
       const d = debtId ? state.debts.find(x => x.id === debtId) : null;
       const debtType = d ? (d.debtType || "loan") : "card";
@@ -2887,7 +2473,6 @@
       saveState();
     }
 
-    /* Dúo: Mercado & Metas Juntos */
     function quickAddMarket(name) {
       state.marketItems.unshift({
         id: uid("mkt"),
@@ -3060,7 +2645,6 @@
       saveState(true);
     }
 
-    /* Independent Code-Only Real-Time Sync inside Dúo */
     function getDuoTopic(code) {
       return "compi_duo_room_" + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     }
@@ -3072,6 +2656,8 @@
         marketItems: state.marketItems,
         duoGoals: state.duoGoals,
         duoContributions: state.duoContributions,
+        pairedAt: state.duoVerified ? (state.duoLastUpdated || Date.now()) : 0,
+        pairedBy: state.userName,
         updatedAt: state.duoLastUpdated || Date.now()
       };
       try {
@@ -3095,11 +2681,23 @@
           if (evt && evt.message) {
             const data = JSON.parse(evt.message);
             const remoteTs = Number(data.updatedAt) || 0;
+            const remotePaired = Boolean(data.pairedAt) || (data.pairedBy && data.pairedBy !== state.userName);
+            let changed = false;
+
+            if (remotePaired && !state.duoVerified) {
+              state.duoVerified = true;
+              changed = true;
+            }
+
             if (remoteTs > (state.duoLastUpdated || 0)) {
               if (Array.isArray(data.marketItems)) state.marketItems = data.marketItems;
               if (Array.isArray(data.duoGoals)) state.duoGoals = data.duoGoals;
               if (Array.isArray(data.duoContributions)) state.duoContributions = data.duoContributions;
               state.duoLastUpdated = remoteTs;
+              changed = true;
+            }
+
+            if (changed) {
               localStorage.setItem("compi_v3_state", JSON.stringify(state));
               render();
             }
@@ -3113,7 +2711,7 @@
       if (syncTimer) clearInterval(syncTimer);
       if (state.duoRoomCode) {
         pullDuoFromCloud();
-        syncTimer = setInterval(pullDuoFromCloud, 6000);
+        syncTimer = setInterval(pullDuoFromCloud, 4000);
       }
     }
 
@@ -3126,6 +2724,9 @@
 
     function openDuoSyncModal() {
       const hasCode = Boolean(state.duoRoomCode);
+      const statusBadgeText = hasCode
+        ? (state.duoVerified ? `${t("duo_synced_prefix")} ${state.partnerName || "Pareja"}` : `${t("duo_pending_prefix")} ${state.duoRoomCode}`)
+        : "";
       const html = `
         <div class="modal-head">
           <span class="modal-title">${t("duo_modal_title")}</span>
@@ -3143,6 +2744,15 @@
               <input id="duoPartnerNameInput" class="input" type="text" value="${state.partnerName}" />
             </div>
           </div>
+
+          ${hasCode ? `
+            <div class="onb-preview-box">
+              <strong>${statusBadgeText}</strong>
+              <span>${state.duoVerified
+                ? "Conexión verificada en pareja. Los cambios en Mercado y Metas se sincronizan."
+                : "Comparte este código con tu pareja; quedará como Sincronizado en cuanto ella lo ingrese o al verificar."}</span>
+            </div>
+          ` : ""}
 
           <div>
             <label class="field-label">${t("opt1_generate")}</label>
@@ -3178,6 +2788,7 @@
       if (uEl) state.userName = uEl.value.trim() || state.userName;
       if (pEl) state.partnerName = pEl.value.trim() || state.partnerName;
       state.duoRoomCode = generateNewDuoCode();
+      state.duoVerified = false;
       saveState(true);
       startSyncLoop();
       openDuoSyncModal();
@@ -3194,6 +2805,7 @@
 
     function regenerateDuoCode() {
       state.duoRoomCode = generateNewDuoCode();
+      state.duoVerified = false;
       saveState(true);
       startSyncLoop();
       openDuoSyncModal();
@@ -3201,6 +2813,7 @@
 
     function disconnectDuoCode() {
       state.duoRoomCode = "";
+      state.duoVerified = false;
       state.duoLastUpdated = 0;
       if (syncTimer) clearInterval(syncTimer);
       closeModal();
@@ -3213,14 +2826,14 @@
       const enteredPartnerCode = document.getElementById("partnerCodeInput").value.trim().toUpperCase();
       if (enteredPartnerCode) {
         state.duoRoomCode = enteredPartnerCode;
-        state.duoLastUpdated = 0;
+        state.duoVerified = true;
+        state.duoLastUpdated = Date.now();
       }
       closeModal();
       saveState(Boolean(state.duoRoomCode));
       startSyncLoop();
     }
 
-    /* Global App Settings Modal (Whole App, No Reset, Clean Single-Select Language & Currency) */
     function openSettingsModal() {
       const langOptions = [
         { val: "es", label: "Español" },
@@ -3376,7 +2989,6 @@
       reader.readAsText(file);
     }
 
-    /* 5-Step Interactive Welcome Tutorial (Omitir advances step-by-step until step 5) */
     function skipOnboardingStep(step) {
       if (step < 5) {
         openOnboarding(step + 1);
@@ -3385,10 +2997,35 @@
       }
     }
 
+    function fillOnbQuickSample(sampleText) {
+      const inp = document.getElementById("onbQuickTest");
+      if (inp) {
+        inp.value = sampleText;
+        previewOnbQuickParse(sampleText);
+      }
+    }
+
+    function applyOnbSplitPreset(n, w, s) {
+      state.splitNeeds = n;
+      state.splitWants = w;
+      state.splitSavings = s;
+      const elN = document.getElementById("onbSplitN");
+      const elW = document.getElementById("onbSplitW");
+      const elS = document.getElementById("onbSplitS");
+      if (elN) elN.value = n;
+      if (elW) elW.value = w;
+      if (elS) elS.value = s;
+    }
+
     function openOnboarding(step = 1) {
       const currOptions = Object.values(CURRENCIES).map(c =>
         `<option value="${c.code}" ${state.currency === c.code ? "selected" : ""}>${c.label}</option>`
       ).join("");
+
+      const stepperHtml = `<div class="onb-stepper">` + [1, 2, 3, 4, 5].map(idx => {
+        const cls = idx === step ? "active" : (idx < step ? "done" : "");
+        return `<button type="button" class="onb-step-dot ${cls}" onclick="openOnboarding(${idx})" aria-label="Paso ${idx}"></button>`;
+      }).join("") + `</div>`;
 
       let bodyHtml = "";
       let primaryBtnHtml = "";
@@ -3397,7 +3034,7 @@
       if (step === 1) {
         titleText = t("onboard_s1_title");
         bodyHtml = `
-          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s1_body")}</p>
+          <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s1_body")}</p>
           <div class="field-group">
             <div>
               <label class="field-label">${t("currency_label")}</label>
@@ -3415,23 +3052,33 @@
             </div>
           </div>
         `;
-        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep1()">${t("onboard_next")}</button>`;
+        primaryBtnHtml = `<button type="button" class="onb-next-link" onclick="submitOnbStep1()">${t("onboard_next")} ›</button>`;
       } else if (step === 2) {
         titleText = t("onboard_s2_title");
         bodyHtml = `
-          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s2_body")}</p>
+          <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s2_body")}</p>
+          <div class="onb-chip-row">
+            <button type="button" class="chip" onclick="fillOnbQuickSample('Café 8k')">Café 8k</button>
+            <button type="button" class="chip" onclick="fillOnbQuickSample('Nómina 1.5m')">Nómina 1.5m</button>
+            <button type="button" class="chip" onclick="fillOnbQuickSample('Mercado 120k')">Mercado 120k</button>
+          </div>
           <div class="field-group">
             <input id="onbQuickTest" class="input" type="text" placeholder="Ej. Café 8k o Nómina 1.5m" oninput="previewOnbQuickParse(this.value)" />
             <div id="onbQuickPreview" class="onb-preview-box">
-              <span>Escribe un ejemplo arriba para ver cómo se detecta automáticamente.</span>
+              <span>Toca un ejemplo o escribe arriba para ver la detección en vivo.</span>
             </div>
           </div>
         `;
-        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep2()">${t("onboard_next")}</button>`;
+        primaryBtnHtml = `<button type="button" class="onb-next-link" onclick="submitOnbStep2()">${t("onboard_next")} ›</button>`;
       } else if (step === 3) {
         titleText = t("onboard_s3_title");
         bodyHtml = `
-          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s3_body")}</p>
+          <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s3_body")}</p>
+          <div class="onb-chip-row">
+            <button type="button" class="chip" onclick="applyOnbSplitPreset(50, 30, 20)">50 / 30 / 20</button>
+            <button type="button" class="chip" onclick="applyOnbSplitPreset(60, 20, 20)">60 / 20 / 20</button>
+            <button type="button" class="chip" onclick="applyOnbSplitPreset(50, 25, 25)">50 / 25 / 25</button>
+          </div>
           <div class="field-group">
             <div class="row-3">
               <div>
@@ -3453,11 +3100,11 @@
             </div>
           </div>
         `;
-        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep3()">${t("onboard_next")}</button>`;
+        primaryBtnHtml = `<button type="button" class="onb-next-link" onclick="submitOnbStep3()">${t("onboard_next")} ›</button>`;
       } else if (step === 4) {
         titleText = t("onboard_s4_title");
         bodyHtml = `
-          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s4_body")}</p>
+          <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s4_body")}</p>
           <div class="field-group">
             <select id="onbDebtType" class="select">
               <option value="card">${t("debt_type_card")}</option>
@@ -3471,23 +3118,23 @@
             </div>
           </div>
         `;
-        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="submitOnbStep4()">${t("onboard_next")}</button>`;
+        primaryBtnHtml = `<button type="button" class="onb-next-link" onclick="submitOnbStep4()">${t("onboard_next")} ›</button>`;
       } else {
         titleText = t("onboard_s5_title");
         bodyHtml = `
-          <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s5_body")}</p>
+          <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${t("onboard_s5_body")}</p>
           <div class="field-group">
             <div class="onb-choice-card primary" onclick="finishOnboarding('solo')">
-              <strong style="font-size:14px;">${t("onboard_solo_title")}</strong>
+              <strong style="font-size:13.5px;">${t("onboard_solo_title")}</strong>
               <span class="row-sub">${t("onboard_solo_sub")}</span>
             </div>
             <div class="onb-choice-card" onclick="finishOnboarding('duo')">
-              <strong style="font-size:14px;">${t("onboard_duo_title")}</strong>
+              <strong style="font-size:13.5px;">${t("onboard_duo_title")}</strong>
               <span class="row-sub">${t("onboard_duo_sub")}</span>
             </div>
           </div>
         `;
-        primaryBtnHtml = `<button type="button" class="btn-dark" onclick="finishOnboarding('solo')">${t("onboard_start")}</button>`;
+        primaryBtnHtml = `<button type="button" class="onb-finish-link" onclick="finishOnboarding('solo')">${t("onboard_start")}</button>`;
       }
 
       const html = `
@@ -3495,9 +3142,10 @@
           <span class="modal-title">${titleText}</span>
           <span class="sec-meta">${step} / 5</span>
         </div>
+        ${stepperHtml}
         ${bodyHtml}
         <div class="onb-footer-row">
-          <button type="button" class="btn-outline" onclick="skipOnboardingStep(${step})">${t("onboard_skip")}</button>
+          <button type="button" class="onb-skip-link" onclick="skipOnboardingStep(${step})">${t("onboard_skip")}</button>
           ${primaryBtnHtml}
         </div>
       `;
@@ -3642,7 +3290,6 @@
       document.getElementById("segSavingsBtn").textContent = `${t("savings")} (${state.splitSavings}%)`;
     }
 
-    /* MAIN RENDER */
     function render() {
       applyStaticTranslations();
 
@@ -3660,18 +3307,17 @@
 
       const headerEl = document.getElementById("headerContext");
       if (state.activeTab === "resumen") {
-        headerEl.textContent = `${periodLabel} · ${monthName}`;
+        headerEl.textContent = periodLabel;
       } else if (state.activeTab === "presupuesto") {
-        headerEl.textContent = `${t("nav_presupuesto")} · ${monthName}`;
+        headerEl.textContent = t("nav_presupuesto");
       } else if (state.activeTab === "deudas") {
-        headerEl.textContent = `${t("nav_deudas")} · ${monthName}`;
+        headerEl.textContent = t("nav_deudas");
       } else if (state.activeTab === "duo") {
         headerEl.textContent = `${t("nav_duo")} · ${state.duoView === "mercado" ? t("market") : t("shared_goals")}`;
       } else if (state.activeTab === "anual") {
         headerEl.textContent = `${t("nav_anual")} · ${state.year}`;
       }
 
-      // Sync period segmented buttons with state.period
       document.querySelectorAll("#tab-resumen .seg-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.period === state.period);
       });
@@ -3752,7 +3398,6 @@
         `;
       }).join("");
 
-      const months = t("months");
       const strip = document.getElementById("debtSummaryStrip");
       const owedDebts = state.debts.filter(d => d.balance > 0 && d.debtType !== "lent");
       if (owedDebts.length > 0) {
@@ -3778,7 +3423,7 @@
         movList.innerHTML = visibleMovs.map(m => {
           const acc = state.accounts.find(a => a.id === m.accountId);
           const cat = state.categories.find(c => c.id === m.categoryId);
-          const metaParts = [`${m.day || 1} ${months[m.month].slice(0, 3)}`];
+          const metaParts = [];
           if (acc) metaParts.push(acc.name);
           if (cat) metaParts.push(cat.name);
 
@@ -3940,9 +3585,12 @@
     function renderDuo() {
       const pill = document.getElementById("duoSyncPill");
       const pillText = document.getElementById("duoSyncPillText");
-      if (state.duoRoomCode) {
+      if (state.duoRoomCode && state.duoVerified) {
         pill.classList.remove("offline");
-        pillText.textContent = `${t("duo_synced_prefix")} ${state.duoRoomCode}`;
+        pillText.textContent = `${t("duo_synced_prefix")} ${state.partnerName || "Pareja"}`;
+      } else if (state.duoRoomCode) {
+        pill.classList.add("offline");
+        pillText.textContent = `${t("duo_pending_prefix")} ${state.duoRoomCode}`;
       } else {
         pill.classList.add("offline");
         pillText.textContent = t("duo_connect_prompt");
