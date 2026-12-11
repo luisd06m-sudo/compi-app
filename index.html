@@ -732,7 +732,26 @@
       cursor: pointer;
     }
     .nav-btn.active { color: var(--ink); }
-    .nav-btn .ico { font-size: 17px; line-height: 1; }
+    .nav-btn .ico {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .nav-btn .ico svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-btn.active .ico svg {
+      stroke-width: 2.25;
+    }
 
     .toast-bar {
       position: fixed;
@@ -1252,7 +1271,6 @@
             <button type="button" id="modeAnnualBtn" class="seg-btn active" onclick="setAnnualTabMode('annual')" data-i18n="mode_annual">Anual</button>
             <button type="button" id="modeMonthlyBtn" class="seg-btn" onclick="setAnnualTabMode('monthly')" data-i18n="mode_monthly">Mensual</button>
           </div>
-          <select id="annualMonthPicker" class="btn-outline" aria-label="Mes" onchange="pickAnnualMonth(this.value)"></select>
         </div>
 
         <div class="hero-card">
@@ -1336,23 +1354,23 @@
 
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="resumen" onclick="switchTab('resumen')">
-        <span class="ico">⌂</span>
+        <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg></span>
         <span data-i18n="nav_resumen">Resumen</span>
       </button>
       <button class="nav-btn" data-tab="presupuesto" onclick="switchTab('presupuesto')">
-        <span class="ico">◫</span>
+        <span class="ico"><svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8.11 2.79"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>
         <span data-i18n="nav_presupuesto">Presupuesto</span>
       </button>
       <button class="nav-btn" data-tab="deudas" onclick="switchTab('deudas')">
-        <span class="ico">▭</span>
+        <span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
         <span data-i18n="nav_deudas">Deudas</span>
       </button>
       <button class="nav-btn" data-tab="duo" onclick="switchTab('duo')">
-        <span class="ico">◡◡</span>
+        <span class="ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
         <span data-i18n="nav_duo">Dúo</span>
       </button>
       <button class="nav-btn" data-tab="anual" onclick="switchTab('anual')">
-        <span class="ico">▦</span>
+        <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
         <span data-i18n="nav_anual">Anual</span>
       </button>
     </nav>
@@ -1768,16 +1786,36 @@
       return item.period === state.period;
     }
 
-    function initMonthSelect() {
+    function syncHeaderDateSelector() {
       const sel = document.getElementById("monthSelect");
-      const months = t("months");
-      sel.innerHTML = months.map((m, idx) =>
-        `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${m.slice(0, 3)} ${state.year}</option>`
-      ).join("");
+      if (!sel) return;
+      const isPureAnnual = state.activeTab === "anual" && annualViewMode === "annual";
+      if (isPureAnnual) {
+        const years = [state.year - 1, state.year, state.year + 1].filter((v, i, arr) => arr.indexOf(v) === i);
+        if (!years.includes(state.year)) years.unshift(state.year);
+        years.sort((a, b) => a - b);
+        sel.innerHTML = years.map(yr =>
+          `<option value="${yr}" ${yr === state.year ? "selected" : ""}>${yr}</option>`
+        ).join("");
+      } else {
+        const months = t("months");
+        sel.innerHTML = months.map((m, idx) =>
+          `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${m.slice(0, 3)} ${state.year}</option>`
+        ).join("");
+      }
+    }
+
+    function initMonthSelect() {
+      syncHeaderDateSelector();
     }
 
     function changeMonth(val) {
-      state.selectedMonth = Number(val);
+      const isPureAnnual = state.activeTab === "anual" && annualViewMode === "annual";
+      if (isPureAnnual) {
+        state.year = Number(val);
+      } else {
+        state.selectedMonth = Number(val);
+      }
       saveState();
     }
 
@@ -3013,6 +3051,7 @@
         b.classList.toggle("active", b.dataset.period === state.period);
       });
 
+      syncHeaderDateSelector();
       renderResumen();
       renderPresupuesto();
       renderDeudas();
@@ -3243,12 +3282,7 @@
 
     function renderAnual() {
       const months = t("months");
-      const mSel = document.getElementById("annualMonthPicker");
-      if (mSel) {
-        mSel.innerHTML = months.map((m, idx) =>
-          `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${m.slice(0, 3)} ${state.year}</option>`
-        ).join("");
-      }
+      syncHeaderDateSelector();
 
       const isMonthly = annualViewMode === "monthly";
       document.getElementById("modeAnnualBtn").classList.toggle("active", !isMonthly);
