@@ -973,7 +973,7 @@
       },
       {
         title: "Reto: evalúa valor real antes de gastar",
-        habit: "Energía vital · Robin",
+        habit: "Energía vital · Valor real",
         quote: "El dinero representa parte de tu tiempo y energía: elige en qué lo inviertes.",
         lesson: "Antes de un gasto en Deseos o cuota, pregúntate si aporta bienestar real o solo alivio del momento."
       },
@@ -1489,8 +1489,13 @@
         ).join("");
       } else {
         const months = t("months");
-        sel.innerHTML = months.map((m, idx) =>
-          `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${m.slice(0, 3)} ${state.year}</option>`
+        const candidates = [];
+        if (state.selectedMonth > 0) candidates.push(state.selectedMonth - 1);
+        candidates.push(state.selectedMonth);
+        if (state.selectedMonth < 11) candidates.push(state.selectedMonth + 1);
+        const visibleMonths = candidates.filter((v, i, arr) => arr.indexOf(v) === i);
+        sel.innerHTML = visibleMonths.map(idx =>
+          `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${months[idx].slice(0, 3)} ${state.year}</option>`
         ).join("");
       }
     }
@@ -2772,12 +2777,26 @@
       document.getElementById("duoCurrencyCode").textContent = currCfg.code;
       document.getElementById("annualCurrencyCode").textContent = currCfg.code;
 
-      // Time-aware greeting + rotating night prompts + daily challenge bar
+      // Time-aware greeting + rotating night prompts + daily challenge bar (ONLY in Resumen)
+      const chBarEl = document.getElementById("dailyChallengeBar");
+      if (chBarEl) chBarEl.classList.toggle("hidden", state.activeTab !== "resumen");
+
       const ch = getTodayChallenge();
       const chDone = Boolean(state.completedChallenges && state.completedChallenges[getChallengeKey()]);
       const chTextEl = document.getElementById("dailyChallengeText");
       const chBadgeEl = document.getElementById("dailyChallengeBadge");
-      if (chTextEl) chTextEl.textContent = getTimeAwareGreeting(state.userName);
+      if (chTextEl) {
+        const baseGreeting = getTimeAwareGreeting(state.userName);
+        const summary = getTodayMovementsSummary();
+        const hour = new Date().getHours();
+        if (hour < 19) {
+          if (chDone) chTextEl.textContent = `${baseGreeting} · Reto cumplido hoy`;
+          else if (summary.count > 0) chTextEl.textContent = `${baseGreeting} · ${summary.count} mov. hoy · ${ch.title}`;
+          else chTextEl.textContent = `${baseGreeting} · ${ch.title}`;
+        } else {
+          chTextEl.textContent = baseGreeting;
+        }
+      }
       if (chBadgeEl) {
         chBadgeEl.textContent = chDone ? "✓ Hecho" : ch.habit;
         chBadgeEl.classList.toggle("done", chDone);
@@ -3115,8 +3134,8 @@
         };
       }
       return {
-        q1Range: `${t("q1_label")} · ${t("payroll_1")}`,
-        q2Range: `${t("q2_label")} · ${t("payroll_2")}`
+        q1Range: t("q1_label"),
+        q2Range: t("q2_label")
       };
     }
 
