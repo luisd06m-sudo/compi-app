@@ -100,30 +100,50 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 8px 12px;
+      gap: 10px;
+      background: linear-gradient(135deg, #FFFFFF 0%, #F7F3EB 100%);
+      border: 1px solid #DFD7C8;
+      border-radius: 14px;
+      padding: 10px 13px;
       cursor: pointer;
       box-shadow: var(--shadow);
       font-size: 12.5px;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .challenge-bar:hover {
+      border-color: var(--ink);
+      transform: translateY(-1px);
     }
 
     .challenge-bar-main {
       color: var(--ink);
       font-weight: 500;
-      line-height: 1.35;
+      line-height: 1.4;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .challenge-greeting-line {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .challenge-sub-line {
+      font-size: 11.5px;
+      color: var(--ink-soft);
     }
 
     .challenge-pill {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: var(--surface-muted);
-      color: var(--ink-soft);
+      background: var(--accent);
+      color: var(--accent-ink);
       flex-shrink: 0;
     }
 
@@ -1324,6 +1344,11 @@
         const parsed = JSON.parse(raw);
         const merged = { ...structuredClone(DEFAULT_STATE), ...parsed };
         if (merged.period !== "q1" && merged.period !== "q2") merged.period = "q1";
+        const now = new Date();
+        if (typeof merged.year !== "number" || isNaN(merged.year)) merged.year = now.getFullYear();
+        if (typeof merged.selectedMonth !== "number" || isNaN(merged.selectedMonth) || merged.selectedMonth < 0 || merged.selectedMonth > 11) {
+          merged.selectedMonth = now.getMonth();
+        }
         return merged;
       } catch (e) {
         return structuredClone(DEFAULT_STATE);
@@ -1489,11 +1514,14 @@
         ).join("");
       } else {
         const months = t("months");
+        const now = new Date();
+        const realMonth = now.getMonth();
         const candidates = [];
         if (state.selectedMonth > 0) candidates.push(state.selectedMonth - 1);
         candidates.push(state.selectedMonth);
         if (state.selectedMonth < 11) candidates.push(state.selectedMonth + 1);
-        const visibleMonths = candidates.filter((v, i, arr) => arr.indexOf(v) === i);
+        if (!candidates.includes(realMonth)) candidates.unshift(realMonth);
+        const visibleMonths = candidates.filter((v, i, arr) => arr.indexOf(v) === i).sort((a, b) => a - b);
         sel.innerHTML = visibleMonths.map(idx =>
           `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${months[idx].slice(0, 3)} ${state.year}</option>`
         ).join("");
@@ -2789,13 +2817,18 @@
         const baseGreeting = getTimeAwareGreeting(state.userName);
         const summary = getTodayMovementsSummary();
         const hour = new Date().getHours();
-        if (hour < 19) {
-          if (chDone) chTextEl.textContent = `${baseGreeting} · Reto cumplido hoy`;
-          else if (summary.count > 0) chTextEl.textContent = `${baseGreeting} · ${summary.count} mov. hoy · ${ch.title}`;
-          else chTextEl.textContent = `${baseGreeting} · ${ch.title}`;
-        } else {
-          chTextEl.textContent = baseGreeting;
+        const cycleTag = state.period === "q1" ? t("payroll_1") : t("payroll_2");
+        let subLine = `${ch.title} · ${cycleTag}`;
+        if (hour >= 19) {
+          subLine = summary.count > 0
+            ? `Hoy llevas ${summary.count} mov. · Toca para anotar qué aprendiste`
+            : `Cierre del día · Toca para tu reflexión nocturna`;
+        } else if (chDone) {
+          subLine = `✓ Reto cumplido hoy · ${cycleTag}`;
+        } else if (summary.count > 0) {
+          subLine = `${summary.count} mov. hoy · ${ch.title}`;
         }
+        chTextEl.innerHTML = `<span class="challenge-greeting-line">${baseGreeting}</span><span class="challenge-sub-line">${subLine}</span>`;
       }
       if (chBadgeEl) {
         chBadgeEl.textContent = chDone ? "✓ Hecho" : ch.habit;
@@ -3308,6 +3341,11 @@
       return !seenFlag && !state.onboarded && !hasPriorData;
     }
 
+    if (!state.movements || state.movements.length === 0) {
+      const now = new Date();
+      state.year = now.getFullYear();
+      state.selectedMonth = now.getMonth();
+    }
     initMonthSelect();
     render();
     startSyncLoop();
