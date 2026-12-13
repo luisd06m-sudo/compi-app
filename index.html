@@ -869,15 +869,15 @@
     /* Full-screen Nuva-style First-Launch Welcome Tutorial */
     .welcome-tutorial-overlay {
       position: fixed;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
+      inset: 0;
+      margin: 0 auto;
       width: 100%;
       max-width: 440px;
+      min-height: 100vh;
+      min-height: 100dvh;
       background: radial-gradient(circle at 50% 18%, #261B47 0%, #0D0B14 62%);
       color: #F8FAFC;
-      z-index: 95;
+      z-index: 9999;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -2132,6 +2132,7 @@
       currency: "COP",
       themeMode: "dark",
       discreetMode: false,
+      tutorialSeen: false,
       authUser: null,
       streakDays: [],
       streakShields: 1,
@@ -3524,6 +3525,15 @@
       openSettingsModal();
     }
 
+    function setPeriodFrequencyFromSettings(freq) {
+      state.periodFrequency = freq === "monthly" ? "monthly" : "biweekly";
+      if (state.periodFrequency === "monthly") {
+        state.period = "q1";
+      }
+      saveState();
+      openSettingsModal();
+    }
+
     function signInWithGoogleDemo() {
       state.authUser = { provider: "google", email: `${(state.userName || "usuario").toLowerCase().replace(/\s+/g, "")}@gmail.com` };
       saveState();
@@ -4543,7 +4553,11 @@
     }
 
     function completeWelcomeTutorial(openAuthSettings = false) {
-      localStorage.setItem("compi_tutorial_seen", "1");
+      state.tutorialSeen = true;
+      try {
+        localStorage.setItem("compi_tutorial_seen", "1");
+        localStorage.setItem("compi_v4_state", JSON.stringify(state));
+      } catch (e) {}
       const overlay = document.getElementById("welcomeTutorialOverlay");
       if (overlay) overlay.classList.add("hidden");
       if (openAuthSettings) openSettingsModal();
@@ -4552,7 +4566,7 @@
     syncHeaderDateSelector();
     render();
     startSyncLoop();
-    if (!localStorage.getItem("compi_tutorial_seen")) {
+    if (!state.tutorialSeen) {
       openWelcomeTutorial(0);
     }
   </script>
