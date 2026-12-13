@@ -1128,7 +1128,7 @@
 
         <div id="streakCard" class="streak-card" onclick="toggleTodayStreak()"></div>
 
-        <div id="monthlyChallengesCard" class="monthly-challenges-card" onclick="openMonthlyChallengesModal()"></div>
+        <div id="monthlyChallengesCard" class="monthly-challenges-card" style="cursor:default;"></div>
 
         <div id="debtSummaryStrip" class="slim-strip hidden" onclick="switchTab('deudas')">
           <div class="slim-strip-left">
@@ -1455,6 +1455,12 @@
         executed: "Ejecutado",
         debt_total_label: "Saldo total de deudas",
         new_debt: "+ Nueva deuda",
+        debt_total_amount_ph: "Monto total",
+        debt_installments_ph: "Cuotas (ej. 6)",
+        debt_already_paid_toggle: "¿Ya pagaste algo? · Agregar monto",
+        debt_already_paid_ph: "Ya pagado",
+        debt_installments_unit: "cuotas",
+        debt_paid_progress_lbl: "Pagado",
         monthly_quota: "Cuota mensual",
         paid_this_month: "Pagado este mes",
         no_debts: "No tienes registros en esta sección.",
@@ -1550,6 +1556,10 @@
         streak_today_done: "✓ Hoy",
         streak_mark: "Marcar",
         challenges_title: "Retos del mes",
+        challenge_howto_lbl: "¿Qué debes hacer para cumplirlo?",
+        challenge_reward_lbl: "Recompensa",
+        challenge_log_step: "Registrar avance (+1)",
+        challenge_done_btn: "✓ Reto cumplido",
         purpose_title: "Propósito al cobrar",
         purpose_save_btn: "Apartar ahorro",
         purpose_covered: "✓ Meta ahorro cubierta",
@@ -1607,6 +1617,12 @@
         executed: "Spent",
         debt_total_label: "Total debt balance",
         new_debt: "+ New debt",
+        debt_total_amount_ph: "Total amount",
+        debt_installments_ph: "Installments (e.g. 6)",
+        debt_already_paid_toggle: "Already paid some? · Add amount",
+        debt_already_paid_ph: "Already paid",
+        debt_installments_unit: "installments",
+        debt_paid_progress_lbl: "Paid",
         monthly_quota: "Monthly payment",
         paid_this_month: "Paid this month",
         no_debts: "No records in this view.",
@@ -1702,6 +1718,10 @@
         streak_today_done: "✓ Today",
         streak_mark: "Check in",
         challenges_title: "Monthly challenges",
+        challenge_howto_lbl: "What to do to complete it",
+        challenge_reward_lbl: "Reward",
+        challenge_log_step: "Log progress (+1)",
+        challenge_done_btn: "✓ Challenge completed",
         purpose_title: "Payday purpose",
         purpose_save_btn: "Set aside savings",
         purpose_covered: "✓ Savings goal met",
@@ -1759,6 +1779,12 @@
         executed: "Executado",
         debt_total_label: "Saldo total de dívidas",
         new_debt: "+ Nova dívida",
+        debt_total_amount_ph: "Valor total",
+        debt_installments_ph: "Parcelas (ex. 6)",
+        debt_already_paid_toggle: "Já pagou algo? · Adicionar valor",
+        debt_already_paid_ph: "Já pago",
+        debt_installments_unit: "parcelas",
+        debt_paid_progress_lbl: "Pago",
         monthly_quota: "Parcela mensal",
         paid_this_month: "Pago este mês",
         no_debts: "Nenhum registro nesta seção.",
@@ -1854,6 +1880,10 @@
         streak_today_done: "✓ Hoje",
         streak_mark: "Marcar",
         challenges_title: "Desafios do mês",
+        challenge_howto_lbl: "O que fazer para cumprir",
+        challenge_reward_lbl: "Recompensa",
+        challenge_log_step: "Registrar progresso (+1)",
+        challenge_done_btn: "✓ Desafio concluído",
         purpose_title: "Propósito ao receber",
         purpose_save_btn: "Separar poupança",
         purpose_covered: "✓ Meta de poupança coberta",
@@ -1911,6 +1941,12 @@
         executed: "使用済",
         debt_total_label: "負債残高合計",
         new_debt: "+ 新規登録",
+        debt_total_amount_ph: "総額",
+        debt_installments_ph: "分割回数 (例: 6)",
+        debt_already_paid_toggle: "すでに一部支払い済みですか？・金額を追加",
+        debt_already_paid_ph: "支払い済み額",
+        debt_installments_unit: "回払い",
+        debt_paid_progress_lbl: "支払済",
         monthly_quota: "月々の支払額",
         paid_this_month: "今月の支払済",
         no_debts: "この項目の記録はありません。",
@@ -2006,6 +2042,10 @@
         streak_today_done: "✓ 達成",
         streak_mark: "記録する",
         challenges_title: "今月のチャレンジ",
+        challenge_howto_lbl: "達成するためのステップ",
+        challenge_reward_lbl: "報酬",
+        challenge_log_step: "進捗を記録 (+1)",
+        challenge_done_btn: "✓ チャレンジ達成",
         purpose_title: "給料日の目的配分",
         purpose_save_btn: "貯蓄を取り分ける",
         purpose_covered: "✓ 貯蓄目標達成",
@@ -2026,6 +2066,11 @@
           icon: "🎯",
           title: "Págate primero en esta nómina",
           desc: "Aparta tu ahorro antes de gastar en deseos durante este ciclo.",
+          howTo: [
+            "Cuando recibas tu ingreso del ciclo, separa primero tu porcentaje de ahorro antes de hacer compras no esenciales.",
+            "Puedes hacerlo en un toque desde «Propósito al cobrar» o usando «+ Ahorro» en Resumen.",
+            "El reto se completa automáticamente en cuanto registras un ahorro en este período."
+          ],
           reward: "+1 Escudo de racha",
           max: 1
         },
@@ -2034,6 +2079,11 @@
           icon: "☕",
           title: "7 días sin gastos hormiga",
           desc: "Evita compras impulsivas pequeñas fuera de tu presupuesto.",
+          howTo: [
+            "Identifica los antojos diarios no planeados (cafés fuera, snacks impulsivos, domicilios rápidos).",
+            "Si ya tienes comida o café disponible, úsalos antes de hacer una compra espontánea.",
+            "Cada día que cierres sin gastos hormiga fuera de presupuesto, suma +1 en este reto."
+          ],
           reward: "+1 Escudo de racha",
           max: 7
         },
@@ -2042,6 +2092,11 @@
           icon: "🍳",
           title: "Cocina en casa (5 días)",
           desc: "Prepara comidas o café en casa en lugar de pedir domicilio.",
+          howTo: [
+            "Planea al menos 5 días del mes preparando tu almuerzo, cena o café en casa.",
+            "Apóyate en tu lista de Mercado en la pestaña Dúo para comprar lo básico con anticipación.",
+            "Marca +1 cada día que evites pedir domicilio preparando tu comida."
+          ],
           reward: "Insignia de ahorro constante",
           max: 5
         }
@@ -2052,6 +2107,11 @@
           icon: "🎯",
           title: "Pay yourself first this cycle",
           desc: "Set aside savings before spending on wants in this payroll.",
+          howTo: [
+            "As soon as income arrives in this cycle, set aside your savings target before non-essential spending.",
+            "Use «Set aside savings» on your Payday Purpose card or tap «+ Save» in Summary.",
+            "This challenge completes automatically once a saving entry is logged in the current cycle."
+          ],
           reward: "+1 Streak Shield",
           max: 1
         },
@@ -2060,6 +2120,11 @@
           icon: "☕",
           title: "7 days without impulse buys",
           desc: "Avoid unplanned small purchases outside your budget.",
+          howTo: [
+            "Pause before small unplanned purchases like takeaway coffee, snacks, or impulse delivery.",
+            "Check your Wants budget bar before buying outside your plan.",
+            "Tap +1 for each day you finish with zero impulse buys."
+          ],
           reward: "+1 Streak Shield",
           max: 7
         },
@@ -2068,6 +2133,11 @@
           icon: "🍳",
           title: "Cook at home (5 days)",
           desc: "Make meals or coffee at home instead of ordering delivery.",
+          howTo: [
+            "Pick 5 days this month to cook your meals or brew coffee at home instead of ordering out.",
+            "Use the shared Grocery List in Duo to keep essentials stocked.",
+            "Log +1 each day you cook at home."
+          ],
           reward: "Steady Saver Badge",
           max: 5
         }
@@ -2078,6 +2148,11 @@
           icon: "🎯",
           title: "Pague-se primeiro neste ciclo",
           desc: "Separe sua poupança antes de gastar com desejos nesta folha.",
+          howTo: [
+            "Assim que receber sua receita, separe sua meta de poupança antes de gastos não essenciais.",
+            "Use o botão «Separar poupança» ou toque em «+ Poupar» no Resumo.",
+            "O desafio é concluído automaticamente ao registrar uma poupança no ciclo atual."
+          ],
           reward: "+1 Escudo de sequência",
           max: 1
         },
@@ -2086,6 +2161,11 @@
           icon: "☕",
           title: "7 dias sem gastos por impulso",
           desc: "Evite pequenas compras fora do orçamento.",
+          howTo: [
+            "Evite pequenas compras espontâneas fora do seu orçamento planejado.",
+            "Acompanhe o limite do bloco Desejos antes de comprar por impulso.",
+            "Marque +1 a cada dia concluído sem gastos por impulso."
+          ],
           reward: "+1 Escudo de sequência",
           max: 7
         },
@@ -2094,6 +2174,11 @@
           icon: "🍳",
           title: "Cozinhe em casa (5 dias)",
           desc: "Prepare refeições ou café em casa em vez de pedir delivery.",
+          howTo: [
+            "Escolha 5 dias do mês para preparar suas refeições ou café em casa em vez de pedir delivery.",
+            "Use a Lista de Mercado na aba Duo para organizar os itens básicos.",
+            "Marque +1 a cada dia em que cozinhar em casa."
+          ],
           reward: "Insígnia de constância",
           max: 5
         }
@@ -2104,6 +2189,11 @@
           icon: "🎯",
           title: "先取り貯蓄を達成する",
           desc: "ゆとり費を使う前に、今期の貯蓄分を先に取り分けましょう。",
+          howTo: [
+            "収入が入ったら、ゆとり費を使う前にまず貯蓄分を取り分けます。",
+            "概要タブの「貯蓄を取り分ける」または「+ 貯蓄」からワンタップで登録できます。",
+            "今期に貯蓄が1件記録されると自動的に達成になります。"
+          ],
           reward: "連続記録シールド +1",
           max: 1
         },
@@ -2112,6 +2202,11 @@
           icon: "☕",
           title: "7日間衝動買いゼロ",
           desc: "予算外の小さな衝動買いを7日間控えましょう。",
+          howTo: [
+            "予定外のカフェやコンビニでの小さな衝動買いを控えます。",
+            "購入前に「ゆとり費」の残り予算を確認しましょう。",
+            "衝動買いゼロで終えた日ごとに +1 を記録します。"
+          ],
           reward: "連続記録シールド +1",
           max: 7
         },
@@ -2120,6 +2215,11 @@
           icon: "🍳",
           title: "自炊チャレンジ (5日間)",
           desc: "デリバリーの代わりに自宅で食事やコーヒーを用意しましょう。",
+          howTo: [
+            "今月5日間、外食やデリバリーの代わりに自宅で食事やコーヒーを用意します。",
+            "デュオタブの買い物リストで必要な食材を事前にまとめておくと便利です。",
+            "自炊した日ごとに +1 を記録しましょう。"
+          ],
           reward: "堅実貯蓄バッジ",
           max: 5
         }
@@ -2169,8 +2269,8 @@
         { id: "mov_4", type: "saving", title: "Ahorro viaje juntos", amount: 250000, year: new Date().getFullYear(), month: new Date().getMonth(), period: "q1", day: 12, accountId: "acc_nomina", categoryId: "cat_aho", duoGoalId: "goal_1" }
       ],
       debts: [
-        { id: "debt_1", debtType: "card", name: "Nu", balance: 480000, quota: 160000, cutDay: 18, dueDay: 4, paidHistory: [] },
-        { id: "debt_2", debtType: "lent", name: "Daniel", balance: 150000, quota: 150000, cutDay: 20, dueDay: 15, paidHistory: [] }
+        { id: "debt_1", debtType: "card", name: "Nu", totalAmount: 640000, installments: 4, alreadyPaid: 160000, balance: 480000, quota: 160000, cutDay: 18, dueDay: 4, paidHistory: [] },
+        { id: "debt_2", debtType: "lent", name: "Daniel", totalAmount: 150000, installments: 1, alreadyPaid: 0, balance: 150000, quota: 150000, cutDay: 20, dueDay: 15, paidHistory: [] }
       ],
       marketItems: [
         { id: "mkt_1", name: "Huevos", qty: "1 panal", addedBy: "Luis", checked: false },
@@ -2341,18 +2441,18 @@
         mcEl.innerHTML = `
           <div class="sec-head" style="margin-bottom:2px;">
             <span class="sec-title">${t("challenges_title")}</span>
-            <span class="sec-meta">${completedCount} / ${catalog.length} ›</span>
+            <span class="sec-meta">${completedCount} / ${catalog.length}</span>
           </div>
           ${catalog.map(it => {
             const cur = Math.min(it.max, prog[it.key] || 0);
             const pct = Math.min(100, Math.round((cur / it.max) * 100));
             return `
-              <div class="nuva-challenge-item">
+              <div class="nuva-challenge-item" style="cursor:pointer;" onclick="openSingleChallengeModal('${it.key}')">
                 <span class="nuva-ch-ico">${it.icon}</span>
                 <div class="nuva-ch-body">
                   <div class="nuva-ch-top">
                     <span class="nuva-ch-title">${it.title}</span>
-                    <span class="sec-meta" style="font-weight:700;">${cur}/${it.max}</span>
+                    <span class="sec-meta" style="font-weight:700;">${cur}/${it.max} ›</span>
                   </div>
                   <div class="nuva-ch-desc">${it.desc}</div>
                   <div class="bar-track" style="margin:3px 0;"><div class="bar-fill ${pct >= 100 ? "ok" : ""}" style="width:${pct}%"></div></div>
@@ -2365,34 +2465,50 @@
       }
     }
 
-    function openMonthlyChallengesModal() {
+    function openSingleChallengeModal(challengeKey) {
       const periodMovs = state.movements.filter(matchesCurrentPeriod);
       const prog = getEffectiveChallengeProgress(periodMovs);
       const catalog = getMonthlyChallengesList();
+      const it = catalog.find(c => c.key === challengeKey) || catalog[0];
+      if (!it) return;
+
+      const cur = Math.min(it.max, prog[it.key] || 0);
+      const pct = Math.min(100, Math.round((cur / it.max) * 100));
+      const isDone = cur >= it.max;
+      const stepsHtml = (it.howTo || []).map((step, idx) => `
+        <div style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:12px; background:var(--surface-muted); border:1px solid var(--line);">
+          <span style="width:22px; height:22px; border-radius:999px; background:var(--accent-soft); color:var(--ink); font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${idx + 1}</span>
+          <span style="font-size:12.5px; color:var(--ink-soft); line-height:1.4;">${step}</span>
+        </div>
+      `).join("");
+
+      const actionBtnHtml = it.key === "payFirst" && !isDone
+        ? `<button type="button" class="btn-dark" onclick="closeModal(); openMovementModal('saving');">${t("btn_add_saving")}</button>`
+        : `<button type="button" class="${isDone ? "btn-outline block" : "btn-dark"}" onclick="stepMonthlyChallenge('${it.key}', ${it.max})">${isDone ? t("challenge_done_btn") : t("challenge_log_step")}</button>`;
+
       showModalHtml(`
         <div class="modal-head">
-          <span class="modal-title">${t("challenges_title")}</span>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="nuva-ch-ico">${it.icon}</span>
+            <span class="modal-title">${it.title}</span>
+          </div>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
-        <div class="field-group">
-          ${catalog.map(it => {
-            const cur = Math.min(it.max, prog[it.key] || 0);
-            const isDone = cur >= it.max;
-            return `
-              <div class="nuva-challenge-item">
-                <span class="nuva-ch-ico">${it.icon}</span>
-                <div class="nuva-ch-body">
-                  <div class="nuva-ch-top">
-                    <span class="nuva-ch-title">${it.title}</span>
-                    <button type="button" class="status-pill ${isDone ? "paid" : "pay"}" onclick="stepMonthlyChallenge('${it.key}', ${it.max})">${isDone ? "✓" : "+1"}</button>
-                  </div>
-                  <div class="nuva-ch-desc">${it.desc}</div>
-                  <div class="nuva-ch-reward">${it.reward} · ${cur}/${it.max}</div>
-                </div>
-              </div>
-            `;
-          }).join("")}
+
+        <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${it.desc}</p>
+
+        <div class="folded-account-bar">
+          <span>${t("challenge_reward_lbl")}: <strong style="color:var(--green);">${it.reward}</strong></span>
+          <strong>${cur} / ${it.max}</strong>
         </div>
+        <div class="bar-track" style="height:6px;"><div class="bar-fill ${isDone ? "ok" : ""}" style="width:${pct}%"></div></div>
+
+        <div class="field-group">
+          <span class="field-label">${t("challenge_howto_lbl")}</span>
+          ${stepsHtml}
+        </div>
+
+        ${actionBtnHtml}
       `);
     }
 
@@ -2403,7 +2519,7 @@
       state.monthlyChallengeProgress[key] = next;
       if (next === maxVal) state.streakShields = Math.min(3, (state.streakShields || 1) + 1);
       saveState();
-      openMonthlyChallengesModal();
+      openSingleChallengeModal(key);
     }
 
     /* Universal Amount & Free Concept Parser (handles 200.000, 200k, 1.5m, #tags, numbers in title) */
@@ -2607,7 +2723,7 @@
         <div class="field-group">
           <input id="movTitle" class="input" type="text" placeholder="Concepto libre (ej. Nómina, Venta, Reembolso...)" value="${mov ? mov.title : (prefill.title || "")}" onkeydown="if(event.key==='Enter') document.getElementById('movAmount').focus()" />
           <div class="${state.periodFrequency === "monthly" ? "" : "row-2"}">
-            <input id="movAmount" class="input" type="text" inputmode="decimal" placeholder="Valor (${state.currency})" value="${mov ? mov.amount : (prefill.amount || "")}" onkeydown="if(event.key==='Enter') saveMovement('${mov ? mov.id : ""}')" />
+            <input id="movAmount" class="input" type="text" inputmode="decimal" placeholder="Valor" value="${mov ? mov.amount : (prefill.amount || "")}" onkeydown="if(event.key==='Enter') saveMovement('${mov ? mov.id : ""}')" />
             <select id="movPeriod" class="select ${state.periodFrequency === "monthly" ? "hidden" : ""}">
               <option value="q1" ${defaultPeriod === "q1" ? "selected" : ""}>${t("payroll_1")}</option>
               <option value="q2" ${defaultPeriod === "q2" ? "selected" : ""}>${t("payroll_2")}</option>
@@ -2653,7 +2769,13 @@
         const d = state.debts.find(x => x.id === mov.debtId);
         if (d) {
           const diff = newAmount - mov.amount;
-          d.balance = mov.isCardPurchase ? Math.max(0, d.balance + diff) : Math.max(0, d.balance - diff);
+          if (mov.isCardPurchase) {
+            d.totalAmount = Math.max(0, (Number(d.totalAmount) || 0) + diff);
+            d.balance = Math.max(0, d.balance + diff);
+          } else {
+            d.alreadyPaid = Math.max(0, (Number(d.alreadyPaid) || 0) + diff);
+            d.balance = Math.max(0, d.balance - diff);
+          }
         }
       }
       if (mov.duoContributionId) {
@@ -2774,6 +2896,13 @@
     }
 
     /* Header & navigation */
+    function shiftYearMonth(yr, mo, deltaMonths) {
+      const total = yr * 12 + mo + deltaMonths;
+      const nextYr = Math.floor(total / 12);
+      const nextMo = ((total % 12) + 12) % 12;
+      return { year: nextYr, month: nextMo };
+    }
+
     function syncHeaderDateSelector() {
       const sel = document.getElementById("monthSelect");
       if (!sel) return;
@@ -2784,19 +2913,46 @@
       } else {
         const months = t("months");
         const now = new Date();
-        const realMonth = now.getMonth();
-        const candidates = [state.selectedMonth - 1, state.selectedMonth, state.selectedMonth + 1, realMonth]
-          .filter(idx => idx >= 0 && idx <= 11);
-        const visibleMonths = [...new Set(candidates)].sort((a, b) => a - b);
-        sel.innerHTML = visibleMonths.map(idx =>
-          `<option value="${idx}" ${idx === state.selectedMonth ? "selected" : ""}>${months[idx].slice(0, 3)} ${state.year}</option>`
-        ).join("");
+        const realPair = { year: now.getFullYear(), month: now.getMonth() };
+        const rawPairs = [
+          shiftYearMonth(state.year, state.selectedMonth, -1),
+          { year: state.year, month: state.selectedMonth },
+          shiftYearMonth(state.year, state.selectedMonth, 1),
+          realPair
+        ];
+        const uniqueMap = new Map();
+        rawPairs.forEach(p => {
+          const key = `${p.year}-${p.month}`;
+          if (!uniqueMap.has(key)) uniqueMap.set(key, p);
+        });
+        const sortedPairs = [...uniqueMap.values()].sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month));
+        const curKey = `${state.year}-${state.selectedMonth}`;
+
+        sel.innerHTML = sortedPairs.map(p => {
+          const k = `${p.year}-${p.month}`;
+          return `<option value="${k}" ${k === curKey ? "selected" : ""}>${months[p.month].slice(0, 3)} ${p.year}</option>`;
+        }).join("");
       }
     }
 
     function changeMonth(val) {
-      if (state.activeTab === "anual" && annualViewMode === "annual") state.year = Number(val);
-      else state.selectedMonth = Number(val);
+      if (state.activeTab === "anual" && annualViewMode === "annual") {
+        state.year = Number(val);
+        saveState();
+        return;
+      }
+      if (typeof val === "string" && val.includes("-")) {
+        const [yrStr, moStr] = val.split("-");
+        const parsedYr = Number(yrStr);
+        const parsedMo = Number(moStr);
+        if (!Number.isNaN(parsedYr) && !Number.isNaN(parsedMo)) {
+          state.year = parsedYr;
+          state.selectedMonth = parsedMo;
+          saveState();
+          return;
+        }
+      }
+      state.selectedMonth = Number(val);
       saveState();
     }
 
@@ -2855,7 +3011,7 @@
               <option value="Efectivo" ${acc && acc.type === "Efectivo" ? "selected" : ""}>Efectivo</option>
               <option value="Ahorros" ${acc && acc.type === "Ahorros" ? "selected" : ""}>Ahorros</option>
             </select>
-            <input id="accBalance" class="input" type="text" inputmode="decimal" placeholder="Saldo (${state.currency})" value="${acc ? acc.balance : ""}" />
+            <input id="accBalance" class="input" type="text" inputmode="decimal" placeholder="Saldo" value="${acc ? acc.balance : ""}" />
           </div>
           <button class="btn-dark" onclick="saveAccount('${acc ? acc.id : ""}')">${t("save_btn")}</button>
           ${acc ? `<button class="btn-danger" onclick="deleteAccount('${acc.id}')">${t("delete_btn")}</button>` : ""}
@@ -3025,6 +3181,12 @@
       const d = debtId ? state.debts.find(x => x.id === debtId) : null;
       const debtType = d ? (d.debtType || "card") : (forcedType || (state.debtFilter === "peer" ? "lent" : "card"));
       const isPeer = debtType === "lent" || debtType === "borrowed";
+
+      const totalVal = d ? (d.totalAmount !== undefined ? d.totalAmount : ((Number(d.balance) || 0) + (Number(d.alreadyPaid) || 0))) : "";
+      const instVal = d && d.installments ? d.installments : "";
+      const paidVal = d && d.alreadyPaid ? d.alreadyPaid : "";
+      const hasInitialPaid = Number(paidVal) > 0;
+
       showModalHtml(`
         <div class="modal-head">
           <span class="modal-title">${d ? t("edit_debt_title") : t("new_debt")}</span>
@@ -3039,8 +3201,15 @@
           </select>
           <input id="debtName" class="input" type="text" placeholder="Nombre" value="${d ? d.name : ""}" />
           <div class="row-2">
-            <input id="debtBalance" class="input" type="text" inputmode="decimal" placeholder="Saldo (${state.currency})" value="${d ? d.balance : ""}" />
-            <input id="debtQuota" class="input" type="text" inputmode="decimal" placeholder="Cuota (${state.currency})" value="${d ? d.quota : ""}" />
+            <input id="debtTotalAmount" class="input" type="text" inputmode="decimal" placeholder="${t("debt_total_amount_ph")}" value="${totalVal}" oninput="updateDebtPreviewCalc()" />
+            <input id="debtInstallments" class="input" type="number" min="1" max="120" placeholder="${t("debt_installments_ph")}" value="${instVal}" oninput="updateDebtPreviewCalc()" />
+          </div>
+          <div class="folded-account-bar">
+            <span id="debtPreviewSummary" style="font-size:12px;">${t("debt_already_paid_toggle")}</span>
+            <button type="button" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="document.getElementById('debtPaidWrap').classList.toggle('hidden'); document.getElementById('debtAlreadyPaid').focus();">${t("change_btn")}</button>
+          </div>
+          <div id="debtPaidWrap" class="${hasInitialPaid ? "" : "hidden"}">
+            <input id="debtAlreadyPaid" class="input" type="text" inputmode="decimal" placeholder="${t("debt_already_paid_ph")}" value="${paidVal}" oninput="updateDebtPreviewCalc()" />
           </div>
           <div id="debtDatesRow" class="row-2 ${isPeer ? "hidden" : ""}">
             <div>
@@ -3056,6 +3225,30 @@
           ${d ? `<button class="btn-danger" onclick="deleteDebt('${d.id}')">${t("delete_btn")}</button>` : ""}
         </div>
       `);
+      updateDebtPreviewCalc();
+    }
+
+    function updateDebtPreviewCalc() {
+      const totalEl = document.getElementById("debtTotalAmount");
+      const instEl = document.getElementById("debtInstallments");
+      const paidEl = document.getElementById("debtAlreadyPaid");
+      const summaryEl = document.getElementById("debtPreviewSummary");
+      if (!totalEl || !summaryEl) return;
+
+      const totalAmt = parseRawNumberInput(totalEl.value);
+      const installments = Math.max(1, Number(instEl && instEl.value) || 1);
+      const paidAmt = paidEl ? parseRawNumberInput(paidEl.value) : 0;
+
+      if (totalAmt > 0) {
+        const remaining = Math.max(0, totalAmt - paidAmt);
+        const perQuota = Math.round(totalAmt / installments);
+        const parts = [`${t("left")}: ${formatMoney(remaining)}`];
+        if (installments > 1) parts.push(`${installments} ${t("debt_installments_unit")} (~${formatMoney(perQuota)})`);
+        if (paidAmt > 0) parts.push(`${t("debt_paid_progress_lbl")}: ${formatMoney(paidAmt)}`);
+        summaryEl.innerHTML = parts.join(" · ");
+      } else {
+        summaryEl.textContent = t("debt_already_paid_toggle");
+      }
     }
 
     function toggleDebtTypeFields(dtype) {
@@ -3066,19 +3259,23 @@
     function saveDebt(debtId) {
       const debtType = document.getElementById("debtType").value;
       const name = document.getElementById("debtName").value.trim();
-      const balance = parseRawNumberInput(document.getElementById("debtBalance").value);
-      const quota = parseRawNumberInput(document.getElementById("debtQuota").value);
+      const totalAmount = parseRawNumberInput(document.getElementById("debtTotalAmount").value);
+      const installments = Math.max(1, Number(document.getElementById("debtInstallments").value) || 1);
+      const alreadyPaid = parseRawNumberInput(document.getElementById("debtAlreadyPaid").value);
       const cutInput = document.getElementById("debtCutDay");
       const dueInput = document.getElementById("debtDueDay");
       const cutDay = cutInput ? Math.min(31, Math.max(1, Number(cutInput.value) || 20)) : 20;
       const dueDay = dueInput ? Math.min(31, Math.max(1, Number(dueInput.value) || 5)) : 5;
       if (!name) return;
 
+      const balance = Math.max(0, totalAmount - alreadyPaid);
+      const quota = installments > 1 ? Math.round(totalAmount / installments) : balance;
+
       if (debtId) {
         const d = state.debts.find(x => x.id === debtId);
-        if (d) Object.assign(d, { debtType, name, balance, quota, cutDay, dueDay });
+        if (d) Object.assign(d, { debtType, name, totalAmount, installments, alreadyPaid, balance, quota, cutDay, dueDay });
       } else {
-        state.debts.push({ id: uid("debt"), debtType, name, balance, quota, cutDay, dueDay, paidHistory: [] });
+        state.debts.push({ id: uid("debt"), debtType, name, totalAmount, installments, alreadyPaid, balance, quota, cutDay, dueDay, paidHistory: [] });
       }
       closeModal();
       saveState();
@@ -3094,7 +3291,7 @@
         </div>
         <div class="field-group">
           <input id="cardBuyTitle" class="input" type="text" placeholder="Concepto" />
-          <input id="cardBuyAmt" class="input" type="text" inputmode="decimal" placeholder="Valor (${state.currency})" />
+          <input id="cardBuyAmt" class="input" type="text" inputmode="decimal" placeholder="${t("debt_total_amount_ph")}" />
           <button class="btn-dark" onclick="confirmCardPurchase('${d.id}')">${t("save_btn")}</button>
         </div>
       `);
@@ -3105,6 +3302,7 @@
       const title = (document.getElementById("cardBuyTitle").value || "").trim() || d.name;
       const amount = parseRawNumberInput(document.getElementById("cardBuyAmt").value);
       if (!d || !amount) return;
+      d.totalAmount = (Number(d.totalAmount !== undefined ? d.totalAmount : d.balance) || 0) + amount;
       d.balance = (Number(d.balance) || 0) + amount;
       state.movements.unshift({
         id: uid("mov"),
@@ -3156,6 +3354,7 @@
       if (!d || !amount) return;
       const isLent = d.debtType === "lent";
       const movId = uid("mov");
+      d.alreadyPaid = (Number(d.alreadyPaid) || 0) + amount;
       d.balance = Math.max(0, d.balance - amount);
       if (!d.paidHistory) d.paidHistory = [];
       d.paidHistory.push({ movId, month: state.selectedMonth, amount });
@@ -3219,7 +3418,7 @@
         </div>
         <div class="field-group">
           <input id="goalTitle" class="input" type="text" placeholder="Nombre" value="${g ? g.title : ""}" />
-          <input id="goalTarget" class="input" type="text" inputmode="decimal" placeholder="Meta (${state.currency})" value="${g ? g.target : ""}" />
+          <input id="goalTarget" class="input" type="text" inputmode="decimal" placeholder="Meta" value="${g ? g.target : ""}" />
           <button class="btn-dark" onclick="saveGoal('${g ? g.id : ""}')">${t("save_btn")}</button>
           ${g ? `<button class="btn-danger" onclick="deleteGoal('${g.id}')">${t("delete_btn")}</button>` : ""}
         </div>
@@ -3256,7 +3455,7 @@
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="field-group">
-          <input id="contribAmt" class="input" type="text" inputmode="decimal" placeholder="Monto (${state.currency})" />
+          <input id="contribAmt" class="input" type="text" inputmode="decimal" placeholder="Monto" />
           <button class="btn-dark" onclick="saveContribution('${g.id}')">${t("save_btn")}</button>
         </div>
       `);
@@ -3958,9 +4157,20 @@
         const btn = d.balance > 0
           ? `<button class="status-pill ${dtype === "lent" ? "paid" : "pay"}" onclick="event.stopPropagation(); openPayDebtModal('${d.id}')">${dtype === "lent" ? t("collect_btn") : t("pay_btn")}</button>`
           : `<span class="status-pill paid">${t("settled")}</span>`;
-        const dateInfo = (dtype === "lent" || dtype === "borrowed")
-          ? (dtype === "lent" ? t("owe_you_badge") : t("you_owe_badge"))
-          : `${t("cut_day_lbl")} ${d.cutDay || 20} · ${t("pay_day_lbl")} ${d.dueDay || 5}`;
+        const totalAmt = Number(d.totalAmount !== undefined ? d.totalAmount : d.balance) || 0;
+        const paidAmt = Number(d.alreadyPaid) || 0;
+        const instCount = Number(d.installments) || 1;
+        const paidQuotas = (instCount > 1 && totalAmt > 0) ? Math.min(instCount, Math.round((paidAmt / totalAmt) * instCount)) : 0;
+
+        const subParts = [];
+        if (instCount > 1) subParts.push(`${paidQuotas}/${instCount} ${t("debt_installments_unit")}`);
+        if (paidAmt > 0 && totalAmt > 0) subParts.push(`${t("debt_paid_progress_lbl")}: ${formatMoney(paidAmt)} / ${formatMoney(totalAmt)}`);
+        if (dtype !== "lent" && dtype !== "borrowed") {
+          subParts.push(`${t("cut_day_lbl")} ${d.cutDay || 20} · ${t("pay_day_lbl")} ${d.dueDay || 5}`);
+        } else if (subParts.length === 0) {
+          subParts.push(dtype === "lent" ? t("owe_you_badge") : t("you_owe_badge"));
+        }
+        const dateInfo = subParts.join(" · ");
         const cardBuyBtn = dtype === "card"
           ? `<button class="status-pill" style="background:var(--surface-muted); color:var(--ink); border:1px solid var(--line);" onclick="event.stopPropagation(); openCardPurchaseModal('${d.id}')">${t("card_buy_btn")}</button>`
           : "";
