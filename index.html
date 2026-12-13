@@ -788,8 +788,76 @@
     .fs-back-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
     .fs-title { font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 700; color: var(--ink); }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: flex; align-items: flex-end; justify-content: center; z-index: 80; }
-    .modal-sheet { width: 100%; max-width: 440px; background: var(--surface); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 20px; max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 80;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      border-radius: 24px 24px 0 0;
+      padding: 10px 20px 24px;
+      max-height: 88vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      touch-action: pan-y;
+    }
+    .modal-backdrop.open .modal-sheet {
+      transform: translateY(0);
+    }
+    .modal-sheet.dragging {
+      transition: none !important;
+    }
+    .sheet-drag-zone {
+      width: 100%;
+      padding: 4px 0 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    .sheet-drag-handle {
+      width: 40px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: var(--line);
+    }
+    .btn-dark:active, .btn-outline:active, .chip:active, .hero-action-btn:active, .payroll-toggle-btn:active, .acc-pill:active, .bucket-card:active {
+      transform: scale(0.97);
+      transition: transform 0.1s ease;
+    }
+    .monthly-cycle-pill {
+      border: 1px solid var(--line);
+      background: var(--surface-muted);
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
     .modal-head { display: flex; justify-content: space-between; align-items: center; }
     .modal-title { font-size: 17px; font-weight: 700; color: var(--ink); }
     .empty-state { text-align: center; padding: 22px 12px; color: var(--ink-faint); font-size: 13px; }
@@ -997,12 +1065,13 @@
         <div id="greetingSub" class="greeting-sub"></div>
       </div>
 
-      <!-- Independent payroll cycle switcher -->
+      <!-- Independent payroll cycle switcher / monthly indicator -->
       <div id="payrollToggleRow" class="payroll-sub-row">
         <button id="payrollCycleToggleBtn" type="button" class="payroll-toggle-btn" onclick="togglePayrollCycle()">
           <span id="payrollCycleLabel">Nómina 1</span>
           <span>⇄</span>
         </button>
+        <span id="monthlyCycleBadge" class="monthly-cycle-pill hidden"></span>
       </div>
     </header>
 
@@ -2498,16 +2567,24 @@
         ? t("edit_record_title")
         : (type === "income" ? t("btn_add_income") : (type === "saving" ? t("btn_add_saving") : t("quick_expense")));
 
+      const recentIncomeTitles = [...new Set(
+        state.movements
+          .filter(m => m.type === "income" && m.title && m.title.trim())
+          .map(m => m.title.trim())
+      )];
+      const fallbackIncomeChips = state.periodFrequency === "monthly"
+        ? [t("incomes"), "Bono", "Extra"]
+        : [t("payroll_1"), t("payroll_2"), "Bono", "Extra"];
+      const dynamicIncomeSuggestions = [...new Set([...recentIncomeTitles, ...fallbackIncomeChips])].slice(0, 5);
+
       const presetChips = type === "income"
         ? `<div class="chips-wrap">
-             <button type="button" class="chip" onclick="document.getElementById('movTitle').value='${t("payroll_1")}'">${t("payroll_1")}</button>
-             <button type="button" class="chip" onclick="document.getElementById('movTitle').value='Bono'">Bono</button>
-             <button type="button" class="chip" onclick="document.getElementById('movTitle').value='Extra'">Extra</button>
+             ${dynamicIncomeSuggestions.map(lbl => `<button type="button" class="chip" onclick="document.getElementById('movTitle').value=this.textContent; document.getElementById('movAmount').focus();">${lbl}</button>`).join("")}
            </div>`
         : (type === "saving"
           ? `<div class="chips-wrap">
-               <button type="button" class="chip" onclick="document.getElementById('movTitle').value='${t("savings")}'">${t("savings")}</button>
-               ${state.duoGoals.map(g => `<button type="button" class="chip" onclick="document.getElementById('movTitle').value='${g.title}'; document.getElementById('movDuoGoal').value='${g.id}'">${g.title}</button>`).join("")}
+               <button type="button" class="chip" onclick="document.getElementById('movTitle').value='${t("savings")}'; document.getElementById('movAmount').focus();">${t("savings")}</button>
+               ${state.duoGoals.map(g => `<button type="button" class="chip" onclick="document.getElementById('movTitle').value='${g.title}'; document.getElementById('movDuoGoal').value='${g.id}'; document.getElementById('movAmount').focus();">${g.title}</button>`).join("")}
              </div>`
           : "");
 
@@ -2519,9 +2596,9 @@
         <input type="hidden" id="movTypeVal" value="${type}" />
         ${presetChips}
         <div class="field-group">
-          <input id="movTitle" class="input" type="text" placeholder="Concepto" value="${mov ? mov.title : (prefill.title || "")}" />
+          <input id="movTitle" class="input" type="text" placeholder="Concepto libre (ej. Nómina, Venta, Reembolso...)" value="${mov ? mov.title : (prefill.title || "")}" onkeydown="if(event.key==='Enter') document.getElementById('movAmount').focus()" />
           <div class="${state.periodFrequency === "monthly" ? "" : "row-2"}">
-            <input id="movAmount" class="input" type="text" inputmode="decimal" placeholder="Valor (${state.currency})" value="${mov ? mov.amount : (prefill.amount || "")}" />
+            <input id="movAmount" class="input" type="text" inputmode="decimal" placeholder="Valor (${state.currency})" value="${mov ? mov.amount : (prefill.amount || "")}" onkeydown="if(event.key==='Enter') saveMovement('${mov ? mov.id : ""}')" />
             <select id="movPeriod" class="select ${state.periodFrequency === "monthly" ? "hidden" : ""}">
               <option value="q1" ${defaultPeriod === "q1" ? "selected" : ""}>${t("payroll_1")}</option>
               <option value="q2" ${defaultPeriod === "q2" ? "selected" : ""}>${t("payroll_2")}</option>
@@ -3296,7 +3373,6 @@
       state.duoRoomCode = generateNewDuoCode();
       saveState(true);
       startSyncLoop();
-    if (!localStorage.getItem("compi_onboarding_done")) openWelcomeTutorial(0);
       openDuoSyncModal();
     }
 
@@ -3529,13 +3605,71 @@
       toastTimeout = setTimeout(() => bar.classList.add("hidden"), 4500);
     }
 
+    let sheetDragStartY = 0;
+    let sheetDragCurrentY = 0;
+    let isSheetDragging = false;
+
+    function attachSheetSwipeGestures(sheetEl) {
+      if (!sheetEl) return;
+      const dragZone = sheetEl.querySelector(".sheet-drag-zone");
+      const onStart = (e) => {
+        const touchY = e.touches ? e.touches[0].clientY : e.clientY;
+        const canDrag = (dragZone && dragZone.contains(e.target)) || sheetEl.scrollTop <= 0;
+        if (!canDrag) return;
+        isSheetDragging = true;
+        sheetDragStartY = touchY;
+        sheetDragCurrentY = 0;
+        sheetEl.classList.add("dragging");
+      };
+      const onMove = (e) => {
+        if (!isSheetDragging) return;
+        const touchY = e.touches ? e.touches[0].clientY : e.clientY;
+        const delta = touchY - sheetDragStartY;
+        if (delta > 0) {
+          sheetDragCurrentY = delta;
+          sheetEl.style.transform = `translateY(${delta}px)`;
+        }
+      };
+      const onEnd = () => {
+        if (!isSheetDragging) return;
+        isSheetDragging = false;
+        sheetEl.classList.remove("dragging");
+        if (sheetDragCurrentY > 95) {
+          closeModal();
+        } else {
+          sheetEl.style.transform = "";
+        }
+        sheetDragCurrentY = 0;
+      };
+      sheetEl.addEventListener("touchstart", onStart, { passive: true });
+      sheetEl.addEventListener("touchmove", onMove, { passive: true });
+      sheetEl.addEventListener("touchend", onEnd);
+    }
+
     function showModalHtml(html) {
-      document.getElementById("modalContent").innerHTML = html;
-      document.getElementById("modalBackdrop").classList.remove("hidden");
+      const backdrop = document.getElementById("modalBackdrop");
+      const sheet = document.getElementById("modalContent");
+      sheet.style.transform = "";
+      sheet.innerHTML = `<div class="sheet-drag-zone"><div class="sheet-drag-handle"></div></div>` + html;
+      backdrop.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          backdrop.classList.add("open");
+        });
+      });
+      attachSheetSwipeGestures(sheet);
     }
 
     function closeModal() {
-      document.getElementById("modalBackdrop").classList.add("hidden");
+      const backdrop = document.getElementById("modalBackdrop");
+      const sheet = document.getElementById("modalContent");
+      if (!backdrop || backdrop.classList.contains("hidden")) return;
+      backdrop.classList.remove("open");
+      if (sheet) sheet.style.transform = "translateY(100%)";
+      setTimeout(() => {
+        backdrop.classList.add("hidden");
+        if (sheet) sheet.style.transform = "";
+      }, 260);
     }
 
     function applyStaticTranslations() {
@@ -3572,205 +3706,25 @@
       document.getElementById("greetingTitle").textContent = `${greetLead}, ${state.userName}`;
       document.getElementById("greetingSub").textContent = hour >= 19 ? t("greet_sub_night") : t("greet_sub_day");
 
-      // Independent Payroll 1 / Payroll 2 switcher row (only when biweekly & in Resumen)
+      // Independent Payroll 1 / Payroll 2 switcher row or Monthly indicator in Resumen
       const pRow = document.getElementById("payrollToggleRow");
+      const pBtn = document.getElementById("payrollCycleToggleBtn");
       const pLabel = document.getElementById("payrollCycleLabel");
-      const showPayrollToggle = state.activeTab === "resumen" && state.periodFrequency !== "monthly";
-      if (pRow) pRow.classList.toggle("hidden", !showPayrollToggle);
+      const mBadge = document.getElementById("monthlyCycleBadge");
+      const isMonthlyFreq = state.periodFrequency === "monthly";
+      if (pRow) pRow.classList.toggle("hidden", state.activeTab !== "resumen");
+      if (pBtn) pBtn.classList.toggle("hidden", isMonthlyFreq);
       if (pLabel) pLabel.textContent = state.period === "q1" ? t("payroll_1") : t("payroll_2");
+      if (mBadge) {
+        mBadge.classList.toggle("hidden", !isMonthlyFreq);
+        mBadge.textContent = `${t("freq_monthly")} · ${t("months")[state.selectedMonth]}`;
+      }
 
       const gearBtn = document.getElementById("headerSettingsBtn");
       if (gearBtn) gearBtn.classList.toggle("hidden", state.activeTab !== "resumen");
 
   
-    function setPeriodFrequencyFromSettings(freq) {
-      state.periodFrequency = freq === "monthly" ? "monthly" : "biweekly";
-      saveState();
-      openSettingsModal();
-    }
-
-    const WELCOME_SLIDES = {
-      es: [
-        {
-          icon: "👛",
-          title: "Bienvenido a Compi!",
-          subtitle: "Registra tus movimientos en segundos y entiende a dónde va tu dinero.",
-          cards: [
-            { ico: "⚡", text: "Registro rápido: escribe conceptos y valores como Mercado 120k o Ahorro 200.000" },
-            { ico: "👁", text: "Cuentas y modo discreto para ocultar tus saldos cuando quieras" },
-            { ico: "🗓", text: "Ciclo quincenal (Nómina 1 y 2) o mensual configurable en Ajustes" }
-          ]
-        },
-        {
-          icon: "📈",
-          title: "Ingresos y presupuestos",
-          subtitle: "Organiza lo que entra y dale propósito claro a cada bloque.",
-          cards: [
-            { ico: "🎯", text: "Propósito al cobrar: aparta tu ahorro al recibir ingreso" },
-            { ico: "📊", text: "Bloques Necesidades, Deseos y Ahorros con alerta al 80% y 100%" },
-            { ico: "🔄", text: "Gastos fijos mensuales que se marcan como pagados con un toque" }
-          ]
-        },
-        {
-          icon: "🏆",
-          title: "Retos y rachas de ahorro",
-          subtitle: "Construye constancia financiera paso a paso sin presión.",
-          cards: [
-            { ico: "🔥", text: "Racha semanal diaria con escudos para proteger tu constancia" },
-            { ico: "☕", text: "Retos del mes con progreso real: págate primero y evita gastos hormiga" },
-            { ico: "💎", text: "Ahorros sincronizados que suman sin inflar tus gastos" }
-          ]
-        },
-        {
-          icon: "💳",
-          title: "Tarjetas y préstamos",
-          subtitle: "Ten claras tus fechas de corte, pago y lo que te deben.",
-          cards: [
-            { ico: "📅", text: "Tarjetas con día de corte, día de pago y registro rápido de compras" },
-            { ico: "🤝", text: "Sección limpia para controlar Me deben y Debo entre personas" },
-            { ico: "🍩", text: "Gráficas de dona y análisis anual o mensual de tus finanzas" }
-          ]
-        },
-        {
-          icon: "👥",
-          title: "Dúo: finanzas en pareja",
-          subtitle: "Conecta un código en tiempo real manteniendo privadas tus cuentas personales.",
-          cards: [
-            { ico: "🛒", text: "Lista de mercado compartida con acceso rápido a básicos" },
-            { ico: "🌟", text: "Metas juntos donde cada aporte actualiza el progreso al instante" },
-            { ico: "🔗", text: "Sincronización por código fácil de enlazar o desvincular" }
-          ]
-        },
-        {
-          icon: "🛡️",
-          title: "Tus datos son tuyos",
-          subtitle: "Tu información vive en tu dispositivo con respaldo bajo tu control.",
-          cards: [
-            { ico: "👤", text: "Cuenta opcional con Google o correo en Ajustes" },
-            { ico: "💾", text: "Exporta e importa un respaldo JSON cuando quieras" },
-            { ico: "🌐", text: "Disponible en 4 idiomas y múltiples monedas" }
-          ]
-        }
-      ],
-      en: [
-        {
-          icon: "👛",
-          title: "Welcome to Compi!",
-          subtitle: "Log transactions in seconds and understand where your money goes.",
-          cards: [
-            { ico: "⚡", text: "Quick entry: type concepts & values like Groceries 120 or Save 200" },
-            { ico: "👁", text: "Accounts and discreet eye mode to hide balances anytime" },
-            { ico: "🗓", text: "Biweekly (Payroll 1 & 2) or monthly cycle configurable in Settings" }
-          ]
-        },
-        {
-          icon: "📈",
-          title: "Income & budgets",
-          subtitle: "Organize incoming money and give each bucket a clear purpose.",
-          cards: [
-            { ico: "🎯", text: "Payday purpose: set aside savings right when you get paid" },
-            { ico: "📊", text: "Needs, Wants & Savings buckets with 80% and 100% alerts" },
-            { ico: "🔄", text: "Monthly fixed bills marked as paid in a single tap" }
-          ]
-        },
-        {
-          icon: "🏆",
-          title: "Savings streaks & challenges",
-          subtitle: "Build steady financial habits step by step without pressure.",
-          cards: [
-            { ico: "🔥", text: "Weekly daily check-in streak with streak shields" },
-            { ico: "☕", text: "Monthly challenges: pay yourself first and curb impulse buys" },
-            { ico: "💎", text: "Synced savings tracked separately without inflating expenses" }
-          ]
-        },
-        {
-          icon: "💳",
-          title: "Cards & personal loans",
-          subtitle: "Keep track of cut-off dates, due dates, and who owes whom.",
-          cards: [
-            { ico: "📅", text: "Credit cards with cut-off day, due day, and quick purchase logging" },
-            { ico: "🤝", text: "Clean view to track Owed to me and I owe entries" },
-            { ico: "🍩", text: "Donut charts and annual or monthly coaching insights" }
-          ]
-        },
-        {
-          icon: "👥",
-          title: "Duo: shared finances",
-          subtitle: "Sync via room code in real time while keeping personal accounts private.",
-          cards: [
-            { ico: "🛒", text: "Shared grocery list with one-tap essentials" },
-            { ico: "🌟", text: "Shared goals updated live with every contribution" },
-            { ico: "🔗", text: "Simple code pairing you can link or unlink anytime" }
-          ]
-        },
-        {
-          icon: "🛡️",
-          title: "Your data belongs to you",
-          subtitle: "Everything stays on your device with backup under your control.",
-          cards: [
-            { ico: "👤", text: "Optional Google or email account in Settings" },
-            { ico: "💾", text: "Export and import a JSON backup anytime" },
-            { ico: "🌐", text: "Available in 4 languages and multiple currencies" }
-          ]
-        }
-      ]
-    };
-
-    let currentTutorialSlide = 0;
-
-    function openWelcomeTutorial(slideIdx = 0) {
-      const slides = WELCOME_SLIDES[state.language] || WELCOME_SLIDES.es;
-      currentTutorialSlide = Math.max(0, Math.min(slides.length - 1, slideIdx));
-      const s = slides[currentTutorialSlide];
-      const isLast = currentTutorialSlide === slides.length - 1;
-      const skipLbl = state.language === "en" ? "Skip" : (state.language === "pt" ? "Pular" : (state.language === "ja" ? "スキップ" : "Omitir"));
-      const nextLbl = state.language === "en" ? "Next" : (state.language === "pt" ? "Seguinte" : (state.language === "ja" ? "次へ" : "Siguiente"));
-      const startLbl = state.language === "en" ? "Get started" : (state.language === "pt" ? "Começar" : (state.language === "ja" ? "はじめる" : "Empezar"));
-      const authLbl = t("email_create_btn");
-
-      const dotsHtml = slides.map((_, idx) =>
-        `<button type="button" class="wt-dot ${idx === currentTutorialSlide ? "active" : ""}" onclick="openWelcomeTutorial(${idx})"></button>`
-      ).join("");
-
-      const cardsHtml = s.cards.map(c => `
-        <div class="wt-feature-card">
-          <span class="wt-feature-ico">${c.ico}</span>
-          <span class="wt-feature-text">${c.text}</span>
-        </div>
-      `).join("");
-
-      const overlay = document.getElementById("welcomeTutorialOverlay");
-      overlay.innerHTML = `
-        <div class="wt-top-bar">
-          ${!isLast ? `<button type="button" class="wt-skip-btn" onclick="completeWelcomeTutorial(false)">${skipLbl}</button>` : ""}
-        </div>
-        <div class="wt-center">
-          <div class="wt-hero-icon">${s.icon}</div>
-          <div class="wt-title">${s.title}</div>
-          <div class="wt-subtitle">${s.subtitle}</div>
-          <div class="wt-cards-list">${cardsHtml}</div>
-        </div>
-        <div class="wt-bottom">
-          <div class="wt-dots">${dotsHtml}</div>
-          ${isLast ? `
-            <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false)">🚀 ${startLbl}</button>
-            <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true)">👤 ${authLbl}</button>
-          ` : `
-            <button type="button" class="wt-primary-btn" onclick="openWelcomeTutorial(${currentTutorialSlide + 1})">→ ${nextLbl}</button>
-          `}
-        </div>
-      `;
-      overlay.classList.remove("hidden");
-    }
-
-    function completeWelcomeTutorial(openAuthSettings = false) {
-      localStorage.setItem("compi_onboarding_done", "1");
-      const overlay = document.getElementById("welcomeTutorialOverlay");
-      if (overlay) overlay.classList.add("hidden");
-      if (openAuthSettings) openSettingsModal();
-    }
-
-    syncHeaderDateSelector();
+          syncHeaderDateSelector();
       renderResumen();
       renderPresupuesto();
       renderDeudas();
