@@ -4241,9 +4241,320 @@
       `;
     }
 
+
+    /* First-Launch & On-Demand Welcome Tutorial Engine */
+    const WELCOME_SLIDES = {
+      es: [
+        {
+          icon: "👛",
+          title: "Bienvenido a Compi!",
+          subtitle: "Registra tus movimientos en segundos y entiende a dónde va tu dinero.",
+          cards: [
+            { ico: "⚡", text: "Registro rápido: escribe conceptos y valores como Mercado 120k o Ahorro 200.000" },
+            { ico: "👁", text: "Cuentas y modo discreto para ocultar tus saldos cuando quieras" },
+            { ico: "🗓", text: "Ciclo quincenal (Nómina 1 y 2) o mensual configurable en Ajustes" }
+          ]
+        },
+        {
+          icon: "📈",
+          title: "Ingresos y presupuestos",
+          subtitle: "Organiza lo que entra y dale propósito claro a cada bloque.",
+          cards: [
+            { ico: "🎯", text: "Propósito al cobrar: aparta tu ahorro al recibir ingreso" },
+            { ico: "📊", text: "Bloques Necesidades, Deseos y Ahorros con alerta al 80% y 100%" },
+            { ico: "🔄", text: "Gastos fijos mensuales que se marcan como pagados con un toque" }
+          ]
+        },
+        {
+          icon: "🏆",
+          title: "Retos y rachas de ahorro",
+          subtitle: "Construye constancia financiera paso a paso sin presión.",
+          cards: [
+            { ico: "🔥", text: "Racha semanal diaria con escudos para proteger tu constancia" },
+            { ico: "☕", text: "Retos del mes con progreso real: págate primero y evita gastos hormiga" },
+            { ico: "💎", text: "Ahorros sincronizados que suman sin inflar tus gastos" }
+          ]
+        },
+        {
+          icon: "💳",
+          title: "Tarjetas y préstamos",
+          subtitle: "Ten claras tus fechas de corte, pago y lo que te deben.",
+          cards: [
+            { ico: "📅", text: "Tarjetas con día de corte, día de pago y registro rápido de compras" },
+            { ico: "🤝", text: "Sección limpia para controlar Me deben y Debo entre personas" },
+            { ico: "🍩", text: "Gráficas de dona y análisis anual o mensual de tus finanzas" }
+          ]
+        },
+        {
+          icon: "👥",
+          title: "Dúo: finanzas en pareja",
+          subtitle: "Conecta un código en tiempo real manteniendo privadas tus cuentas personales.",
+          cards: [
+            { ico: "🛒", text: "Lista de mercado compartida con acceso rápido a básicos" },
+            { ico: "🌟", text: "Metas juntos donde cada aporte actualiza el progreso al instante" },
+            { ico: "🔗", text: "Sincronización por código fácil de enlazar o desvincular" }
+          ]
+        },
+        {
+          icon: "🛡️",
+          title: "Tus datos son tuyos",
+          subtitle: "Tu información vive en tu dispositivo con respaldo bajo tu control.",
+          cards: [
+            { ico: "👤", text: "Cuenta opcional con Google o correo en Ajustes" },
+            { ico: "💾", text: "Exporta e importa un respaldo JSON cuando quieras" },
+            { ico: "🌐", text: "Disponible en 4 idiomas y múltiples monedas" }
+          ]
+        }
+      ],
+      en: [
+        {
+          icon: "👛",
+          title: "Welcome to Compi!",
+          subtitle: "Log transactions in seconds and understand where your money goes.",
+          cards: [
+            { ico: "⚡", text: "Quick entry: type concepts & values like Groceries 120 or Save 200" },
+            { ico: "👁", text: "Accounts and discreet eye mode to hide balances anytime" },
+            { ico: "🗓", text: "Biweekly (Payroll 1 & 2) or monthly cycle configurable in Settings" }
+          ]
+        },
+        {
+          icon: "📈",
+          title: "Income & budgets",
+          subtitle: "Organize incoming money and give each bucket a clear purpose.",
+          cards: [
+            { ico: "🎯", text: "Payday purpose: set aside savings right when you get paid" },
+            { ico: "📊", text: "Needs, Wants & Savings buckets with 80% and 100% alerts" },
+            { ico: "🔄", text: "Monthly fixed bills marked as paid in a single tap" }
+          ]
+        },
+        {
+          icon: "🏆",
+          title: "Savings streaks & challenges",
+          subtitle: "Build steady financial habits step by step without pressure.",
+          cards: [
+            { ico: "🔥", text: "Weekly daily check-in streak with streak shields" },
+            { ico: "☕", text: "Monthly challenges: pay yourself first and curb impulse buys" },
+            { ico: "💎", text: "Synced savings tracked separately without inflating expenses" }
+          ]
+        },
+        {
+          icon: "💳",
+          title: "Cards & personal loans",
+          subtitle: "Keep track of cut-off dates, due dates, and who owes whom.",
+          cards: [
+            { ico: "📅", text: "Credit cards with cut-off day, due day, and quick purchase logging" },
+            { ico: "🤝", text: "Clean view to track Owed to me and I owe entries" },
+            { ico: "🍩", text: "Donut charts and annual or monthly coaching insights" }
+          ]
+        },
+        {
+          icon: "👥",
+          title: "Duo: shared finances",
+          subtitle: "Sync via room code in real time while keeping personal accounts private.",
+          cards: [
+            { ico: "🛒", text: "Shared grocery list with one-tap essentials" },
+            { ico: "🌟", text: "Shared goals updated live with every contribution" },
+            { ico: "🔗", text: "Simple code pairing you can link or unlink anytime" }
+          ]
+        },
+        {
+          icon: "🛡️",
+          title: "Your data belongs to you",
+          subtitle: "Everything stays on your device with backup under your control.",
+          cards: [
+            { ico: "👤", text: "Optional Google or email account in Settings" },
+            { ico: "💾", text: "Export and import a JSON backup anytime" },
+            { ico: "🌐", text: "Available in 4 languages and multiple currencies" }
+          ]
+        }
+      ],
+      pt: [
+        {
+          icon: "👛",
+          title: "Bem-vindo ao Compi!",
+          subtitle: "Registre seus movimentos em segundos e entenda para onde vai seu dinheiro.",
+          cards: [
+            { ico: "⚡", text: "Registro rápido: digite conceitos e valores como Mercado 120 ou Poupar 200" },
+            { ico: "👁", text: "Contas e modo discreto para ocultar saldos quando quiser" },
+            { ico: "🗓", text: "Ciclo quinzenal (Folha 1 e 2) ou mensal configurável em Ajustes" }
+          ]
+        },
+        {
+          icon: "📈",
+          title: "Receitas e orçamentos",
+          subtitle: "Organize o que entra e dê propósito claro a cada bloco.",
+          cards: [
+            { ico: "🎯", text: "Propósito ao receber: separe sua poupança ao ganhar" },
+            { ico: "📊", text: "Blocos Necessidades, Desejos e Poupança com alerta aos 80% e 100%" },
+            { ico: "🔄", text: "Gastos fixos mensais marcados como pagos com um toque" }
+          ]
+        },
+        {
+          icon: "🏆",
+          title: "Desafios e sequência de poupança",
+          subtitle: "Construa constância financeira passo a passo sem pressão.",
+          cards: [
+            { ico: "🔥", text: "Sequência semanal diária com escudos de proteção" },
+            { ico: "☕", text: "Desafios do mês com progresso real: pague-se primeiro" },
+            { ico: "💎", text: "Poupança sincronizada que soma sem inflar seus gastos" }
+          ]
+        },
+        {
+          icon: "💳",
+          title: "Cartões e empréstimos",
+          subtitle: "Tenha claras suas datas de fechamento, vencimento e o que te devem.",
+          cards: [
+            { ico: "📅", text: "Cartões com dia de fechamento, vencimento e registro rápido de compras" },
+            { ico: "🤝", text: "Seção limpa para controlar Me devem e Devo" },
+            { ico: "🍩", text: "Gráficos de rosca e análise anual ou mensal" }
+          ]
+        },
+        {
+          icon: "👥",
+          title: "Duo: finanças a dois",
+          subtitle: "Conecte um código em tempo real mantendo suas contas pessoais privadas.",
+          cards: [
+            { ico: "🛒", text: "Lista de mercado compartilhada com itens básicos" },
+            { ico: "🌟", text: "Metas juntos atualizadas na hora a cada aporte" },
+            { ico: "🔗", text: "Sincronização simples por código" }
+          ]
+        },
+        {
+          icon: "🛡️",
+          title: "Seus dados são seus",
+          subtitle: "Suas informações ficam no seu dispositivo sob seu controle.",
+          cards: [
+            { ico: "👤", text: "Conta opcional com Google ou e-mail em Ajustes" },
+            { ico: "💾", text: "Exporte e importe backup JSON quando quiser" },
+            { ico: "🌐", text: "Disponível em 4 idiomas e várias moedas" }
+          ]
+        }
+      ],
+      ja: [
+        {
+          icon: "👛",
+          title: "Compi!へようこそ",
+          subtitle: "数秒で収支を記録し、お金の流れをすっきり把握しましょう。",
+          cards: [
+            { ico: "⚡", text: "クイック入力：「食料品 5000」や「貯蓄 20000」のように自由に入力" },
+            { ico: "👁", text: "口座管理と残高を隠せるシークレットモード搭載" },
+            { ico: "🗓", text: "設定から隔週（給与1・2）または月次サイクルを選択可能" }
+          ]
+        },
+        {
+          icon: "📈",
+          title: "収入と予算管理",
+          subtitle: "収入を整理し、各ブロックに明確な目的を持たせます。",
+          cards: [
+            { ico: "🎯", text: "給料日の目的配分：収入が入ったらすぐに貯蓄を取り分け" },
+            { ico: "📊", text: "生活費・ゆとり費・貯蓄の3ブロックと80%・100%アラート" },
+            { ico: "🔄", text: "毎月の固定費をワンタップで支払済みにチェック" }
+          ]
+        },
+        {
+          icon: "🏆",
+          title: "貯蓄チャレンジと連続記録",
+          subtitle: "無理なく一歩ずつ健全なお金の習慣を育てます。",
+          cards: [
+            { ico: "🔥", text: "毎日の連続記録ストリークと保護シールド" },
+            { ico: "☕", text: "先取り貯蓄や衝動買いゼロなどの月間チャレンジ" },
+            { ico: "💎", text: "支出を膨らませずに各タブへ連動する貯蓄管理" }
+          ]
+        },
+        {
+          icon: "💳",
+          title: "カードと貸し借り管理",
+          subtitle: "締め日・支払日や個人間の貸し借りをすっきり整理。",
+          cards: [
+            { ico: "📅", text: "クレジットカードの締め日・支払日と利用履歴の簡単追加" },
+            { ico: "🤝", text: "「貸しているお金」と「借りているお金」をシンプルに管理" },
+            { ico: "🍩", text: "ドーナツグラフと年間・月間の改善コーチング" }
+          ]
+        },
+        {
+          icon: "👥",
+          title: "デュオ：パートナーと共有",
+          subtitle: "個人口座は非公開のまま、ルームコードでリアルタイム同期。",
+          cards: [
+            { ico: "🛒", text: "定番アイテムをすぐ追加できる共有買い物リスト" },
+            { ico: "🌟", text: "積立のたびに進捗が更新される共有目標" },
+            { ico: "🔗", text: "いつでも接続・解除できるシンプルなコード同期" }
+          ]
+        },
+        {
+          icon: "🛡️",
+          title: "あなたのデータはあなたのもの",
+          subtitle: "データは端末内に安全に保存され、いつでもバックアップ可能。",
+          cards: [
+            { ico: "👤", text: "設定からGoogleまたはメールアカウントで任意ログイン" },
+            { ico: "💾", text: "JSON形式でいつでもバックアップのエクスポート・復元" },
+            { ico: "🌐", text: "4言語および複数通貨に対応" }
+          ]
+        }
+      ]
+    };
+
+    let currentTutorialSlide = 0;
+
+    function openWelcomeTutorial(slideIdx = 0) {
+      const slides = WELCOME_SLIDES[state.language] || WELCOME_SLIDES.es;
+      currentTutorialSlide = Math.max(0, Math.min(slides.length - 1, slideIdx));
+      const s = slides[currentTutorialSlide];
+      const isLast = currentTutorialSlide === slides.length - 1;
+      const skipLbl = state.language === "en" ? "Skip" : (state.language === "pt" ? "Pular" : (state.language === "ja" ? "スキップ" : "Omitir"));
+      const nextLbl = state.language === "en" ? "Next" : (state.language === "pt" ? "Seguinte" : (state.language === "ja" ? "次へ" : "Siguiente"));
+      const startLbl = state.language === "en" ? "Get started" : (state.language === "pt" ? "Começar" : (state.language === "ja" ? "はじめる" : "Empezar"));
+      const authLbl = t("email_create_btn");
+
+      const dotsHtml = slides.map((_, idx) =>
+        `<button type="button" class="wt-dot ${idx === currentTutorialSlide ? "active" : ""}" onclick="openWelcomeTutorial(${idx})"></button>`
+      ).join("");
+
+      const cardsHtml = s.cards.map(c => `
+        <div class="wt-feature-card">
+          <span class="wt-feature-ico">${c.ico}</span>
+          <span class="wt-feature-text">${c.text}</span>
+        </div>
+      `).join("");
+
+      const overlay = document.getElementById("welcomeTutorialOverlay");
+      if (!overlay) return;
+      overlay.innerHTML = `
+        <div class="wt-top-bar">
+          ${!isLast ? `<button type="button" class="wt-skip-btn" onclick="completeWelcomeTutorial(false)">${skipLbl}</button>` : ""}
+        </div>
+        <div class="wt-center">
+          <div class="wt-hero-icon">${s.icon}</div>
+          <div class="wt-title">${s.title}</div>
+          <div class="wt-subtitle">${s.subtitle}</div>
+          <div class="wt-cards-list">${cardsHtml}</div>
+        </div>
+        <div class="wt-bottom">
+          <div class="wt-dots">${dotsHtml}</div>
+          ${isLast ? `
+            <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false)">🚀 ${startLbl}</button>
+            <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true)">👤 ${authLbl}</button>
+          ` : `
+            <button type="button" class="wt-primary-btn" onclick="openWelcomeTutorial(${currentTutorialSlide + 1})">→ ${nextLbl}</button>
+          `}
+        </div>
+      `;
+      overlay.classList.remove("hidden");
+    }
+
+    function completeWelcomeTutorial(openAuthSettings = false) {
+      localStorage.setItem("compi_tutorial_seen", "1");
+      const overlay = document.getElementById("welcomeTutorialOverlay");
+      if (overlay) overlay.classList.add("hidden");
+      if (openAuthSettings) openSettingsModal();
+    }
+
     syncHeaderDateSelector();
     render();
     startSyncLoop();
+    if (!localStorage.getItem("compi_tutorial_seen")) {
+      openWelcomeTutorial(0);
+    }
   </script>
 </body>
 </html>
