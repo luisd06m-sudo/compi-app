@@ -1449,6 +1449,7 @@
         movements: "Movimientos",
         records: "registros",
         no_movements: "Sin movimientos en esta nómina.",
+        no_movements_month: "Sin movimientos en este mes.",
         budget_cut: "Presupuesto",
         add_category: "+ Agregar categoría",
         executed: "Ejecutado",
@@ -1515,6 +1516,7 @@
         coach_title: "En qué mejorar y corregir",
         coach_top_leak: "Mayor fuga de dinero",
         coach_next_cut: "Ajuste para el próximo corte",
+        coach_next_month: "Ajuste para el próximo mes",
         coach_savings_health: "Ritmo de ahorro",
         settings_title: "Ajustes",
         account_session_lbl: "Cuenta y sincronización",
@@ -1599,6 +1601,7 @@
         movements: "Transactions",
         records: "records",
         no_movements: "No transactions in this payroll cycle.",
+        no_movements_month: "No transactions this month.",
         budget_cut: "Budget",
         add_category: "+ Add category",
         executed: "Spent",
@@ -1665,6 +1668,7 @@
         coach_title: "Where to improve & fix next",
         coach_top_leak: "Biggest money drain",
         coach_next_cut: "Action for next cut-off",
+        coach_next_month: "Action for next month",
         coach_savings_health: "Savings pace",
         settings_title: "Settings",
         account_session_lbl: "Account & sync",
@@ -1749,6 +1753,7 @@
         movements: "Movimentos",
         records: "registros",
         no_movements: "Sem movimentos nesta folha.",
+        no_movements_month: "Sem movimentos neste mês.",
         budget_cut: "Orçamento",
         add_category: "+ Adicionar categoria",
         executed: "Executado",
@@ -1815,6 +1820,7 @@
         coach_title: "Onde melhorar e corrigir",
         coach_top_leak: "Maior fuga de dinheiro",
         coach_next_cut: "Ajuste para o próximo ciclo",
+        coach_next_month: "Ajuste para o próximo mês",
         coach_savings_health: "Ritmo de poupança",
         settings_title: "Ajustes",
         account_session_lbl: "Conta e sincronização",
@@ -1899,6 +1905,7 @@
         movements: "取引履歴",
         records: "件",
         no_movements: "この期間の取引はありません。",
+        no_movements_month: "今月の取引はありません。",
         budget_cut: "予算",
         add_category: "+ カテゴリ追加",
         executed: "使用済",
@@ -1965,6 +1972,7 @@
         coach_title: "改善と調整のポイント",
         coach_top_leak: "最大の支出項目",
         coach_next_cut: "次回サイクルの調整案",
+        coach_next_month: "来月の調整案",
         coach_savings_health: "貯蓄ペース",
         settings_title: "設定",
         account_session_lbl: "アカウントと同期",
@@ -2878,9 +2886,23 @@
     }
 
     /* Rollover */
+    function getRolloverKey() {
+      return state.periodFrequency === "monthly"
+        ? `${state.year}-${state.selectedMonth}-monthly`
+        : `${state.year}-${state.selectedMonth}-${state.period}`;
+    }
+
     function getPreviousRolloverAvailable() {
-      const key = `${state.year}-${state.selectedMonth}-${state.period}`;
+      const key = getRolloverKey();
       if (state.rollovers[key]) return 0;
+      if (state.periodFrequency === "monthly") {
+        const prevMonth = state.selectedMonth - 1;
+        if (prevMonth < 0) return 0;
+        const prevItems = state.movements.filter(m => (m.year || state.year) === state.year && m.month === prevMonth);
+        const inc = prevItems.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
+        const out = prevItems.filter(m => m.type !== "income").reduce((s, m) => s + m.amount, 0);
+        return Math.max(0, inc - out);
+      }
       let prevMonth = state.selectedMonth;
       let prevPeriod = state.period === "q2" ? "q1" : "q2";
       if (state.period === "q1") prevMonth = state.selectedMonth - 1;
@@ -2892,7 +2914,7 @@
     }
 
     function openRolloverModal() {
-      const key = `${state.year}-${state.selectedMonth}-${state.period}`;
+      const key = getRolloverKey();
       const prevBal = getPreviousRolloverAvailable();
       showModalHtml(`
         <div class="modal-head">
@@ -2962,7 +2984,9 @@
     }
 
     function getFixedPaidKey() {
-      return `${state.year}-${state.selectedMonth}-${state.period}`;
+      return state.periodFrequency === "monthly"
+        ? `${state.year}-${state.selectedMonth}-monthly`
+        : `${state.year}-${state.selectedMonth}-${state.period}`;
     }
 
     function toggleFixedPaid(catId, e) {
@@ -3748,7 +3772,7 @@
       const expense = periodMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
       const savedCycle = periodMovs.filter(m => m.type === "saving").reduce((s, m) => s + m.amount, 0);
 
-      const rollKey = `${state.year}-${state.selectedMonth}-${state.period}`;
+      const rollKey = getRolloverKey();
       const appliedRollover = state.rollovers[rollKey] || 0;
       const availableRollover = getPreviousRolloverAvailable();
 
@@ -3785,7 +3809,9 @@
         { key: "ahorros", label: t("savings"), pct: state.splitSavings / 100 }
       ];
 
-      const cycleLabel = state.period === "q1" ? t("payroll_1") : t("payroll_2");
+      const cycleLabel = state.periodFrequency === "monthly"
+        ? t("months")[state.selectedMonth]
+        : (state.period === "q1" ? t("payroll_1") : t("payroll_2"));
       const savTargetAmt = Math.round(basePool * (state.splitSavings / 100));
       const missingSavings = Math.max(0, savTargetAmt - savedCycle);
       const cycleMargin = (income + appliedRollover) - expense - savedCycle;
@@ -3842,7 +3868,7 @@
       const visibleMovs = state.selectedAccountFilter ? periodMovs.filter(m => m.accountId === state.selectedAccountFilter) : periodMovs;
       document.getElementById("movementsCount").textContent = `${visibleMovs.length} ${t("records")}`;
       const movList = document.getElementById("movementsList");
-      if (!visibleMovs.length) movList.innerHTML = `<div class="empty-state">${t("no_movements")}</div>`;
+      if (!visibleMovs.length) movList.innerHTML = `<div class="empty-state">${state.periodFrequency === "monthly" ? t("no_movements_month") : t("no_movements")}</div>`;
       else {
         const monthShort = t("months")[state.selectedMonth].slice(0, 3).toLowerCase();
         movList.innerHTML = visibleMovs.map(m => {
@@ -4106,29 +4132,64 @@
         `;
       }).join("");
 
-      const targetMonthMovs = isMonthly ? scopedMovs : yearMovs.filter(m => m.month === state.selectedMonth);
-      const ranges = getPayrollRangeLabels(targetMonthMovs);
-      const q1Movs = targetMonthMovs.filter(m => m.period === "q1");
-      const q2Movs = targetMonthMovs.filter(m => m.period === "q2");
-
-      const periodsList = [
-        {
-          title: ranges.q1Range,
-          inc: q1Movs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0),
-          exp: q1Movs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0)
-        },
-        {
-          title: ranges.q2Range,
-          inc: q2Movs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0),
-          exp: q2Movs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0)
+      let periodsList = [];
+      if (state.periodFrequency === "monthly") {
+        if (isMonthly) {
+          const curMInc = scopedMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
+          const curMExp = scopedMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
+          const prevIdx = state.selectedMonth - 1;
+          periodsList.push({
+            title: `${months[state.selectedMonth]} ${state.year}`,
+            inc: curMInc,
+            exp: curMExp,
+            monthIdx: state.selectedMonth
+          });
+          if (prevIdx >= 0) {
+            const prevMMovs = yearMovs.filter(m => m.month === prevIdx);
+            periodsList.push({
+              title: `${months[prevIdx]} ${state.year}`,
+              inc: prevMMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0),
+              exp: prevMMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0),
+              monthIdx: prevIdx
+            });
+          }
+        } else {
+          const activeMonths = monthlyData.filter(d => d.inc > 0 || d.exp > 0 || d.idx === state.selectedMonth);
+          periodsList = (activeMonths.length ? activeMonths : [monthlyData[state.selectedMonth]]).map(d => ({
+            title: `${d.full} ${state.year}`,
+            inc: d.inc,
+            exp: d.exp,
+            monthIdx: d.idx
+          }));
         }
-      ];
+      } else {
+        const targetMonthMovs = isMonthly ? scopedMovs : yearMovs.filter(m => m.month === state.selectedMonth);
+        const ranges = getPayrollRangeLabels(targetMonthMovs);
+        const q1Movs = targetMonthMovs.filter(m => m.period === "q1");
+        const q2Movs = targetMonthMovs.filter(m => m.period === "q2");
+
+        periodsList = [
+          {
+            title: ranges.q1Range,
+            inc: q1Movs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0),
+            exp: q1Movs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0),
+            monthIdx: null
+          },
+          {
+            title: ranges.q2Range,
+            inc: q2Movs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0),
+            exp: q2Movs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0),
+            monthIdx: null
+          }
+        ];
+      }
 
       document.getElementById("annualSemesters").innerHTML = periodsList.map(p => {
         const net = p.inc - p.exp;
         const cls = net > 0 ? "pos" : (net < 0 ? "neg" : "");
+        const clickAttr = p.monthIdx !== null ? `style="cursor:pointer;" onclick="inspectMonthInCoach(${p.monthIdx})"` : "";
         return `
-          <div class="period-clean-row">
+          <div class="period-clean-row" ${clickAttr}>
             <div class="row-main"><div class="row-title">${p.title}</div><div class="row-sub">${t("incomes")}: +${formatMoney(p.inc)} · ${t("expenses")}: -${formatMoney(p.exp)}</div></div>
             <div class="row-right"><div class="period-net-val ${cls}">${net >= 0 ? "+" : "-"}${formatMoney(Math.abs(net))}</div></div>
           </div>
@@ -4147,9 +4208,10 @@
       const savingsRate = incTotal > 0 ? Math.round((totalSavings / incTotal) * 100) : 0;
       const targetSavRate = state.splitSavings || 20;
 
+      const emptyMsg = state.periodFrequency === "monthly" ? t("no_movements_month") : t("no_movements");
       const drainText = topDrain
         ? `${topDrain[0]}: ${formatMoney(topDrain[1])} (${expTotal > 0 ? Math.round((topDrain[1] / expTotal) * 100) : 0}%).`
-        : t("no_movements");
+        : emptyMsg;
 
       let savingsText = `${savingsRate}% / ${targetSavRate}%`;
       let savingsCls = savingsRate >= targetSavRate && incTotal > 0 ? "good" : (incTotal > 0 ? "alert" : "");
@@ -4161,7 +4223,7 @@
       document.getElementById("financialCoachBox").innerHTML = `
         <div class="coach-item ${topDrain ? "alert" : ""}"><strong>${t("coach_top_leak")}</strong><span>${drainText}</span></div>
         <div class="coach-item ${savingsCls}"><strong>${t("coach_savings_health")}</strong><span>${savingsText}</span></div>
-        <div class="coach-item"><strong>${t("coach_next_cut")}</strong><span>${nextCutText}</span></div>
+        <div class="coach-item"><strong>${state.periodFrequency === "monthly" ? t("coach_next_month") : t("coach_next_cut")}</strong><span>${nextCutText}</span></div>
       `;
 
       renderAnnualDonuts(scopedMovs, expTotal, totalSavings);
