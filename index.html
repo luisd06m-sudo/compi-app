@@ -3579,8 +3579,10 @@
     function openDebtPaidEditor() {
       const wrap = document.getElementById("debtPaidWrap");
       const inp = document.getElementById("debtAlreadyPaid");
-      if (wrap) wrap.classList.remove("hidden");
-      if (inp) inp.focus();
+      if (!wrap) return;
+      const willOpen = wrap.classList.contains("hidden");
+      wrap.classList.toggle("hidden", !willOpen);
+      if (willOpen && inp) inp.focus();
       updateDebtPreviewCalc();
     }
 
@@ -3650,17 +3652,23 @@
       const amtRow = document.getElementById("debtAmountRow");
       const instEl = document.getElementById("debtInstallments");
       const openBtn = document.getElementById("debtOpenPaidBtn");
+      const paidWrap = document.getElementById("debtPaidWrap");
+      const paidInp = document.getElementById("debtAlreadyPaid");
       if (datesRow) {
         datesRow.classList.toggle("hidden", isPeer);
         datesRow.classList.toggle("row-2", isCard && !isPeer);
       }
       if (cutWrap) cutWrap.classList.toggle("hidden", !isCard);
-      if (amtRow) amtRow.classList.toggle("hidden", isLent);
-      if (amtRow) amtRow.classList.toggle("row-2", !isLent);
+      if (amtRow) {
+        amtRow.classList.remove("hidden");
+        amtRow.classList.toggle("row-2", !isLent);
+      }
       if (instEl) {
         instEl.classList.toggle("hidden", isLent);
         if (isLent) instEl.value = "";
       }
+      if (paidInp) paidInp.value = "";
+      if (paidWrap) paidWrap.classList.add("hidden");
       if (openBtn) openBtn.textContent = isLent ? t("debt_add_lent_btn") : t("debt_add_btn");
       updateDebtPreviewCalc();
     }
