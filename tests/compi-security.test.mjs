@@ -199,3 +199,52 @@ test("Background: 80%/100% budget alert detection, deduplication & native sync p
   assert.equal(payload.prefs.streakReminderMinute, 30);
   assert.equal(payload.cloud.duoRoomHash.length, 64);
 });
+
+test("Cloud OAuth: PKCE verifier/challenge, Android & Web Google authorize URLs, and E2EE vault key", async () => {
+  globalThis.localStorage.clear();
+  CompiConfig.setSupabaseConfig(
+    "https://demo-project.supabase.co",
+    "sb_publishable_abcdefghijklmnopqrstuvwxyz123456"
+  );
+
+  const verifier = CompiCloud.generatePkceVerifier();
+  assert.match(verifier, /^[A-Za-z0-9_-]{43}$/, "PKCE verifier must be 43-char base64url");
+  const challenge1 = await CompiCloud.generatePkceChallengeS256(verifier);
+  const challenge2 = await CompiCloud.generatePkceChallengeS256(verifier);
+  assert.equal(challenge1, challenge2);
+  assert.match(challenge1, /^[A-Za-z0-9_-]{43}$/, "S256 challenge must be 43-char base64url");
+  assert.notEqual(challenge1, verifier);
+
+  const androidAuth = await CompiCloud.buildGoogleOAuthUrl({ native: true });
+  const parsedAndroid = new URL(androidAuth.url);
+  assert.equal(parsedAndroid.origin, "https://demo-project.supabase.co");
+  assert.equal(parsedAndroid.pathname, "/auth/v1/authorize");
+  assert.equal(parsedAndroid.searchParams.get("provider"), "google");
+  assert.equal(parsedAndroid.searchParams.get("redirect_to"), "com.compi.app://auth-callback");
+  assert.equal(parsedAndroid.searchParams.get("code_challenge_method"), "s256");
+  assert.equal(parsedAndroid.searchParams.get("prompt"), "select_account");
+  assert.equal(globalThis.localStorage.getItem("compi_oauth_pkce_v1"), androidAuth.verifier);
+
+  const webAuth = await CompiCloud.buildGoogleOAuthUrl({
+    native: false,
+    redirectTo: "https://luisd06m-sudo.github.io/compi-app/"
+  });
+  assert.equal(
+    new URL(webAuth.url).searchParams.get("redirect_to"),
+    "https://luisd06m-sudo.github.io/compi-app/"
+  );
+
+  // Deterministic OAuth E2EE vault key unlocks across devices regardless of email casing
+  const keyA = await CompiCloud.deriveOAuthVaultKey("user-uuid-123", "User@Gmail.com");
+  const keyB = await CompiCloud.deriveOAuthVaultKey("user-uuid-123", "user@gmail.com");
+  const keyOther = await CompiCloud.deriveOAuthVaultKey("user-uuid-999", "user@gmail.com");
+  assert.equal(keyA, keyB);
+  assert.notEqual(keyA, keyOther);
+  assert.equal(keyA.length, 64);
+
+  const vault = { userName: "Luis", accounts: [{ id: "1", name: "Bancolombia", balance: 450000 }] };
+  const enc = await CompiCrypto.encryptJSON(vault, keyA, { aad: "compi-user:user-uuid-123" });
+  const dec = await CompiCrypto.decryptJSON(enc, keyB, { aad: "compi-user:user-uuid-123" });
+  assert.deepEqual(dec, vault);
+});
+

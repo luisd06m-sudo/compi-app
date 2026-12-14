@@ -15,6 +15,8 @@
   const SESSION_STORAGE_KEY = "compi_sb_session_v1";
   const VAULT_SECRET_KEY = "compi_e2ee_vault_secret_v1";
   const PENDING_VAULT_KEY = "compi_pending_vault_upload_v1";
+  const OAUTH_PKCE_VERIFIER_KEY = "compi_oauth_pkce_v1";
+  const ANDROID_OAUTH_REDIRECT = "com.compi.app://auth-callback";
 
   let session = null;
   let vaultPassphraseMemory = "";
@@ -24,6 +26,30 @@
   let activeDuoHash = "";
   let onDuoRemoteUpdate = null;
   let syncStatus = { state: "idle", lastSyncedAt: 0, error: "" };
+
+  function bytesToBase64Url(bytes) {
+    return Sec.bytesToBase64(bytes)
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/g, "");
+  }
+
+  function generatePkceVerifier() {
+    return bytesToBase64Url(Sec.randomBytes(32));
+  }
+
+  async function generatePkceChallengeS256(verifier) {
+    const c = Sec.getWebCrypto();
+    const digest = await c.subtle.digest("SHA-256", new TextEncoder().encode(String(verifier)));
+    return bytesToBase64Url(new Uint8Array(digest));
+  }
+
+  async function deriveOAuthVaultKey(userId, email) {
+    const uid = String(userId || "").trim();
+    const mail = String(email || "").trim().toLowerCase();
+    if (!uid) throw new Error("INVALID_USER_ID");
+    return Crypto.sha256Hex(`compi-oauth-vault-e2ee-v1:${uid}:${mail}`);
+  }
 
   function secureStoreSet(key, value) {
     try {
@@ -164,11 +190,19 @@
       if (!res.ok) return cur;
       const refreshed = await res.json();
       if (refreshed && refreshed.access_token) {
+        const nextUser = refreshed.user
+          ? {
+              id: refreshed.user.id,
+              email: refreshed.user.email || (cur.user && cur.user.email) || "",
+              name: (refreshed.user.user_metadata && (refreshed.user.user_metadata.full_name || refreshed.user.user_metadata.name)) || (cur.user && cur.user.name) || "",
+              provider: (refreshed.user.app_metadata && refreshed.user.app_metadata.provider) || (cur.user && cur.user.provider) || "email"
+            }
+          : cur.user;
         const next = {
           access_token: refreshed.access_token,
           refresh_token: refreshed.refresh_token || cur.refresh_token,
           expires_at: refreshed.expires_at || Math.floor(Date.now() / 1000) + (refreshed.expires_in || 3600),
-          user: refreshed.user || cur.user
+          user: nextUser
         };
         persistSession(next);
         return next;
@@ -197,7 +231,7 @@
         access_token: data.access_token,
         refresh_token: data.refresh_token,
         expires_at: data.expires_at || Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
-        user: { id: data.user.id, email: data.user.email || cleanEmail }
+        user: { id: data.user.id, email: data.user.email || cleanEmail, provider: "email" }
       };
       persistSession(next);
       return { session: next, needsEmailConfirmation: false };
@@ -225,11 +259,133 @@
       access_token: data.access_token,
       refresh_token: data.refresh_token,
       expires_at: data.expires_at || Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
-      user: { id: data.user.id, email: data.user.email || cleanEmail }
+      user: { id: data.user.id, email: data.user.email || cleanEmail, provider: "email" }
     };
     persistSession(next);
     setVaultPassphrase(vaultSecret || password, true);
     return next;
+  }
+
+  async function buildGoogleOAuthUrl(options = {}) {
+    const cfg = getCfg();
+    if (!cfg.configured) {
+      throw new Error("SUPABASE_NOT_CONFIGURED");
+    }
+    const isNative = Boolean(
+      options.native !== undefined
+        ? options.native
+        : (global.CompiNative && typeof global.CompiNative.openAuthTab === "function")
+    );
+    const redirectTo = options.redirectTo || (
+      isNative
+        ? ANDROID_OAUTH_REDIRECT
+        : (global.location ? `${global.location.origin}${global.location.pathname}` : ANDROID_OAUTH_REDIRECT)
+    );
+    const verifier = generatePkceVerifier();
+    const challenge = await generatePkceChallengeS256(verifier);
+    secureStoreSet(OAUTH_PKCE_VERIFIER_KEY, verifier);
+
+    const params = new URLSearchParams({
+      provider: "google",
+      redirect_to: redirectTo,
+      code_challenge: challenge,
+      code_challenge_method: "s256",
+      prompt: "select_account"
+    });
+    return {
+      url: `${cfg.url}/auth/v1/authorize?${params.toString()}`,
+      redirectTo,
+      verifier,
+      challenge
+    };
+  }
+
+  async function startGoogleOAuth() {
+    const { url } = await buildGoogleOAuthUrl();
+    if (global.CompiNative && typeof global.CompiNative.openAuthTab === "function") {
+      global.CompiNative.openAuthTab(url);
+      return { launched: "native_custom_tab", url };
+    }
+    if (global.location && typeof global.location.assign === "function") {
+      global.location.assign(url);
+      return { launched: "web_redirect", url };
+    }
+    return { launched: "url_only", url };
+  }
+
+  async function completeOAuthCallback(callbackUrl) {
+    const cfg = getCfg();
+    if (!cfg.configured) throw new Error("SUPABASE_NOT_CONFIGURED");
+    const parsed = new URL(String(callbackUrl));
+    const hashParams = new URLSearchParams((parsed.hash || "").replace(/^#/, ""));
+
+    const errMsg = parsed.searchParams.get("error_description")
+      || parsed.searchParams.get("error")
+      || hashParams.get("error_description")
+      || hashParams.get("error");
+    if (errMsg) {
+      secureStoreDelete(OAUTH_PKCE_VERIFIER_KEY);
+      throw new Error(errMsg);
+    }
+
+    let tokenData = null;
+    const authCode = parsed.searchParams.get("code");
+    if (authCode) {
+      const verifier = secureStoreGet(OAUTH_PKCE_VERIFIER_KEY);
+      secureStoreDelete(OAUTH_PKCE_VERIFIER_KEY);
+      if (!verifier) throw new Error("OAUTH_SESSION_EXPIRED");
+      tokenData = await sbFetch("/auth/v1/token?grant_type=pkce", {
+        method: "POST",
+        auth: false,
+        body: { auth_code: authCode, code_verifier: verifier }
+      });
+    } else if (hashParams.get("access_token")) {
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token") || "";
+      const expiresIn = Number(hashParams.get("expires_in")) || 3600;
+      const userObj = await sbFetch("/auth/v1/user", {
+        method: "GET",
+        auth: false,
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      tokenData = {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: expiresIn,
+        user: userObj
+      };
+    } else {
+      throw new Error("OAUTH_NO_CODE");
+    }
+
+    if (!tokenData || !tokenData.access_token || !tokenData.user || !tokenData.user.id) {
+      throw new Error("OAUTH_INVALID_RESPONSE");
+    }
+
+    const rawUser = tokenData.user;
+    const meta = rawUser.user_metadata || {};
+    const userName = String(meta.full_name || meta.name || "").trim();
+    const userEmail = rawUser.email || "";
+    const provider = (rawUser.app_metadata && rawUser.app_metadata.provider) || "google";
+
+    const next = {
+      access_token: tokenData.access_token,
+      refresh_token: tokenData.refresh_token || "",
+      expires_at: tokenData.expires_at || Math.floor(Date.now() / 1000) + (tokenData.expires_in || 3600),
+      user: {
+        id: rawUser.id,
+        email: userEmail,
+        name: userName,
+        provider
+      }
+    };
+    persistSession(next);
+
+    // Derive deterministic per-account E2EE vault key so 1-tap Google login unlocks vault across devices
+    const oauthVaultKey = await deriveOAuthVaultKey(rawUser.id, userEmail);
+    setVaultPassphrase(oauthVaultKey, true);
+
+    return { session: next, user: next.user };
   }
 
   async function sendPasswordReset(email) {
@@ -254,6 +410,7 @@
     persistSession(null);
     clearVaultPassphrase();
     secureStoreDelete(PENDING_VAULT_KEY);
+    secureStoreDelete(OAUTH_PKCE_VERIFIER_KEY);
     syncStatus = { state: "idle", lastSyncedAt: 0, error: "" };
   }
 
@@ -494,6 +651,7 @@
   }
 
   const CompiCloud = {
+    ANDROID_OAUTH_REDIRECT,
     getConfig: getCfg,
     loadSession,
     getCurrentUser: () => {
@@ -503,6 +661,12 @@
     getSyncStatus: () => ({ ...syncStatus }),
     setVaultPassphrase,
     hasVaultPassphrase: () => Boolean(getVaultPassphrase()),
+    generatePkceVerifier,
+    generatePkceChallengeS256,
+    deriveOAuthVaultKey,
+    buildGoogleOAuthUrl,
+    startGoogleOAuth,
+    completeOAuthCallback,
     signUpWithEmail,
     signInWithEmail,
     sendPasswordReset,

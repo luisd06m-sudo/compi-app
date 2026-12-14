@@ -1239,11 +1239,16 @@ const UI_SVG = {
   eyeOff: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a21.8 21.8 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a21.8 21.8 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`,
   flame: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>`,
   shield: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
+  shieldCheck: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>`,
   lock: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`,
+  compass: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>`,
+  sparkles: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path><path d="M19 3v4"></path><path d="M21 5h-4"></path><path d="M5 17v4"></path><path d="M7 19H3"></path></svg>`,
+  heartTarget: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
   wallet: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"></path></svg>`,
   chart: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>`,
   checkCircle: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
-  list: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>`
+  list: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>`,
+  googleG: `<svg class="google-g-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`
 };
 
 function applyThemeClass() {
@@ -3274,24 +3279,36 @@ function openSettingsModal(resetDraft = true) {
 
   const sbCfg = window.CompiCloud ? window.CompiCloud.getConfig() : { configured: false, url: "", anonKey: "" };
   const sbUser = window.CompiCloud ? window.CompiCloud.getCurrentUser() : null;
-  const activeUser = sbUser ? { provider: "email", email: sbUser.email, id: sbUser.id } : d.authUser;
+  const activeUser = sbUser ? { provider: sbUser.provider || "email", email: sbUser.email, id: sbUser.id, name: sbUser.name || "" } : d.authUser;
   const syncSt = window.CompiCloud ? window.CompiCloud.getSyncStatus() : { state: "idle", lastSyncedAt: 0 };
 
   const lockCfg = window.CompiLock ? window.CompiLock.loadConfig() : { enabled: false, biometricEnabled: false, autoLockSeconds: 30 };
   const bioAvailable = window.CompiLock ? window.CompiLock.isNativeBiometricAvailable() : false;
+  const isEnUi = d.language === "en";
+
+  const googleBtnLabel = isEnUi ? "Continue with Google" : (d.language === "pt" ? "Continuar com o Google" : (d.language === "ja" ? "Googleで続ける" : "Continuar con Google"));
+  const orEmailLabel = isEnUi ? "or with email" : (d.language === "pt" ? "ou com e-mail" : (d.language === "ja" ? "またはメールで" : "o con tu correo"));
+  const activeSubLabel = activeUser && activeUser.provider === "google"
+    ? (isEnUi ? "Google account · Private backup active" : "Cuenta de Google · Respaldo privado activo")
+    : (isEnUi ? "Private backup active" : "Respaldo privado activo");
 
   const authBlock = activeUser
     ? `<div class="code-display-box" style="align-items:center; gap:10px;">
          <div style="min-width:0;">
            <div style="font-size:13.5px; font-weight:700; color:var(--ink); word-break:break-all;">${escapeHtml(activeUser.email)}</div>
-           <div class="status-dot-row"><span class="status-dot-green"></span>${isDraftLight || true ? (d.language === "en" ? "Private backup active" : "Respaldo privado activo") : ""}</div>
+           <div class="status-dot-row"><span class="status-dot-green"></span>${activeSubLabel}</div>
          </div>
          <div style="display:flex; gap:6px; flex-shrink:0;">
-           ${sbCfg.configured ? `<button type="button" class="btn-outline" onclick="manualCloudSyncNow()" title="Sincronizar">↻</button>` : ""}
+           ${sbCfg.configured ? `<button type="button" class="btn-outline" onclick="manualCloudSyncNow()" title="${isEnUi ? "Sync now" : "Sincronizar"}">↻</button>` : ""}
            <button type="button" class="btn-outline" onclick="signOutSettingsUser()">${dt("signout_btn")}</button>
          </div>
        </div>`
     : `<div class="field-group">
+         <button type="button" class="btn-google" onclick="startGoogleSignInAction()">
+           ${UI_SVG.googleG}
+           <span>${googleBtnLabel}</span>
+         </button>
+         <div class="auth-divider"><span>${orEmailLabel}</span></div>
          <div class="segmented cols-2">
            <button type="button" class="seg-btn ${authUiMode === "signin" ? "active" : ""}" onclick="setAuthUiMode('signin')">${escapeHtml(st("auth_signin_tab"))}</button>
            <button type="button" class="seg-btn ${authUiMode === "signup" ? "active" : ""}" onclick="setAuthUiMode('signup')">${escapeHtml(st("auth_signup_tab"))}</button>
@@ -3310,7 +3327,6 @@ function openSettingsModal(resetDraft = true) {
   const fsView = document.getElementById("settingsFullscreenView");
   fsView.classList.toggle("light-theme", isDraftLight);
   const isNativeApp = Boolean(window.CompiBackground && window.CompiBackground.isNativeAndroid());
-  const isEnUi = d.language === "en";
   fsView.innerHTML = `
     <div class="fs-header">
       <button type="button" class="fs-back-btn" onclick="closeSettingsFullscreen()">←</button>
@@ -3537,6 +3553,115 @@ function setAuthUiMode(mode) {
   authStatusFeedback = "";
   openSettingsModal(false);
 }
+
+async function startGoogleSignInAction() {
+  if (settingsDraft) syncDraftFromInputs();
+  const lang = (settingsDraft && settingsDraft.language) || state.language || "es";
+  const isEn = lang === "en";
+  if (!window.CompiCloud || !window.CompiCloud.getConfig().configured) {
+    const msg = isEn
+      ? "Account sync is not ready in this version. Please try again later."
+      : "El inicio de sesión con Google no está disponible todavía en esta versión.";
+    if (settingsDraft && !document.getElementById("settingsFullscreenView")?.classList.contains("hidden")) {
+      authStatusFeedback = msg;
+      openSettingsModal(false);
+    } else {
+      showQuickToast(msg);
+    }
+    return;
+  }
+  try {
+    await window.CompiCloud.startGoogleOAuth();
+  } catch (err) {
+    const msg = isEn
+      ? "Could not open Google sign-in. Check your connection and try again."
+      : "No se pudo abrir el acceso con Google. Revisa tu conexión e inténtalo de nuevo.";
+    if (settingsDraft && !document.getElementById("settingsFullscreenView")?.classList.contains("hidden")) {
+      authStatusFeedback = msg;
+      openSettingsModal(false);
+    } else {
+      showQuickToast(msg);
+    }
+  }
+}
+
+async function startGoogleFromTutorial() {
+  completeWelcomeTutorial(false);
+  await startGoogleSignInAction();
+}
+
+let oauthCallbackInFlight = false;
+window.__compiOnAuthCallback = async function (callbackUrl) {
+  if (!callbackUrl || oauthCallbackInFlight || !window.CompiCloud) return;
+  oauthCallbackInFlight = true;
+  const isEn = state.language === "en";
+  try {
+    const res = await window.CompiCloud.completeOAuthCallback(callbackUrl);
+    if (res && res.user) {
+      const authProfile = {
+        provider: res.user.provider || "google",
+        email: res.user.email,
+        id: res.user.id,
+        name: res.user.name || ""
+      };
+      state.authUser = authProfile;
+      if (!state.userName && res.user.name) {
+        state.userName = String(res.user.name).trim().split(/\s+/)[0] || "";
+      }
+
+      try {
+        const remote = await window.CompiCloud.pullEncryptedVault();
+        if (remote && !remote.empty && remote.state) {
+          if ((remote.clientUpdatedAt || 0) >= (state.vaultUpdatedAt || 0)) {
+            state = mergeWithDefaults(remote.state);
+            state.authUser = authProfile;
+            if (!state.userName && res.user.name) {
+              state.userName = String(res.user.name).trim().split(/\s+/)[0] || "";
+            }
+          } else {
+            await window.CompiCloud.pushEncryptedVault(state);
+          }
+        } else {
+          await window.CompiCloud.pushEncryptedVault(state);
+        }
+      } catch (_) {
+        // Cloud vault pull/push will retry automatically on next sync
+      }
+
+      if (settingsDraft) {
+        settingsDraft = snapshotCurrentSettingsDraft();
+        settingsDraft.authUser = authProfile;
+      }
+      persistLocalStateEncrypted();
+      startSyncLoop();
+      scheduleNativeBackgroundSync();
+      authStatusFeedback = isEn
+        ? "✓ Signed in with Google. Private backup is active."
+        : "✓ Sesión iniciada con Google. Tu respaldo privado ya está activo.";
+      const fsView = document.getElementById("settingsFullscreenView");
+      if (fsView && !fsView.classList.contains("hidden")) {
+        openSettingsModal(false);
+      }
+      syncHeaderDateSelector();
+      render();
+      showQuickToast(isEn ? "✓ Signed in with Google" : "✓ Sesión iniciada con Google");
+    }
+  } catch (err) {
+    const rawMsg = (err && err.message) ? String(err.message) : "";
+    const friendly = /provider is not enabled|unsupported provider/i.test(rawMsg)
+      ? (isEn ? "Google sign-in needs to be enabled in your account settings." : "Falta activar el acceso con Google en la configuración del proyecto.")
+      : (isEn ? "Could not finish Google sign-in. Please try again." : "No se pudo completar el inicio con Google. Inténtalo de nuevo.");
+    authStatusFeedback = friendly;
+    const fsView = document.getElementById("settingsFullscreenView");
+    if (fsView && !fsView.classList.contains("hidden")) {
+      openSettingsModal(false);
+    } else {
+      showQuickToast(friendly);
+    }
+  } finally {
+    oauthCallbackInFlight = false;
+  }
+};
 
 async function submitEmailAuthAction() {
   syncDraftFromInputs();
@@ -4191,13 +4316,33 @@ function renderResumen() {
     const actionBtnHtml = missingSavings > 0 && basePool > 0
       ? `<button type="button" class="purpose-action-pill" onclick="quickAllocatePayrollSavings(${missingSavings})">${t("purpose_save_btn")} (${formatMoney(missingSavings)})</button>`
       : (savTargetAmt > 0 ? `<span class="challenge-pill done">${t("purpose_covered")}</span>` : "");
+    const marginCls = cycleMargin > 0 ? "pos" : (cycleMargin < 0 ? "neg" : "");
 
     purposeEl.innerHTML = `
-      <div class="purpose-margin-top">
-        <span class="purpose-margin-title">${t("purpose_title")} · ${cycleLabel}</span>
-        ${actionBtnHtml}
+      <div class="insight-row" style="align-items:center;">
+        <div class="insight-ico">${UI_SVG.compass}</div>
+        <div class="insight-body">
+          <div class="insight-eyebrow">${t("purpose_title")}</div>
+          <div class="purpose-margin-top">
+            <span class="purpose-margin-title">${cycleLabel}</span>
+            ${actionBtnHtml}
+          </div>
+        </div>
       </div>
-      <div class="purpose-margin-sub">${t("savings")} (${state.splitSavings || 0}%): <strong>${formatMoney(savTargetAmt)}</strong> · ${t("saved_metric")}: <strong>${formatMoney(savedCycle)}</strong> · ${t("margin_lbl")}: <strong>${cycleMargin >= 0 ? "+" : "-"}${formatMoney(Math.abs(cycleMargin))}</strong></div>
+      <div class="purpose-stats-grid">
+        <div class="purpose-stat-pill">
+          <span>${t("savings")} (${state.splitSavings || 0}%)</span>
+          <strong>${formatMoney(savTargetAmt)}</strong>
+        </div>
+        <div class="purpose-stat-pill">
+          <span>${t("saved_metric")}</span>
+          <strong class="${savedCycle > 0 ? "pos" : ""}">${formatMoney(savedCycle)}</strong>
+        </div>
+        <div class="purpose-stat-pill">
+          <span>${t("margin_lbl")}</span>
+          <strong class="${marginCls}">${cycleMargin >= 0 ? "+" : "-"}${formatMoney(Math.abs(cycleMargin))}</strong>
+        </div>
+      </div>
     `;
   }
 
@@ -4305,14 +4450,24 @@ function renderPresupuesto() {
   document.getElementById("budgetHeroSub").textContent = `${t("executed")}: ${formatMoney(totalSpent)} · ${t("left")}: ${formatMoney(Math.max(0, totalAssigned - totalSpent))}`;
   const bMicro = document.getElementById("budgetMicroPill");
   if (bMicro) {
+    const isEnBudget = state.language === "en";
     const bucketMap = {
-      necesidades: { key: "budgetNeeds", off: 13 },
-      deseos: { key: "budgetWants", off: 17 },
-      ahorros: { key: "budgetSavings", off: 19 }
+      necesidades: { key: "budgetNeeds", off: 13, tone: "", label: t("needs") },
+      deseos: { key: "budgetWants", off: 17, tone: "insight-amber", label: t("wants") },
+      ahorros: { key: "budgetSavings", off: 19, tone: "insight-emerald", label: t("savings") }
     };
     const cfg = bucketMap[state.budgetBucket] || bucketMap.necesidades;
     const msg = getDailyBankMessage(cfg.key, cfg.off, new Date());
-    bMicro.innerHTML = `<div class="purpose-margin-sub">${msg}</div>`;
+    bMicro.className = `purpose-margin-card ${cfg.tone}`.trim();
+    bMicro.innerHTML = `
+      <div class="insight-row">
+        <div class="insight-ico">${UI_SVG.sparkles}</div>
+        <div class="insight-body">
+          <div class="insight-eyebrow">${isEnBudget ? "Focus" : "Enfoque"} · ${escapeHtml(cfg.label)}</div>
+          <div class="insight-text">${escapeHtml(msg)}</div>
+        </div>
+      </div>
+    `;
   }
 
   const listEl = document.getElementById("budgetCategoriesList");
@@ -4350,8 +4505,18 @@ function renderPresupuesto() {
 function renderDeudas() {
   const dMicro = document.getElementById("debtCalmNote");
   if (dMicro) {
+    const isEnDebtNote = state.language === "en";
     const msg = getDailyBankMessage("debts", 23, new Date());
-    dMicro.innerHTML = `<div class="purpose-margin-sub">${msg}</div>`;
+    dMicro.className = "purpose-margin-card insight-emerald";
+    dMicro.innerHTML = `
+      <div class="insight-row">
+        <div class="insight-ico">${UI_SVG.shieldCheck}</div>
+        <div class="insight-body">
+          <div class="insight-eyebrow">${isEnDebtNote ? "Calm reminder" : "Nota de tranquilidad"}</div>
+          <div class="insight-text">${escapeHtml(msg)}</div>
+        </div>
+      </div>
+    `;
   }
   const owedDebts = state.debts.filter(d => d.debtType !== "lent");
   const lentDebts = state.debts.filter(d => d.debtType === "lent");
@@ -4442,8 +4607,18 @@ function renderDuo() {
 
   const duoNoteEl = document.getElementById("duoGoalsDailyNote");
   if (duoNoteEl) {
+    const isEnDuoNote = state.language === "en";
     const msg = getDailyBankMessage("duoGoals", 29, new Date());
-    duoNoteEl.innerHTML = `<div class="purpose-margin-sub">💡 ${msg}</div>`;
+    duoNoteEl.className = "purpose-margin-card insight-amber";
+    duoNoteEl.innerHTML = `
+      <div class="insight-row">
+        <div class="insight-ico">${UI_SVG.heartTarget}</div>
+        <div class="insight-body">
+          <div class="insight-eyebrow">${isEnDuoNote ? "Team goal note" : "Idea para sus metas"}</div>
+          <div class="insight-text">${escapeHtml(msg)}</div>
+        </div>
+      </div>
+    `;
   }
 
   const totalTarget = state.duoGoals.reduce((s, g) => s + g.target, 0);
@@ -5194,6 +5369,7 @@ function openWelcomeTutorial(slideIdx = 0) {
   const skipLbl = state.language === "en" ? "Skip" : (state.language === "pt" ? "Pular" : (state.language === "ja" ? "スキップ" : "Omitir"));
   const nextLbl = state.language === "en" ? "Next" : (state.language === "pt" ? "Seguinte" : (state.language === "ja" ? "次へ" : "Siguiente"));
   const startLbl = state.language === "en" ? "Get started" : (state.language === "pt" ? "Começar" : (state.language === "ja" ? "はじめる" : "Empezar"));
+  const googleLbl = state.language === "en" ? "Continue with Google" : (state.language === "pt" ? "Continuar com o Google" : (state.language === "ja" ? "Googleで続ける" : "Continuar con Google"));
   const authLbl = t("email_create_btn");
 
   const dotsHtml = slides.map((_, idx) =>
@@ -5223,8 +5399,9 @@ function openWelcomeTutorial(slideIdx = 0) {
     <div class="wt-bottom">
       <div class="wt-dots">${dotsHtml}</div>
       ${isLast ? `
-        <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false)">🚀 ${startLbl}</button>
-        <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true)">👤 ${authLbl}</button>
+        <button type="button" class="wt-google-btn" onclick="startGoogleFromTutorial()">${UI_SVG.googleG}<span>${googleLbl}</span></button>
+        <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false)">${startLbl}</button>
+        <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true)">${authLbl}</button>
       ` : `
         <button type="button" class="wt-primary-btn" onclick="openWelcomeTutorial(${currentTutorialSlide + 1})">→ ${nextLbl}</button>
       `}
@@ -5381,7 +5558,27 @@ async function bootstrapCompiApp() {
   render();
   startSyncLoop();
 
-  // 5. Sync with cloud & Android WorkManager background scheduler
+  // 5. Handle Google OAuth callback (Web redirect or cold-started Android deep link)
+  try {
+    const loc = window.location;
+    const hasWebOAuthParams = Boolean(
+      (loc && loc.search && /[?&](code|error)=/.test(loc.search)) ||
+      (loc && loc.hash && /(access_token|error)=/.test(loc.hash))
+    );
+    if (hasWebOAuthParams && typeof window.__compiOnAuthCallback === "function") {
+      const fullCallbackUrl = loc.href;
+      if (window.history && typeof window.history.replaceState === "function") {
+        window.history.replaceState(null, "", loc.pathname);
+      }
+      await window.__compiOnAuthCallback(fullCallbackUrl);
+    } else if (window.__compiPendingAuthCallback && typeof window.__compiOnAuthCallback === "function") {
+      const pendingUrl = window.__compiPendingAuthCallback;
+      window.__compiPendingAuthCallback = "";
+      await window.__compiOnAuthCallback(pendingUrl);
+    }
+  } catch (_) {}
+
+  // 6. Sync with cloud & Android WorkManager background scheduler
   syncCloudVaultOnResume();
   scheduleNativeBackgroundSync();
 
