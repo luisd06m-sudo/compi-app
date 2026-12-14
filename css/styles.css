@@ -1,47 +1,55 @@
 :root {
-  --bg: #0D0B14;
-  --surface: #171424;
-  --surface-muted: #221D34;
-  --surface-elevated: #29233E;
+  --bg: #090A0F;
+  --surface: rgba(20, 22, 32, 0.88);
+  --surface-solid: #141620;
+  --surface-muted: rgba(30, 34, 48, 0.78);
+  --surface-elevated: rgba(41, 46, 65, 0.92);
   --ink: #F8FAFC;
-  --ink-soft: #CBD5E1;
-  --ink-faint: #94A3B8;
-  --line: #2E2846;
-  --accent: #7C3AED;
-  --accent-soft: rgba(124, 58, 237, 0.16);
+  --ink-soft: #B8C2D4;
+  --ink-faint: #7E8AA0;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --accent: #3B82F6;
+  --accent-2: #2563EB;
+  --accent-soft: rgba(59, 130, 246, 0.16);
   --accent-ink: #FFFFFF;
-  --green: #4ADE80;
-  --green-bg: rgba(74, 222, 128, 0.14);
+  --green: #34D399;
+  --green-bg: rgba(52, 211, 153, 0.14);
   --amber: #FBBF24;
   --amber-bg: rgba(251, 191, 36, 0.14);
-  --red: #F87171;
-  --red-bg: rgba(248, 113, 113, 0.16);
-  --radius: 18px;
-  --radius-sm: 13px;
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --nav-bg: rgba(13, 11, 20, 0.96);
+  --red: #FB7185;
+  --red-bg: rgba(251, 113, 133, 0.14);
+  --radius: 22px;
+  --radius-sm: 16px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --nav-bg: rgba(18, 20, 30, 0.82);
 }
 
 body.light-theme {
-  --bg: #FAF8F5;
+  --bg: #F5F6FA;
   --surface: #FFFFFF;
-  --surface-muted: #F2EFE9;
-  --surface-elevated: #EAE5DC;
-  --ink: #1C1917;
-  --ink-soft: #57534E;
-  --ink-faint: #78716C;
-  --line: #E7E2D8;
-  --accent: #6D28D9;
-  --accent-soft: rgba(109, 40, 217, 0.1);
+  --surface-solid: #FFFFFF;
+  --surface-muted: #EEF1F6;
+  --surface-elevated: #E3E8F1;
+  --ink: #0F172A;
+  --ink-soft: #475569;
+  --ink-faint: #7C8798;
+  --line: rgba(15, 23, 42, 0.075);
+  --line-strong: rgba(15, 23, 42, 0.13);
+  --accent: #2563EB;
+  --accent-2: #1D4ED8;
+  --accent-soft: rgba(37, 99, 235, 0.10);
   --accent-ink: #FFFFFF;
-  --green: #166534;
-  --green-bg: #DCFCE7;
-  --amber: #B45309;
-  --amber-bg: #FEF3C7;
-  --red: #B91C1C;
-  --red-bg: #FEE2E2;
-  --shadow: 0 3px 12px rgba(28, 25, 23, 0.06);
-  --nav-bg: rgba(250, 248, 245, 0.96);
+  --green: #059669;
+  --green-bg: rgba(5, 150, 105, 0.11);
+  --amber: #D97706;
+  --amber-bg: rgba(217, 119, 6, 0.11);
+  --red: #E11D48;
+  --red-bg: rgba(225, 29, 72, 0.10);
+  --shadow: 0 6px 22px rgba(15, 23, 42, 0.055);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --nav-bg: rgba(255, 255, 255, 0.86);
 }
 
 * {
@@ -1509,4 +1517,445 @@ nav.bottom-nav {
   border-radius: 50%;
   background: var(--green, #4ADE80);
   display: inline-block;
+}
+
+/* ==========================================================================
+ * Compi! v2.2 Modern Fluid Fintech Aesthetic Layer
+ * - Luminous glass surfaces with hairline light-catching borders
+ * - Floating frosted-glass pill bottom dock
+ * - Fluid tab reveal, progress bar & tactile spring micro-interactions
+ * - Tabular financial numerals & crisp inline SVG icon helpers
+ * ========================================================================== */
+
+@keyframes tabReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fsSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Subtle top ambient depth on canvas without blocking scroll */
+.app {
+  background:
+    radial-gradient(ellipse 85% 32% at 50% 0%, rgba(59, 130, 246, 0.10), transparent 70%),
+    var(--bg);
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+body.light-theme .app {
+  background:
+    radial-gradient(ellipse 85% 30% at 50% 0%, rgba(37, 99, 235, 0.06), transparent 70%),
+    var(--bg);
+}
+
+main {
+  padding: 8px 18px 28px;
+  gap: 16px;
+}
+
+.tab-view:not(.hidden) {
+  animation: tabReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Crisp SVG icon sizing across buttons and badges */
+.ui-svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+  flex-shrink: 0;
+}
+.ui-svg.sm {
+  width: 14px;
+  height: 14px;
+}
+.ui-svg.lg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Refined Header Controls */
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--glass-highlight);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease;
+}
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.greeting-title {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.greeting-sub {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.payroll-toggle-btn {
+  border: 1px solid rgba(59, 130, 246, 0.32);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: #FFFFFF;
+  padding: 7px 14px;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+/* Flagship Hero Card */
+.hero-card {
+  background:
+    radial-gradient(circle at 92% 10%, rgba(59, 130, 246, 0.36), transparent 52%),
+    radial-gradient(circle at 8% 92%, rgba(52, 211, 153, 0.16), transparent 46%),
+    linear-gradient(148deg, #161E31 0%, #0E1322 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 26px;
+  padding: 22px 20px;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+body.light-theme .hero-card {
+  background:
+    radial-gradient(circle at 92% 10%, rgba(59, 130, 246, 0.34), transparent 52%),
+    radial-gradient(circle at 8% 92%, rgba(52, 211, 153, 0.16), transparent 46%),
+    linear-gradient(148deg, #162036 0%, #0E1526 100%);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+}
+.hero-amount {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0 4px;
+}
+.hero-action-btn {
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 6px 12px;
+  font-size: 12px;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+}
+.hero-action-btn.accent {
+  background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.34);
+}
+.metric-item strong,
+.acc-bal,
+.bucket-spent,
+.row-amt,
+.cat-cap,
+.period-net-val,
+.streak-stat-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft Layered Glass Cards (no rigid heavy borders) */
+.card-box,
+.streak-card,
+.monthly-challenges-card,
+.purpose-margin-card,
+.coach-card,
+.donut-card,
+.slim-strip,
+.quick-bar,
+.acc-pill,
+.bucket-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow), var(--glass-highlight);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease;
+}
+
+.card-box,
+.streak-card,
+.monthly-challenges-card,
+.coach-card,
+.donut-card {
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+
+.bucket-card {
+  border-radius: 18px;
+  padding: 12px 11px;
+}
+.acc-pill {
+  border-radius: 18px;
+  padding: 12px 14px;
+}
+.acc-add {
+  border-radius: 18px;
+  width: 48px;
+  border: 1.5px dashed var(--line-strong);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
+}
+.quick-bar {
+  border-radius: 18px;
+  padding: 9px 11px;
+}
+.quick-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+/* Smooth Animated Progress Bars */
+.bar-track {
+  height: 6px;
+  background: var(--surface-muted);
+  border-radius: 999px;
+}
+.bar-fill {
+  background: linear-gradient(90deg, var(--accent) 0%, #60A5FA 100%);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bar-fill.ok {
+  background: linear-gradient(90deg, #10B981 0%, var(--green) 100%);
+}
+.bar-fill.warn {
+  background: linear-gradient(90deg, #F59E0B 0%, var(--amber) 100%);
+}
+.bar-fill.over {
+  background: linear-gradient(90deg, #F43F5E 0%, var(--red) 100%);
+}
+
+/* Savings amount color harmonised with sapphire/emerald palette */
+.row-amt.sav { color: #60A5FA; }
+body.light-theme .row-amt.sav { color: #2563EB; }
+.cal-dot.sav { background: #60A5FA; }
+
+/* Streak Flame & Dots */
+.streak-flame {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #FB923C 0%, #F43F5E 100%);
+  box-shadow: 0 6px 16px rgba(249, 115, 22, 0.28);
+}
+.streak-dot {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line-strong);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+}
+.streak-dot.active {
+  background: linear-gradient(135deg, #FB923C 0%, #F43F5E 100%);
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(249, 115, 22, 0.30);
+}
+
+/* Modern Inputs, Segmented Controls & Primary Buttons */
+.segmented {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 15px;
+}
+.seg-btn {
+  border-radius: 11px;
+  padding: 8px 6px;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.seg-btn.active {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.input, .select {
+  padding: 11px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-muted);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.input:focus, .select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.btn-dark {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.26);
+  font-weight: 600;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+.btn-outline {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--glass-highlight);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+}
+.btn-outline.block {
+  border-radius: 14px;
+  padding: 11px 14px;
+}
+.btn-danger {
+  border-radius: 14px;
+  padding: 11px 14px;
+}
+
+/* Floating Glass Pill Bottom Navigation */
+nav.bottom-nav {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: calc(100% - 26px);
+  max-width: 468px;
+  border-radius: 28px;
+  background: var(--nav-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    var(--glass-highlight);
+  padding: 7px 6px;
+  gap: 2px;
+}
+body.light-theme nav.bottom-nav {
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.nav-btn {
+  padding: 7px 4px;
+  border-radius: 20px;
+  gap: 3px;
+  transition: background 0.22s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-btn:active {
+  transform: scale(0.93);
+}
+.nav-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.nav-btn.active .ico {
+  transform: translateY(-1px) scale(1.05);
+}
+.nav-btn .ico {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Toast floats neatly above the glass dock */
+.toast-bar {
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line-strong);
+}
+
+/* Centered Glass Modals & Fullscreen Settings Glide */
+.modal-sheet {
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: 26px;
+  padding: 22px 20px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), var(--glass-highlight);
+}
+.fullscreen-overlay:not(.hidden) {
+  animation: fsSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Welcome Empty Cards & Lock Screen Badge Harmonised */
+.onboarding-empty-card {
+  background:
+    radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 68%),
+    var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 22px 18px;
+}
+.onboarding-empty-ico {
+  width: 50px;
+  height: 50px;
+  border-radius: 17px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  color: var(--accent);
+}
+.privacy-shield-ico {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.privacy-hero-box.protected .privacy-shield-ico {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.lock-brand-badge {
+  background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.38);
+}
+
+/* Welcome Tutorial updated to match deep sapphire-obsidian theme */
+.welcome-tutorial-overlay {
+  background: radial-gradient(circle at 50% 16%, #18233E 0%, #090A0F 62%) !important;
+}
+.wt-hero-icon {
+  background: linear-gradient(145deg, #3B82F6 0%, #1D4ED8 100%) !important;
+  box-shadow: 0 14px 34px rgba(37, 99, 235, 0.38) !important;
+}
+.wt-feature-card {
+  background: rgba(20, 24, 38, 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 18px !important;
+}
+.wt-feature-ico {
+  background: rgba(59, 130, 246, 0.18) !important;
+  color: #93C5FD !important;
+}
+.wt-primary-btn {
+  background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%) !important;
+}
+
+/* Date Dropdown Glass Polish */
+.date-dropdown-menu {
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.44);
+}
+
+.row-3 > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
 }

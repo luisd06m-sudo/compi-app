@@ -1234,6 +1234,18 @@ function toggleDiscreetMode() {
   saveState();
 }
 
+const UI_SVG = {
+  eye: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>`,
+  eyeOff: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a21.8 21.8 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a21.8 21.8 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`,
+  flame: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>`,
+  shield: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
+  lock: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`,
+  wallet: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"></path></svg>`,
+  chart: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>`,
+  checkCircle: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
+  list: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>`
+};
+
 function applyThemeClass() {
   const isLight = state.themeMode === "light";
   window.__compiLang = state.language || "es";
@@ -1241,12 +1253,15 @@ function applyThemeClass() {
   document.documentElement.lang = window.__compiLang;
   document.body.classList.toggle("light-theme", isLight);
   const metaTheme = document.getElementById("metaThemeColor");
-  if (metaTheme) metaTheme.setAttribute("content", isLight ? "#FAF8F5" : "#0D0B14");
+  if (metaTheme) metaTheme.setAttribute("content", isLight ? "#F5F6FA" : "#090A0F");
   if (window.CompiNative && typeof window.CompiNative.setThemeBar === "function") {
     try { window.CompiNative.setThemeBar(isLight); } catch (_) {}
   }
   const eyeBtn = document.getElementById("discreetModeBtn");
-  if (eyeBtn) eyeBtn.style.opacity = state.discreetMode ? "1" : "0.78";
+  if (eyeBtn) {
+    eyeBtn.innerHTML = state.discreetMode ? UI_SVG.eyeOff : UI_SVG.eye;
+    eyeBtn.style.opacity = state.discreetMode ? "1" : "0.86";
+  }
 }
 
 function uid(prefix = "id") {
@@ -1420,7 +1435,7 @@ function renderStreakAndMonthlyChallenges(periodMovs) {
     streakEl.innerHTML = `
       <div class="streak-top">
         <div class="streak-left">
-          <span class="streak-flame">🔥</span>
+          <span class="streak-flame">${UI_SVG.flame}</span>
           <div>
             <div style="font-size:14px; font-weight:700;">${count} ${count === 1 ? t("streak_day_single") : t("streak_days_plural")}</div>
             <div class="row-sub">${t("streak_sub")}: ${shields}</div>
@@ -3389,7 +3404,7 @@ function openSettingsModal(resetDraft = true) {
     <div class="settings-group-title">${isEnUi ? "Privacy & lock" : "Privacidad y bloqueo"}</div>
     <div class="card-box field-group">
       <div class="privacy-hero-box ${lockCfg.enabled ? "protected" : ""}">
-        <div class="privacy-shield-ico">${lockCfg.enabled ? "🔒" : "🛡️"}</div>
+        <div class="privacy-shield-ico">${lockCfg.enabled ? UI_SVG.lock : UI_SVG.shield}</div>
         <div style="min-width:0; flex:1;">
           <div class="privacy-hero-title">${lockCfg.enabled ? escapeHtml(st("pin_status_on")) : escapeHtml(st("pin_status_off"))}</div>
           <div class="privacy-hero-sub">${isEnUi ? "Your financial data is always kept private." : "Tus datos financieros siempre se guardan en privado."}</div>
@@ -4228,7 +4243,7 @@ function renderResumen() {
     if (state.accounts.length === 0 && state.movements.length === 0) {
       movList.innerHTML = `
         <div class="onboarding-empty-card">
-          <div class="onboarding-empty-ico">✨</div>
+          <div class="onboarding-empty-ico">${UI_SVG.wallet}</div>
           <div class="onboarding-empty-title">${isEnEmpty ? "Your Compi! is ready from scratch" : "¡Tu Compi! está listo desde cero"}</div>
           <div class="onboarding-empty-sub">${isEnEmpty ? "Add your first account or log your first income to unlock your 50/30/20 plan." : "Agrega tu primera cuenta o registra tu primer ingreso para activar tu plan 50/30/20."}</div>
           <div class="onboarding-empty-actions">
@@ -4239,7 +4254,7 @@ function renderResumen() {
     } else {
       movList.innerHTML = `
         <div class="onboarding-empty-card">
-          <div class="onboarding-empty-ico">📝</div>
+          <div class="onboarding-empty-ico">${UI_SVG.list}</div>
           <div class="onboarding-empty-title">${state.periodFrequency === "monthly" ? t("no_movements_month") : t("no_movements")}</div>
           <div class="onboarding-empty-actions">
             <button type="button" class="btn-dark" onclick="openMovementModal('income')">${t("btn_add_income")}</button>
@@ -4297,7 +4312,7 @@ function renderPresupuesto() {
     };
     const cfg = bucketMap[state.budgetBucket] || bucketMap.necesidades;
     const msg = getDailyBankMessage(cfg.key, cfg.off, new Date());
-    bMicro.innerHTML = `<div class="purpose-margin-sub">💡 ${msg}</div>`;
+    bMicro.innerHTML = `<div class="purpose-margin-sub">${msg}</div>`;
   }
 
   const listEl = document.getElementById("budgetCategoriesList");
@@ -4305,10 +4320,10 @@ function renderPresupuesto() {
   if (!cats.length) {
     listEl.innerHTML = `
       <div class="onboarding-empty-card">
-        <div class="onboarding-empty-ico">📊</div>
+        <div class="onboarding-empty-ico">${UI_SVG.chart}</div>
         <div class="onboarding-empty-title">${isEnCat ? "No categories here yet" : "Aún no tienes categorías aquí"}</div>
         <div class="onboarding-empty-sub">${isEnCat ? "Create your own categories with limits and Compi! will alert you at 80%." : "Crea tus categorías con tope y Compi! te avisará al llegar al 80%."}</div>
-        <button type="button" class="btn-dark" onclick="openCategoryModal()">+ ${t("add_category")}</button>
+        <button type="button" class="btn-dark" onclick="openCategoryModal()">${t("add_category")}</button>
       </div>`;
     return;
   }
@@ -4336,7 +4351,7 @@ function renderDeudas() {
   const dMicro = document.getElementById("debtCalmNote");
   if (dMicro) {
     const msg = getDailyBankMessage("debts", 23, new Date());
-    dMicro.innerHTML = `<div class="purpose-margin-sub">💡 ${msg}</div>`;
+    dMicro.innerHTML = `<div class="purpose-margin-sub">${msg}</div>`;
   }
   const owedDebts = state.debts.filter(d => d.debtType !== "lent");
   const lentDebts = state.debts.filter(d => d.debtType === "lent");
@@ -4357,7 +4372,7 @@ function renderDeudas() {
   if (!filtered.length) {
     listEl.innerHTML = `
       <div class="onboarding-empty-card">
-        <div class="onboarding-empty-ico">🕊️</div>
+        <div class="onboarding-empty-ico">${UI_SVG.checkCircle}</div>
         <div class="onboarding-empty-title">${t("no_debts")}</div>
         <div class="onboarding-empty-sub">${isEnDebt ? "Add credit cards, loans, or money lent so Compi! reminds you before every due date." : "Registra tarjetas, préstamos o dinero prestado y Compi! te recordará antes de cada vencimiento."}</div>
         <button type="button" class="btn-dark" onclick="openDebtModal()">+ ${isEnDebt ? "Add card or debt" : "Registrar tarjeta o deuda"}</button>

@@ -180,7 +180,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun applySystemBarsTheme(isLight: Boolean) {
-        val bgColor = if (isLight) Color.parseColor("#FAF8F5") else Color.parseColor("#0D0B14")
+        val bgColor = if (isLight) Color.parseColor("#F5F6FA") else Color.parseColor("#090A0F")
         window.statusBarColor = bgColor
         window.navigationBarColor = bgColor
         val controller = WindowInsetsControllerCompat(window, window.decorView)
