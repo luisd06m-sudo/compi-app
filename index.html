@@ -1534,7 +1534,10 @@
         new_debt: "+ Nueva deuda",
         debt_total_amount_ph: "Monto total",
         debt_installments_ph: "Cuotas (ej. 6)",
-        debt_already_paid_toggle: "¿Ya pagaste algo? · Agregar monto",
+        debt_already_paid_toggle: "¿Ya pagaste algo?",
+        debt_already_paid_lent_toggle: "¿Ya te abonaron algo?",
+        debt_add_btn: "+ Agregar",
+        debt_add_lent_btn: "+ Abono",
         debt_already_paid_ph: "Ya pagado",
         debt_installments_unit: "cuotas",
         debt_paid_progress_lbl: "Pagado",
@@ -1714,7 +1717,10 @@
         new_debt: "+ New debt",
         debt_total_amount_ph: "Total amount",
         debt_installments_ph: "Installments (e.g. 6)",
-        debt_already_paid_toggle: "Already paid some? · Add amount",
+        debt_already_paid_toggle: "Already paid some?",
+        debt_already_paid_lent_toggle: "Already received a partial payment?",
+        debt_add_btn: "+ Add",
+        debt_add_lent_btn: "+ Log",
         debt_already_paid_ph: "Already paid",
         debt_installments_unit: "installments",
         debt_paid_progress_lbl: "Paid",
@@ -1894,7 +1900,10 @@
         new_debt: "+ Nova dívida",
         debt_total_amount_ph: "Valor total",
         debt_installments_ph: "Parcelas (ex. 6)",
-        debt_already_paid_toggle: "Já pagou algo? · Adicionar valor",
+        debt_already_paid_toggle: "Já pagou algo?",
+        debt_already_paid_lent_toggle: "Já te pagaram algo?",
+        debt_add_btn: "+ Adicionar",
+        debt_add_lent_btn: "+ Abono",
         debt_already_paid_ph: "Já pago",
         debt_installments_unit: "parcelas",
         debt_paid_progress_lbl: "Pago",
@@ -2074,7 +2083,10 @@
         new_debt: "+ 新規登録",
         debt_total_amount_ph: "総額",
         debt_installments_ph: "分割回数 (例: 6)",
-        debt_already_paid_toggle: "すでに一部支払い済みですか？・金額を追加",
+        debt_already_paid_toggle: "すでに一部支払い済みですか？",
+        debt_already_paid_lent_toggle: "すでに一部回収済みですか？",
+        debt_add_btn: "+ 追加",
+        debt_add_lent_btn: "+ 回収記録",
         debt_already_paid_ph: "支払い済み額",
         debt_installments_unit: "回払い",
         debt_paid_progress_lbl: "支払済",
@@ -2832,7 +2844,7 @@
         ? state.accounts.map(a => `<option value="${a.id}" ${defaultAccId === a.id ? "selected" : ""}>${a.name} (${formatMoney(a.balance)})</option>`).join("")
         : `<option value="">—</option>`;
 
-      const relevantCats = state.categories.filter(c => type === "saving" ? c.bucket === "ahorros" : c.bucket !== "ahorros");
+      const relevantCats = state.categories.filter(c => isCategoryActiveInSelectedMonth(c) && (type === "saving" ? c.bucket === "ahorros" : c.bucket !== "ahorros"));
       const catOptions = `<option value="">—</option>` + relevantCats.map(c =>
         `<option value="${c.id}" ${(mov ? mov.categoryId : prefill.categoryId) === c.id ? "selected" : ""}>${c.name}</option>`
       ).join("");
@@ -3428,7 +3440,17 @@
         const c = state.categories.find(x => x.id === catId);
         if (c) Object.assign(c, { bucket, name, budget, isFixed, repeatNextMonths });
       } else {
-        state.categories.push({ id: uid("cat"), bucket, name, budget, isFixed, repeatNextMonths, paidMonths: {} });
+        state.categories.push({
+          id: uid("cat"),
+          bucket,
+          name,
+          budget,
+          isFixed,
+          repeatNextMonths,
+          createdYear: state.year,
+          createdMonth: state.selectedMonth,
+          paidMonths: {}
+        });
       }
       closeModal();
       saveState();
@@ -3438,6 +3460,16 @@
       state.categories = state.categories.filter(c => c.id !== catId);
       closeModal();
       saveState();
+    }
+
+    function isCategoryActiveInSelectedMonth(cat) {
+      if (!cat) return false;
+      if (cat.repeatNextMonths === false && cat.createdYear !== undefined && cat.createdMonth !== undefined) {
+        const curIdx = state.year * 12 + state.selectedMonth;
+        const origIdx = Number(cat.createdYear) * 12 + Number(cat.createdMonth);
+        if (curIdx > origIdx) return false;
+      }
+      return true;
     }
 
     function getFixedPaidKey() {
@@ -3481,12 +3513,16 @@
     function openDebtModal(debtId = null, forcedType = null) {
       const d = debtId ? state.debts.find(x => x.id === debtId) : null;
       const debtType = d ? (d.debtType || "card") : (forcedType || (state.debtFilter === "peer" ? "lent" : "card"));
-      const isPeer = debtType === "lent" || debtType === "borrowed";
+      const isLent = debtType === "lent";
+      const isPeer = isLent || debtType === "borrowed";
 
       const totalVal = d ? (d.totalAmount !== undefined ? d.totalAmount : ((Number(d.balance) || 0) + (Number(d.alreadyPaid) || 0))) : "";
-      const instVal = d && d.installments ? d.installments : "";
+      const instVal = (!isLent && d && d.installments) ? d.installments : "";
       const paidVal = d && d.alreadyPaid ? d.alreadyPaid : "";
       const hasInitialPaid = Number(paidVal) > 0;
+
+      const askLabel = isLent ? t("debt_already_paid_lent_toggle") : t("debt_already_paid_toggle");
+      const actionBtnLabel = isLent ? t("debt_add_lent_btn") : t("debt_add_btn");
 
       showModalHtml(`
         <div class="modal-head">
@@ -3501,23 +3537,24 @@
             <option value="loan" ${debtType === "loan" ? "selected" : ""}>${t("debt_type_loan")}</option>
           </select>
           <input id="debtName" class="input" type="text" placeholder="Nombre" value="${d ? d.name : ""}" />
-          <div class="row-2">
+          <div id="debtAmountRow" class="${isLent ? "" : "row-2"}">
             <input id="debtTotalAmount" class="input" type="text" inputmode="decimal" placeholder="${t("debt_total_amount_ph")}" value="${totalVal}" oninput="updateDebtPreviewCalc()" />
-            <input id="debtInstallments" class="input" type="number" min="1" max="120" placeholder="${t("debt_installments_ph")}" value="${instVal}" oninput="updateDebtPreviewCalc()" />
+            <input id="debtInstallments" class="input ${isLent ? "hidden" : ""}" type="number" min="1" max="120" placeholder="${t("debt_installments_ph")}" value="${instVal}" oninput="updateDebtPreviewCalc()" />
           </div>
           <div class="folded-account-bar">
-            <span id="debtPreviewSummary" style="font-size:12px;">${t("debt_already_paid_toggle")}</span>
-            <button type="button" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="document.getElementById('debtPaidWrap').classList.toggle('hidden'); document.getElementById('debtAlreadyPaid').focus();">${t("change_btn")}</button>
+            <span id="debtPreviewSummary" style="font-size:12px;">${askLabel}</span>
+            <button type="button" id="debtOpenPaidBtn" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="openDebtPaidEditor()">${actionBtnLabel}</button>
           </div>
-          <div id="debtPaidWrap" class="${hasInitialPaid ? "" : "hidden"}">
+          <div id="debtPaidWrap" class="${hasInitialPaid ? "" : "hidden"}" style="display:flex; flex-direction:column; gap:6px;">
             <input id="debtAlreadyPaid" class="input" type="text" inputmode="decimal" placeholder="${t("debt_already_paid_ph")}" value="${paidVal}" oninput="updateDebtPreviewCalc()" />
+            <div id="debtQuotaChips" class="chips-wrap hidden" style="margin-top:0;"></div>
           </div>
-          <div id="debtDatesRow" class="row-2 ${isPeer ? "hidden" : ""}">
-            <div>
+          <div id="debtDatesRow" class="${debtType === "card" ? "row-2" : ""} ${isPeer ? "hidden" : ""}">
+            <div id="debtCutFieldWrap" class="${debtType === "card" ? "" : "hidden"}">
               <span class="sec-meta">${t("cut_day_lbl")} (1-31)</span>
               <input id="debtCutDay" class="input" type="number" min="1" max="31" value="${d && d.cutDay ? d.cutDay : 20}" />
             </div>
-            <div>
+            <div id="debtDueFieldWrap">
               <span class="sec-meta">${t("pay_day_lbl")} (1-31)</span>
               <input id="debtDueDay" class="input" type="number" min="1" max="31" value="${d && d.dueDay ? d.dueDay : 5}" />
             </div>
@@ -3529,39 +3566,102 @@
       updateDebtPreviewCalc();
     }
 
+    function openDebtPaidEditor() {
+      const wrap = document.getElementById("debtPaidWrap");
+      const inp = document.getElementById("debtAlreadyPaid");
+      if (wrap) wrap.classList.remove("hidden");
+      if (inp) inp.focus();
+      updateDebtPreviewCalc();
+    }
+
+    function applyDebtQuotaPreset(quotasCount) {
+      const totalEl = document.getElementById("debtTotalAmount");
+      const instEl = document.getElementById("debtInstallments");
+      const paidEl = document.getElementById("debtAlreadyPaid");
+      if (!totalEl || !instEl || !paidEl) return;
+      const totalAmt = parseRawNumberInput(totalEl.value);
+      const installments = Math.max(1, Number(instEl.value) || 1);
+      if (totalAmt > 0 && installments > 1) {
+        const perQuota = totalAmt / installments;
+        const val = Math.round(perQuota * quotasCount);
+        paidEl.value = String(val);
+        updateDebtPreviewCalc();
+      }
+    }
+
     function updateDebtPreviewCalc() {
+      const typeEl = document.getElementById("debtType");
+      const isLent = typeEl && typeEl.value === "lent";
       const totalEl = document.getElementById("debtTotalAmount");
       const instEl = document.getElementById("debtInstallments");
       const paidEl = document.getElementById("debtAlreadyPaid");
       const summaryEl = document.getElementById("debtPreviewSummary");
+      const chipsEl = document.getElementById("debtQuotaChips");
       if (!totalEl || !summaryEl) return;
 
       const totalAmt = parseRawNumberInput(totalEl.value);
-      const installments = Math.max(1, Number(instEl && instEl.value) || 1);
+      const installments = isLent ? 1 : Math.max(1, Number(instEl && instEl.value) || 1);
       const paidAmt = paidEl ? parseRawNumberInput(paidEl.value) : 0;
 
+      if (chipsEl) {
+        if (!isLent && totalAmt > 0 && installments > 1) {
+          chipsEl.classList.remove("hidden");
+          const presets = [1, 2].filter(n => n < installments);
+          chipsEl.innerHTML = presets.map(n =>
+            `<button type="button" class="chip" onclick="applyDebtQuotaPreset(${n})">${n} ${t("debt_installments_unit").slice(0, -1)}${n > 1 ? "s" : ""}</button>`
+          ).join("");
+        } else {
+          chipsEl.classList.add("hidden");
+          chipsEl.innerHTML = "";
+        }
+      }
+
+      const defaultPrompt = isLent ? t("debt_already_paid_lent_toggle") : t("debt_already_paid_toggle");
       if (totalAmt > 0) {
         const remaining = Math.max(0, totalAmt - paidAmt);
-        const perQuota = Math.round(totalAmt / installments);
         const parts = [`${t("left")}: ${formatMoney(remaining)}`];
-        if (installments > 1) parts.push(`${installments} ${t("debt_installments_unit")} (~${formatMoney(perQuota)})`);
+        if (!isLent && installments > 1) {
+          const perQuota = Math.round(totalAmt / installments);
+          parts.push(`${installments} ${t("debt_installments_unit")} (~${formatMoney(perQuota)})`);
+        }
         if (paidAmt > 0) parts.push(`${t("debt_paid_progress_lbl")}: ${formatMoney(paidAmt)}`);
         summaryEl.innerHTML = parts.join(" · ");
       } else {
-        summaryEl.textContent = t("debt_already_paid_toggle");
+        summaryEl.textContent = defaultPrompt;
       }
     }
 
     function toggleDebtTypeFields(dtype) {
+      const isLent = dtype === "lent";
+      const isCard = dtype === "card";
+      const isPeer = isLent || dtype === "borrowed";
       const datesRow = document.getElementById("debtDatesRow");
-      if (datesRow) datesRow.classList.toggle("hidden", dtype === "lent" || dtype === "borrowed");
+      const cutWrap = document.getElementById("debtCutFieldWrap");
+      const amtRow = document.getElementById("debtAmountRow");
+      const instEl = document.getElementById("debtInstallments");
+      const openBtn = document.getElementById("debtOpenPaidBtn");
+      if (datesRow) {
+        datesRow.classList.toggle("hidden", isPeer);
+        datesRow.classList.toggle("row-2", isCard && !isPeer);
+      }
+      if (cutWrap) cutWrap.classList.toggle("hidden", !isCard);
+      if (amtRow) amtRow.classList.toggle("hidden", isLent);
+      if (amtRow) amtRow.classList.toggle("row-2", !isLent);
+      if (instEl) {
+        instEl.classList.toggle("hidden", isLent);
+        if (isLent) instEl.value = "";
+      }
+      if (openBtn) openBtn.textContent = isLent ? t("debt_add_lent_btn") : t("debt_add_btn");
+      updateDebtPreviewCalc();
     }
 
     function saveDebt(debtId) {
       const debtType = document.getElementById("debtType").value;
+      const isLent = debtType === "lent";
       const name = document.getElementById("debtName").value.trim();
       const totalAmount = parseRawNumberInput(document.getElementById("debtTotalAmount").value);
-      const installments = Math.max(1, Number(document.getElementById("debtInstallments").value) || 1);
+      const instEl = document.getElementById("debtInstallments");
+      const installments = isLent ? 1 : Math.max(1, Number(instEl && instEl.value) || 1);
       const alreadyPaid = parseRawNumberInput(document.getElementById("debtAlreadyPaid").value);
       const cutInput = document.getElementById("debtCutDay");
       const dueInput = document.getElementById("debtDueDay");
@@ -3570,7 +3670,7 @@
       if (!name) return;
 
       const balance = Math.max(0, totalAmount - alreadyPaid);
-      const quota = installments > 1 ? Math.round(totalAmount / installments) : balance;
+      const quota = (!isLent && installments > 1) ? Math.round(totalAmount / installments) : balance;
 
       if (debtId) {
         const d = state.debts.find(x => x.id === debtId);
@@ -4444,7 +4544,7 @@
       }
 
       document.getElementById("bucketsGrid").innerHTML = buckets.map(b => {
-        const cats = state.categories.filter(c => c.bucket === b.key);
+        const cats = state.categories.filter(c => c.bucket === b.key && isCategoryActiveInSelectedMonth(c));
         const plannedCap = cats.reduce((s, c) => s + c.budget, 0);
         const allocatedTarget = Math.round(basePool * b.pct);
         const cap = allocatedTarget > 0 ? allocatedTarget : plannedCap;
@@ -4509,7 +4609,7 @@
 
     function renderPresupuesto() {
       const periodMovs = state.movements.filter(matchesCurrentPeriod);
-      const cats = state.categories.filter(c => c.bucket === state.budgetBucket);
+      const cats = state.categories.filter(c => c.bucket === state.budgetBucket && isCategoryActiveInSelectedMonth(c));
       const income = periodMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
       const pctMap = { necesidades: state.splitNeeds / 100, deseos: state.splitWants / 100, ahorros: state.splitSavings / 100 };
       const catsSum = cats.reduce((s, c) => s + c.budget, 0);
@@ -4578,8 +4678,10 @@
         const subParts = [];
         if (instCount > 1 && state.debtAutoProjectInstallments !== false) subParts.push(`${paidQuotas}/${instCount} ${t("debt_installments_unit")}`);
         if (paidAmt > 0 && totalAmt > 0) subParts.push(`${t("debt_paid_progress_lbl")}: ${formatMoney(paidAmt)} / ${formatMoney(totalAmt)}`);
-        if (dtype !== "lent" && dtype !== "borrowed") {
+        if (dtype === "card") {
           subParts.push(`${t("cut_day_lbl")} ${d.cutDay || 20} · ${t("pay_day_lbl")} ${d.dueDay || 5}`);
+        } else if (dtype === "loan") {
+          subParts.push(`${t("pay_day_lbl")} ${d.dueDay || 5}`);
         } else if (subParts.length === 0) {
           subParts.push(dtype === "lent" ? t("owe_you_badge") : t("you_owe_badge"));
         }
