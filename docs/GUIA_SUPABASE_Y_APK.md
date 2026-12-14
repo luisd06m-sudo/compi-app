@@ -4,15 +4,14 @@ Esta guía explica en 3 pasos cómo **descargar tu APK compilado** y cómo activ
 
 ---
 
-## 1. Compilar y descargar tu APK Android en GitHub Actions
+## 1. Descargar e instalar tu APK Android
 
-Por seguridad de permisos de GitHub, el archivo de workflow está listo en [`docs/github-actions-build-apk.yml`](github-actions-build-apk.yml). Para activarlo una sola vez:
+El workflow automático [`.github/workflows/build-apk.yml`](../.github/workflows/build-apk.yml) ejecuta las pruebas de seguridad y compila el APK automáticamente en GitHub Actions:
 
-1. En GitHub abre tu repositorio → pestaña **Actions** → **set up a workflow yourself** (o crea el archivo `.github/workflows/build-apk.yml`).
-2. Copia y pega el contenido completo de [`docs/github-actions-build-apk.yml`](github-actions-build-apk.yml) y pulsa **Commit changes**.
-3. En ~2 minutos terminará el workflow **Build Compi! Android APK** (y a partir de ahí se ejecutará automáticamente en cada `push` a `main`).
-4. Entra a la ejecución completada, baja a **Artifacts** y descarga **Compi-Android-APK**.
-5. Descomprime el `.zip`, pasa `Compi-debug.apk` a tu celular Android y ábrelo para instalar (acepta *"Instalar apps desconocidas"* si Android lo solicita).
+1. Abre tu repositorio en GitHub → pestaña **Actions** (`https://github.com/luisd06m-sudo/compi-app/actions`).
+2. Entra a la ejecución más reciente de **Build Compi! Android APK**.
+3. Baja a la sección **Artifacts** y descarga **Compi-Android-APK**.
+4. Descomprime el `.zip`, pasa `Compi-debug.apk` a tu celular Android y ábrelo para instalar (acepta *"Instalar apps desconocidas"* si Android lo solicita).
 
 *(También puedes compilarlo localmente en tu PC con Android Studio o ejecutando `bash scripts/sync-android-assets.sh && cd android && gradle assembleDebug`.)*
 
