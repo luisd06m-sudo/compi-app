@@ -139,6 +139,23 @@
     return true;
   }
 
+  async function changePin(currentPin, newPin) {
+    const cfg = loadConfig();
+    if (!cfg.enabled || !cfg.pinRecord) return false;
+    const ok = await Crypto.verifyPin(currentPin, cfg.pinRecord);
+    if (!ok) return false;
+    const cleanNew = String(newPin || "").trim();
+    if (!/^\d{4,6}$/.test(cleanNew)) {
+      throw new Error("INVALID_PIN_FORMAT");
+    }
+    cfg.pinRecord = await Crypto.hashPin(cleanNew);
+    cfg.pinLength = cleanNew.length;
+    cfg.failedAttempts = 0;
+    cfg.lockedUntil = 0;
+    saveConfig(cfg);
+    return true;
+  }
+
   function updateOptions(opts = {}) {
     const cfg = loadConfig();
     if (typeof opts.biometricEnabled === "boolean") {
@@ -326,7 +343,27 @@
           try { navigator.vibrate([80, 40, 80]); } catch (_) {}
         }
         renderLockScreen();
+        if (typeof document !== "undefined") {
+          const dotsEl = document.querySelector("#appLockOverlay .lock-dots");
+          if (dotsEl) {
+            dotsEl.classList.remove("shake");
+            void dotsEl.offsetWidth;
+            dotsEl.classList.add("shake");
+          }
+        }
       }
+    }
+  }
+
+  function checkAutoLockOnResume() {
+    const c = loadConfig();
+    if (!c.enabled || !c.pinRecord || locked) return;
+    if (lastHiddenAt > 0) {
+      const elapsedSec = (Date.now() - lastHiddenAt) / 1000;
+      if (elapsedSec >= (c.autoLockSeconds ?? 30)) {
+        lockNow(true);
+      }
+      lastHiddenAt = 0;
     }
   }
 
@@ -341,12 +378,8 @@
       if (!c.enabled || !c.pinRecord) return;
       if (document.hidden) {
         lastHiddenAt = Date.now();
-      } else if (lastHiddenAt > 0) {
-        const elapsedSec = (Date.now() - lastHiddenAt) / 1000;
-        if (elapsedSec >= (c.autoLockSeconds ?? 30)) {
-          lockNow(true);
-        }
-        lastHiddenAt = 0;
+      } else {
+        checkAutoLockOnResume();
       }
     });
   }
@@ -355,12 +388,14 @@
     loadConfig,
     enablePin,
     disableLock,
+    changePin,
     updateOptions,
     verifyPinAttempt,
     isNativeBiometricAvailable,
     triggerBiometricPrompt,
     handleNativeBiometricResult,
     lockNow,
+    checkAutoLockOnResume,
     isLocked: () => locked,
     initLifecycleHooks
   };

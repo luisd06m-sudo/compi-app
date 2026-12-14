@@ -120,10 +120,15 @@ test("AppLock: salted PIN hashing, verification, and progressive cooldown", asyn
   assert.equal(fifthBad.ok, false);
   assert.ok(fifthBad.cooldownSec >= 15, "5th failed attempt must enforce cooldown");
 
+  // Change PIN fails with wrong current PIN and succeeds with correct current PIN
+  assert.equal(await CompiLock.changePin("1111", "4321"), false);
+  assert.equal(await CompiLock.changePin("2580", "4321"), true);
+  assert.equal((await CompiLock.verifyPinAttempt("4321")).ok, true);
+
   // Disable fails with wrong PIN
   assert.equal(await CompiLock.disableLock("1111"), false);
-  // Disable succeeds with right PIN
-  assert.equal(await CompiLock.disableLock("2580"), true);
+  // Disable succeeds with updated PIN
+  assert.equal(await CompiLock.disableLock("4321"), true);
   assert.equal(CompiLock.loadConfig().enabled, false);
 });
 

@@ -51,32 +51,51 @@ body.light-theme {
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  background: #07060B;
+  background: var(--bg);
   color: var(--ink);
-  display: flex;
-  justify-content: center;
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  display: block;
+}
+
+body.modal-open {
+  overflow: hidden;
 }
 
 body.light-theme {
-  background: #EFECE6;
+  background: var(--bg);
 }
 
 .app {
   width: 100%;
-  max-width: 440px;
+  max-width: 520px;
+  margin: 0 auto;
   background: var(--bg);
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   position: relative;
-  padding-bottom: 88px;
+  overflow-x: clip;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 }
 
 header {
-  padding: 18px 20px 6px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -761,14 +780,18 @@ body.light-theme .row-amt.sav { color: #6D28D9; }
 nav.bottom-nav {
   position: fixed;
   bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: 100%;
-  max-width: 440px;
+  max-width: 520px;
   background: var(--nav-bg);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  padding: 8px 4px 12px;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
 }
 
@@ -780,11 +803,11 @@ nav.bottom-nav {
 
 .toast-bar {
   position: fixed;
-  bottom: 78px;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 32px);
-  max-width: 408px;
+  max-width: 460px;
   background: var(--surface-elevated);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -795,7 +818,7 @@ nav.bottom-nav {
   justify-content: space-between;
   gap: 10px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-  z-index: 45;
+  z-index: 95;
   font-size: 13px;
 }
 .toast-bar .toast-edit-btn {
@@ -835,16 +858,18 @@ nav.bottom-nav {
   position: fixed;
   top: 0;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: 100%;
-  max-width: 440px;
+  max-width: 520px;
   background: var(--bg);
   z-index: 60;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 18px 20px 36px;
+  overscroll-behavior: contain;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(36px + env(safe-area-inset-bottom, 0px));
   gap: 16px;
 }
 
@@ -855,56 +880,45 @@ nav.bottom-nav {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(6, 5, 12, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
   z-index: 80;
   opacity: 0;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.2s ease;
 }
 .modal-backdrop.open {
   opacity: 1;
 }
 .modal-sheet {
   width: 100%;
-  max-width: 440px;
+  max-width: 400px;
   background: var(--surface);
-  border-top: 1px solid var(--line);
-  border-radius: 24px 24px 0 0;
-  padding: 10px 20px 24px;
-  max-height: 88vh;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 20px;
+  max-height: min(82dvh, 660px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  transform: translateY(100%);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-  touch-action: pan-y;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+  transform: scale(0.92) translateY(8px);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  will-change: transform, opacity;
 }
 .modal-backdrop.open .modal-sheet {
-  transform: translateY(0);
-}
-.modal-sheet.dragging {
-  transition: none !important;
+  transform: scale(1) translateY(0);
+  opacity: 1;
 }
 .sheet-drag-zone {
-  width: 100%;
-  padding: 4px 0 6px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  cursor: grab;
-  touch-action: none;
-}
-.sheet-drag-handle {
-  width: 40px;
-  height: 4.5px;
-  border-radius: 999px;
-  background: var(--line);
+  display: none;
 }
 .btn-dark:active, .btn-outline:active, .chip:active, .hero-action-btn:active, .payroll-toggle-btn:active, .acc-pill:active, .bucket-card:active {
   transform: scale(0.97);
@@ -1108,10 +1122,137 @@ nav.bottom-nav {
 }
 
 
-/* ==================== Mobile Safe Areas & Security UI ==================== */
-body {
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+/* ==================== Welcome Tutorial & Security UI ==================== */
+.welcome-tutorial-overlay {
+  max-width: 520px !important;
+  left: 0 !important;
+  right: 0 !important;
+  padding-top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.onboarding-empty-card {
+  background: linear-gradient(145deg, rgba(124, 58, 237, 0.14) 0%, var(--surface) 65%);
+  border: 1px solid rgba(124, 58, 237, 0.32);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.onboarding-empty-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.onboarding-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.onboarding-empty-sub {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.45;
+  max-width: 300px;
+}
+.onboarding-empty-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  margin-top: 2px;
+}
+
+/* Upgraded Privacy & Lock Card */
+.privacy-hero-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+}
+.privacy-hero-box.protected {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: var(--green-bg);
+}
+.privacy-shield-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgba(124, 58, 237, 0.18);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.privacy-hero-box.protected .privacy-shield-ico {
+  background: rgba(74, 222, 128, 0.18);
+}
+.privacy-hero-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.privacy-hero-sub {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+.privacy-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.segmented.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.streak-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.streak-stat-box {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.streak-stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.streak-stat-lbl {
+  font-size: 11px;
+  color: var(--ink-faint);
+  margin-top: 3px;
+}
+
+@keyframes lockShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+.lock-dots.shake {
+  animation: lockShake 0.34s ease;
 }
 
 .security-pill {

@@ -95,6 +95,13 @@ class CompiBridge(private val activity: MainActivity) {
     }
 
     @JavascriptInterface
+    fun setPrivacyScreen(enabled: Boolean) {
+        activity.runOnUiThread {
+            activity.applyPrivacyScreen(enabled)
+        }
+    }
+
+    @JavascriptInterface
     fun saveFile(filename: String, content: String) {
         activity.runOnUiThread {
             try {
