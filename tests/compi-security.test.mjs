@@ -120,21 +120,39 @@ test("AppLock: salted PIN hashing, verification, and progressive cooldown", asyn
   assert.equal(fifthBad.ok, false);
   assert.ok(fifthBad.cooldownSec >= 15, "5th failed attempt must enforce cooldown");
 
+  // Change PIN fails with wrong current PIN and succeeds with correct current PIN
+  assert.equal(await CompiLock.changePin("1111", "4321"), false);
+  assert.equal(await CompiLock.changePin("2580", "4321"), true);
+  assert.equal((await CompiLock.verifyPinAttempt("4321")).ok, true);
+
   // Disable fails with wrong PIN
   assert.equal(await CompiLock.disableLock("1111"), false);
-  // Disable succeeds with right PIN
-  assert.equal(await CompiLock.disableLock("2580"), true);
+  // Disable succeeds with updated PIN
+  assert.equal(await CompiLock.disableLock("4321"), true);
   assert.equal(CompiLock.loadConfig().enabled, false);
 });
 
-test("Config: validates Supabase URL and key cleanly", () => {
+test("Config: validates and normalizes all Supabase URL formats cleanly", () => {
   globalThis.localStorage.clear();
   assert.equal(CompiConfig.getSupabaseConfig().configured, false);
   assert.throws(() => CompiConfig.setSupabaseConfig("http://insecure.example.com", "short"));
 
+  assert.equal(
+    CompiConfig.normalizeSupabaseUrl("https://demo-project.supabase.co/rest/v1/"),
+    "https://demo-project.supabase.co"
+  );
+  assert.equal(
+    CompiConfig.normalizeSupabaseUrl("https://supabase.com/dashboard/project/abc123xyz/settings/api"),
+    "https://abc123xyz.supabase.co"
+  );
+  assert.equal(
+    CompiConfig.normalizeSupabaseUrl("  \"abc123xyz.supabase.co\"  "),
+    "https://abc123xyz.supabase.co"
+  );
+
   const updated = CompiConfig.setSupabaseConfig(
-    "https://demo-project.supabase.co/",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.testkey1234567890"
+    "https://demo-project.supabase.co/rest/v1",
+    "sb_publishable_abcdefghijklmnopqrstuvwxyz123456"
   );
   assert.equal(updated.configured, true);
   assert.equal(updated.url, "https://demo-project.supabase.co");

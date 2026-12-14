@@ -129,9 +129,33 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        // Apply saved privacy screen protection (FLAG_SECURE) before rendering balances
+        if (SecureStore.getString(this, "compi_privacy_screen_v1") == "1") {
+            applyPrivacyScreen(true)
+        }
+
         // Serve bundled web app over HTTPS Secure Context so Web Crypto AES-256-GCM works natively
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
         requestPostNotificationsPermission()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "window.__compiOnAppResume && window.__compiOnAppResume();",
+                null
+            )
+        }
+    }
+
+    fun applyPrivacyScreen(enabled: Boolean) {
+        SecureStore.putString(this, "compi_privacy_screen_v1", if (enabled) "1" else "0")
+        if (enabled) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 
     fun notifyBiometricResult(success: Boolean) {

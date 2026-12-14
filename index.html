@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Compi!" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://appassets.androidplatform.net; font-src 'self' data:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://appassets.androidplatform.net; font-src 'self' data:;" />
   <title>Compi!</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
@@ -96,7 +96,7 @@
 
         <div class="buckets-grid" id="bucketsGrid"></div>
 
-        <div id="streakCard" class="streak-card" onclick="toggleTodayStreak()"></div>
+        <div id="streakCard" class="streak-card" onclick="openStreakDetailModal()"></div>
 
         <div id="monthlyChallengesCard" class="monthly-challenges-card" style="cursor:default;"></div>
 

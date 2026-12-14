@@ -1050,16 +1050,18 @@ const DEFAULT_STATE = {
   currency: "COP",
   themeMode: "dark",
   discreetMode: false,
+  startInDiscreetMode: false,
+  privacyScreenEnabled: false,
   tutorialSeen: false,
   authUser: null,
   streakDays: [],
   streakShields: 1,
-  monthlyChallengeProgress: { payFirst: 0, noAntSpendDays: 4, homeCookDays: 3 },
+  monthlyChallengeProgress: { payFirst: 0, noAntSpendDays: 0, homeCookDays: 0 },
   alert80: true,
   splitNeeds: 50,
   splitWants: 30,
   splitSavings: 20,
-  userName: "Luis",
+  userName: "",
   payday1: 15,
   payday2: 30,
   paydayWindowDays: 5,
@@ -1068,36 +1070,13 @@ const DEFAULT_STATE = {
   debtAutoProjectInstallments: true,
   duoRoomCode: "",
   duoLastUpdated: 0,
-  accounts: [
-    { id: "acc_nomina", name: "Nómina", type: "Nómina", balance: 1850000 },
-    { id: "acc_nequi", name: "Nequi", type: "Débito", balance: 420000 }
-  ],
-  categories: [
-    { id: "cat_arr", bucket: "necesidades", name: "Arriendo y servicios", budget: 650000, isFixed: true, paidMonths: {} },
-    { id: "cat_mer", bucket: "necesidades", name: "Mercado", budget: 320000, isFixed: false, paidMonths: {} },
-    { id: "cat_sal", bucket: "deseos", name: "Salidas y cafés", budget: 250000, isFixed: false, paidMonths: {} },
-    { id: "cat_aho", bucket: "ahorros", name: "Fondo de ahorro", budget: 370000, isFixed: false, paidMonths: {} }
-  ],
-  movements: [
-    { id: "mov_1", type: "income", title: "Nómina", amount: 1850000, year: new Date().getFullYear(), month: new Date().getMonth(), period: "q1", day: 11, accountId: "acc_nomina", categoryId: "" },
-    { id: "mov_2", type: "expense", title: "Mercado", amount: 245000, year: new Date().getFullYear(), month: new Date().getMonth(), period: "q1", day: 11, accountId: "acc_nequi", categoryId: "cat_mer" },
-    { id: "mov_3", type: "expense", title: "Café y cena", amount: 52000, year: new Date().getFullYear(), month: new Date().getMonth(), period: "q1", day: 12, accountId: "acc_nequi", categoryId: "cat_sal" },
-    { id: "mov_4", type: "saving", title: "Ahorro viaje juntos", amount: 250000, year: new Date().getFullYear(), month: new Date().getMonth(), period: "q1", day: 12, accountId: "acc_nomina", categoryId: "cat_aho", duoGoalId: "goal_1" }
-  ],
-  debts: [
-    { id: "debt_1", debtType: "card", name: "Nu", totalAmount: 640000, installments: 4, alreadyPaid: 160000, balance: 480000, quota: 160000, cutDay: 18, dueDay: 4, paidHistory: [] },
-    { id: "debt_2", debtType: "lent", name: "Daniel", totalAmount: 150000, installments: 1, alreadyPaid: 0, balance: 150000, quota: 150000, cutDay: 20, dueDay: 15, paidHistory: [] }
-  ],
-  marketItems: [
-    { id: "mkt_1", name: "Huevos", qty: "1 panal", addedBy: "Luis", checked: false },
-    { id: "mkt_2", name: "Aguacate Hass", qty: "4 und", addedBy: "Luis", checked: true }
-  ],
-  duoGoals: [
-    { id: "goal_1", title: "Viaje y fondo juntos", target: 2000000 }
-  ],
-  duoContributions: [
-    { id: "cnt_1", goalId: "goal_1", goalTitle: "Viaje y fondo juntos", amount: 250000, author: "Luis", month: new Date().getMonth(), dateLabel: "12 dic" }
-  ],
+  accounts: [],
+  categories: [],
+  movements: [],
+  debts: [],
+  marketItems: [],
+  duoGoals: [],
+  duoContributions: [],
   rollovers: {},
   vaultUpdatedAt: 0,
   bgPaydayReminders: true,
@@ -1114,16 +1093,7 @@ const LEGACY_PLAIN_KEY = "compi_v4_state";
 function createCleanStarterState(userName = "", lang = null, email = "") {
   const base = structuredClone(DEFAULT_STATE);
   base.language = lang || detectDeviceLanguage();
-  base.userName = userName || (email ? email.split("@")[0] : (base.language === "en" ? "Friend" : "Compi"));
-  base.accounts = [];
-  base.movements = [];
-  base.debts = [];
-  base.marketItems = [];
-  base.duoGoals = [];
-  base.duoContributions = [];
-  base.rollovers = {};
-  base.monthlyChallengeProgress = { payFirst: 0, noAntSpendDays: 0, homeCookDays: 0 };
-  base.streakShields = 1;
+  base.userName = userName || (email ? email.split("@")[0] : "");
   const now = new Date();
   base.streakDays = [`${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`];
   base.vaultUpdatedAt = Date.now();
@@ -1293,27 +1263,22 @@ function matchesCurrentPeriod(item) {
   return item.period === state.period;
 }
 
-function getChallengeKey() {
-  const d = new Date();
+function getDateKey(d = new Date()) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-function toggleTodayStreak() {
-  if (!Array.isArray(state.streakDays)) state.streakDays = [];
-  const key = getChallengeKey();
-  if (state.streakDays.includes(key)) state.streakDays = state.streakDays.filter(d => d !== key);
-  else state.streakDays.push(key);
-  saveState();
+function getChallengeKey() {
+  return getDateKey(new Date());
 }
 
 function getStreakCount() {
   const days = new Set(state.streakDays || []);
   let count = 0;
   const cur = new Date();
-  for (let i = 0; i < 365; i++) {
+  for (let i = 0; i < 3650; i++) {
     const d = new Date(cur);
     d.setDate(cur.getDate() - i);
-    const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const k = getDateKey(d);
     if (days.has(k)) count++;
     else if (i === 0) continue;
     else break;
@@ -1321,12 +1286,75 @@ function getStreakCount() {
   return count;
 }
 
+function getBestStreakCount() {
+  const unique = Array.from(new Set(state.streakDays || []));
+  if (!unique.length) return 0;
+  const timestamps = unique
+    .map(k => {
+      const [y, m, d] = String(k).split("-").map(Number);
+      return Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)
+        ? new Date(y, m, d).getTime()
+        : NaN;
+    })
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  let prev = null;
+  for (const ts of timestamps) {
+    if (prev !== null && Math.round((ts - prev) / 86400000) === 1) {
+      run++;
+    } else {
+      run = 1;
+    }
+    if (run > best) best = run;
+    prev = ts;
+  }
+  return best;
+}
+
+function openStreakDetailModal() {
+  const count = getStreakCount();
+  const best = Math.max(count, getBestStreakCount());
+  const total = new Set(state.streakDays || []).size;
+  const shields = state.streakShields ?? 1;
+  const isEn = state.language === "en";
+  const title = isEn ? "🔥 Daily streak" : "🔥 Tu racha diaria";
+  const desc = isEn
+    ? "Your streak updates automatically every day you open Compi!. Shields protect your streak if you miss 1 day."
+    : "Tu racha se completa automáticamente cada día que abres Compi!. Los escudos protegen tu racha si olvidas abrirla 1 día.";
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${title}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${desc}</p>
+    <div class="streak-stat-grid">
+      <div class="streak-stat-box">
+        <div class="streak-stat-val">🔥 ${count}</div>
+        <div class="streak-stat-lbl">${isEn ? "Current" : "Actual"}</div>
+      </div>
+      <div class="streak-stat-box">
+        <div class="streak-stat-val">🏆 ${best}</div>
+        <div class="streak-stat-lbl">${isEn ? "Best" : "Mejor"}</div>
+      </div>
+      <div class="streak-stat-box">
+        <div class="streak-stat-val">🛡️ ${shields}</div>
+        <div class="streak-stat-lbl">${isEn ? "Shields" : "Escudos"}</div>
+      </div>
+    </div>
+    <div class="security-pill ok">✓ ${isEn ? `Today completed · ${total} total active days` : `Día de hoy completado · ${total} días activos en total`}</div>
+    <button type="button" class="btn-dark" onclick="closeModal()">${isEn ? "Got it" : "Entendido"}</button>
+  `);
+}
+
 function getMonthlyChallengesList() {
   return MONTHLY_CHALLENGES_CATALOG[state.language] || MONTHLY_CHALLENGES_CATALOG.es;
 }
 
 function getEffectiveChallengeProgress(periodMovs) {
-  const prog = { ...(state.monthlyChallengeProgress || { payFirst: 0, noAntSpendDays: 4, homeCookDays: 3 }) };
+  const prog = { ...(state.monthlyChallengeProgress || { payFirst: 0, noAntSpendDays: 0, homeCookDays: 0 }) };
   const hasSavingInCycle = periodMovs.some(m => m.type === "saving");
   if (hasSavingInCycle) prog.payFirst = 1;
   return prog;
@@ -2119,12 +2147,24 @@ function togglePayrollCycle() {
   saveState();
 }
 
+function scrollAppToTop() {
+  try {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  } catch (_) {
+    window.scrollTo(0, 0);
+  }
+  if (document.documentElement) document.documentElement.scrollTop = 0;
+  if (document.body) document.body.scrollTop = 0;
+}
+
 function switchTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll(".tab-view").forEach(el => el.classList.add("hidden"));
-  document.getElementById("tab-" + tab).classList.remove("hidden");
+  const target = document.getElementById("tab-" + tab);
+  if (target) target.classList.remove("hidden");
   document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tab));
   render();
+  scrollAppToTop();
 }
 
 function setBudgetBucket(b) {
@@ -2839,10 +2879,10 @@ function openDuoSyncModal() {
   const lang = state.language || "es";
   const e2eeNote = lang === "en"
     ? (readyForCloud
-        ? "🔒 End-to-end encrypted (AES-256-GCM) via Supabase. Only people with this secret code can read your Duo room."
-        : "🔒 Sign in to your account in Settings to sync Duo privately with end-to-end encryption.")
+        ? "🔒 End-to-end encrypted (AES-256-GCM). Only people with this secret code can read your Duo room."
+        : "🔒 Sign in with your email in Settings to sync Duo privately with end-to-end encryption.")
     : (readyForCloud
-        ? "🔒 Cifrado de extremo a extremo (AES-256-GCM) en Supabase. Solo quienes tengan este código secreto pueden leer la sala Dúo."
+        ? "🔒 Cifrado de extremo a extremo (AES-256-GCM). Solo quienes tengan este código secreto pueden leer la sala Dúo."
         : "🔒 Inicia sesión con tu correo en Ajustes para sincronizar Dúo en privado con cifrado de extremo a extremo.");
 
   showModalHtml(`
@@ -3213,6 +3253,8 @@ function openSettingsModal(resetDraft = true) {
 
   const fsView = document.getElementById("settingsFullscreenView");
   fsView.classList.toggle("light-theme", isDraftLight);
+  const isNativeApp = Boolean(window.CompiBackground && window.CompiBackground.isNativeAndroid());
+  const isEnUi = d.language === "en";
   fsView.innerHTML = `
     <div class="fs-header">
       <button type="button" class="fs-back-btn" onclick="closeSettingsFullscreen()">←</button>
@@ -3222,31 +3264,24 @@ function openSettingsModal(resetDraft = true) {
 
     <div class="card-box field-group">
       <label class="field-label">${dt("account_session_lbl")}</label>
-      ${!sbCfg.configured ? `<div class="security-pill warn">${escapeHtml(st("cloud_cfg_missing"))}</div>` : `<div class="security-pill ok">✓ ${escapeHtml(st("cloud_cfg_ready"))}</div>`}
       ${authStatusFeedback ? `<div class="security-pill info">${escapeHtml(authStatusFeedback)}</div>` : ""}
       ${authBlock}
-      <details style="margin-top:4px;">
-        <summary style="font-size:12px; color:var(--ink-faint); cursor:pointer;">⚙️ ${escapeHtml(st("cloud_cfg_title"))}</summary>
-        <div class="field-group" style="margin-top:8px;">
-          <input id="sbUrlInput" class="input" type="url" placeholder="https://tu-proyecto.supabase.co" value="${escapeHtml(sbCfg.url || "")}" />
-          <input id="sbAnonInput" class="input" type="password" placeholder="Supabase anon public key" value="${escapeHtml(sbCfg.anonKey || "")}" />
-          <button type="button" class="btn-outline block" onclick="saveSupabaseServerConfig()">${escapeHtml(st("cloud_cfg_save"))}</button>
-        </div>
-      </details>
     </div>
 
     <div class="card-box field-group">
-      <label class="field-label">🔐 ${escapeHtml(st("sec_title"))}</label>
-      <div class="security-pill ${lockCfg.enabled ? "ok" : "info"}">
-        ${lockCfg.enabled ? "🔒 " + escapeHtml(st("pin_status_on")) : "🔓 " + escapeHtml(st("pin_status_off"))} · AES-256-GCM
-      </div>
-      <div class="row-2">
-        ${lockCfg.enabled
-          ? `<button type="button" class="btn-outline block" onclick="openDisablePinModal()">${escapeHtml(st("pin_disable_btn"))}</button>
-             <button type="button" class="btn-dark" onclick="lockAppImmediately()">${escapeHtml(st("pin_lock_now"))}</button>`
-          : `<button type="button" class="btn-dark" style="grid-column:span 2;" onclick="openSetupPinModal()">${escapeHtml(st("pin_enable_btn"))}</button>`}
+      <label class="field-label">🛡️ ${escapeHtml(st("sec_title"))}</label>
+      <div class="privacy-hero-box ${lockCfg.enabled ? "protected" : ""}">
+        <div class="privacy-shield-ico">${lockCfg.enabled ? "🔒" : "🛡️"}</div>
+        <div style="min-width:0; flex:1;">
+          <div class="privacy-hero-title">${lockCfg.enabled ? escapeHtml(st("pin_status_on")) : escapeHtml(st("pin_status_off"))}</div>
+          <div class="privacy-hero-sub">${isEnUi ? "Local & cloud vault encrypted with AES-256-GCM" : "Bóveda local y en la nube cifrada con AES-256-GCM"}</div>
+        </div>
       </div>
       ${lockCfg.enabled ? `
+        <div class="privacy-actions-row">
+          <button type="button" class="btn-dark" onclick="lockAppImmediately()">🔒 ${escapeHtml(st("pin_lock_now"))}</button>
+          <button type="button" class="btn-outline block" onclick="openChangePinModal()">✏️ ${isEnUi ? "Change PIN" : "Cambiar PIN"}</button>
+        </div>
         <div class="toggle-row">
           <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bio_toggle_lbl"))}${bioAvailable ? "" : " (" + escapeHtml(st("bio_unavailable")) + ")"}</span>
           <label class="switch">
@@ -3256,12 +3291,31 @@ function openSettingsModal(resetDraft = true) {
         </div>
         <div>
           <label class="field-label">${escapeHtml(st("autolock_lbl"))}</label>
-          <select class="select" onchange="changeLockAutoTimeout(Number(this.value))">
-            <option value="0" ${lockCfg.autoLockSeconds === 0 ? "selected" : ""}>0s</option>
-            <option value="30" ${lockCfg.autoLockSeconds === 30 ? "selected" : ""}>30s</option>
-            <option value="120" ${lockCfg.autoLockSeconds === 120 ? "selected" : ""}>2 min</option>
-            <option value="300" ${lockCfg.autoLockSeconds === 300 ? "selected" : ""}>5 min</option>
-          </select>
+          <div class="segmented cols-4">
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 0 ? "active" : ""}" onclick="changeLockAutoTimeout(0)">${isEnUi ? "Instant" : "Al salir"}</button>
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 30 ? "active" : ""}" onclick="changeLockAutoTimeout(30)">30s</button>
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 120 ? "active" : ""}" onclick="changeLockAutoTimeout(120)">2m</button>
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 300 ? "active" : ""}" onclick="changeLockAutoTimeout(300)">5m</button>
+          </div>
+        </div>
+        <button type="button" class="btn-danger" onclick="openDisablePinModal()">🔓 ${escapeHtml(st("pin_disable_btn"))}</button>
+      ` : `
+        <button type="button" class="btn-dark" onclick="openSetupPinModal()">🔐 ${escapeHtml(st("pin_enable_btn"))}</button>
+      `}
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Hide balances when opening app (Discreet mode)" : "Ocultar saldos al abrir la app (Modo discreto)"}</span>
+        <label class="switch">
+          <input id="setStartDiscreet" type="checkbox" ${state.startInDiscreetMode ? "checked" : ""} onchange="toggleStartInDiscreetMode(this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      ${isNativeApp ? `
+        <div class="toggle-row">
+          <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Block screenshots & recent apps preview" : "Bloquear capturas y vista previa en apps recientes"}</span>
+          <label class="switch">
+            <input id="setPrivacyScreen" type="checkbox" ${state.privacyScreenEnabled ? "checked" : ""} onchange="toggleAndroidPrivacyScreen(this.checked)" />
+            <span class="slider"></span>
+          </label>
         </div>
       ` : ""}
     </div>
@@ -3382,6 +3436,7 @@ function openSettingsModal(resetDraft = true) {
     <button type="button" class="btn-dark" onclick="saveGlobalSettings()">${dt("save_settings")}</button>
   `;
   fsView.classList.remove("hidden");
+  if (resetDraft) fsView.scrollTop = 0;
 }
 
 function liveChangeSettingsLang(newLang) {
@@ -3409,20 +3464,6 @@ function setAuthUiMode(mode) {
   openSettingsModal(false);
 }
 
-function saveSupabaseServerConfig() {
-  syncDraftFromInputs();
-  const url = (document.getElementById("sbUrlInput")?.value || "").trim();
-  const key = (document.getElementById("sbAnonInput")?.value || "").trim();
-  try {
-    window.CompiConfig.setSupabaseConfig(url, key);
-    authStatusFeedback = "✓ " + st("cloud_cfg_ready");
-    scheduleNativeBackgroundSync();
-  } catch (err) {
-    authStatusFeedback = "⚠️ URL debe ser https://xxx.supabase.co y Anon Key válida.";
-  }
-  openSettingsModal(false);
-}
-
 async function submitEmailAuthAction() {
   syncDraftFromInputs();
   const email = (document.getElementById("authEmailInput")?.value || "").trim();
@@ -3430,7 +3471,10 @@ async function submitEmailAuthAction() {
   const vaultKey = (document.getElementById("authVaultKeyInput")?.value || "").trim();
 
   if (!window.CompiCloud || !window.CompiCloud.getConfig().configured) {
-    authStatusFeedback = "⚠️ " + st("cloud_cfg_missing");
+    const lang = (settingsDraft && settingsDraft.language) || state.language || "es";
+    authStatusFeedback = lang === "en"
+      ? "⚠️ Cloud sync is not available in this build. Please update the app."
+      : "⚠️ El servicio de cuentas en la nube no está disponible en esta versión. Verifica tu conexión o actualiza la app.";
     openSettingsModal(false);
     return;
   }
@@ -3599,7 +3643,62 @@ function toggleLockBiometrics(enabled) {
 }
 
 function changeLockAutoTimeout(seconds) {
-  if (window.CompiLock) window.CompiLock.updateOptions({ autoLockSeconds: Number(seconds) || 0 });
+  if (window.CompiLock) {
+    window.CompiLock.updateOptions({ autoLockSeconds: Number(seconds) || 0 });
+    openSettingsModal(false);
+  }
+}
+
+function openChangePinModal() {
+  const isEn = state.language === "en";
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">✏️ ${isEn ? "Change PIN" : "Cambiar PIN"}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <input id="curPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${isEn ? "Current PIN" : "PIN actual"}" />
+      <input id="newPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${isEn ? "New PIN (4 to 6 digits)" : "Nuevo PIN (4 a 6 dígitos)"}" />
+      <input id="confirmPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${isEn ? "Confirm new PIN" : "Confirmar nuevo PIN"}" />
+      <button type="button" class="btn-dark" onclick="confirmChangePin()">${isEn ? "Update PIN" : "Actualizar PIN"}</button>
+    </div>
+  `);
+}
+
+async function confirmChangePin() {
+  const cur = (document.getElementById("curPinChangeInput")?.value || "").trim();
+  const n1 = (document.getElementById("newPinChangeInput")?.value || "").trim();
+  const n2 = (document.getElementById("confirmPinChangeInput")?.value || "").trim();
+  if (!/^\d{4,6}$/.test(n1)) {
+    showQuickToast("El nuevo PIN debe tener entre 4 y 6 dígitos.");
+    return;
+  }
+  if (n1 !== n2) {
+    showQuickToast("Los nuevos PIN no coinciden.");
+    return;
+  }
+  const ok = await window.CompiLock.changePin(cur, n1);
+  if (!ok) {
+    showQuickToast("PIN actual incorrecto");
+    return;
+  }
+  closeModal();
+  openSettingsModal(false);
+  showQuickToast("🔐 PIN actualizado");
+}
+
+function toggleStartInDiscreetMode(enabled) {
+  state.startInDiscreetMode = Boolean(enabled);
+  if (state.startInDiscreetMode) state.discreetMode = true;
+  saveState(false);
+}
+
+function toggleAndroidPrivacyScreen(enabled) {
+  state.privacyScreenEnabled = Boolean(enabled);
+  if (window.CompiNative && typeof window.CompiNative.setPrivacyScreen === "function") {
+    try { window.CompiNative.setPrivacyScreen(state.privacyScreenEnabled); } catch (_) {}
+  }
+  saveState(false);
 }
 
 function lockAppImmediately() {
@@ -3817,59 +3916,19 @@ function showQuickToast(message, editCallback) {
   toastTimeout = setTimeout(() => bar.classList.add("hidden"), 4500);
 }
 
-let sheetDragStartY = 0;
-let sheetDragCurrentY = 0;
-let isSheetDragging = false;
-
-function attachSheetSwipeGestures(sheetEl) {
-  if (!sheetEl) return;
-  const dragZone = sheetEl.querySelector(".sheet-drag-zone");
-  const onStart = (e) => {
-    const touchY = e.touches ? e.touches[0].clientY : e.clientY;
-    const canDrag = (dragZone && dragZone.contains(e.target)) || sheetEl.scrollTop <= 0;
-    if (!canDrag) return;
-    isSheetDragging = true;
-    sheetDragStartY = touchY;
-    sheetDragCurrentY = 0;
-    sheetEl.classList.add("dragging");
-  };
-  const onMove = (e) => {
-    if (!isSheetDragging) return;
-    const touchY = e.touches ? e.touches[0].clientY : e.clientY;
-    const delta = touchY - sheetDragStartY;
-    if (delta > 0) {
-      sheetDragCurrentY = delta;
-      sheetEl.style.transform = `translateY(${delta}px)`;
-    }
-  };
-  const onEnd = () => {
-    if (!isSheetDragging) return;
-    isSheetDragging = false;
-    sheetEl.classList.remove("dragging");
-    if (sheetDragCurrentY > 95) {
-      closeModal();
-    } else {
-      sheetEl.style.transform = "";
-    }
-    sheetDragCurrentY = 0;
-  };
-  sheetEl.addEventListener("touchstart", onStart, { passive: true });
-  sheetEl.addEventListener("touchmove", onMove, { passive: true });
-  sheetEl.addEventListener("touchend", onEnd);
-}
-
 function showModalHtml(html) {
   const backdrop = document.getElementById("modalBackdrop");
   const sheet = document.getElementById("modalContent");
   sheet.style.transform = "";
-  sheet.innerHTML = `<div class="sheet-drag-zone"><div class="sheet-drag-handle"></div></div>` + html;
+  sheet.scrollTop = 0;
+  sheet.innerHTML = html;
+  document.body.classList.add("modal-open");
   backdrop.classList.remove("hidden");
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       backdrop.classList.add("open");
     });
   });
-  attachSheetSwipeGestures(sheet);
 }
 
 function closeModal() {
@@ -3877,11 +3936,11 @@ function closeModal() {
   const sheet = document.getElementById("modalContent");
   if (!backdrop || backdrop.classList.contains("hidden")) return;
   backdrop.classList.remove("open");
-  if (sheet) sheet.style.transform = "translateY(100%)";
+  document.body.classList.remove("modal-open");
   setTimeout(() => {
     backdrop.classList.add("hidden");
     if (sheet) sheet.style.transform = "";
-  }, 260);
+  }, 210);
 }
 
 function applyStaticTranslations() {
@@ -3971,7 +4030,8 @@ function render() {
   const greetLead = hour < 12 ? t("greet_morning") : (hour < 19 ? t("greet_afternoon") : t("greet_evening"));
   const dateStr = now.toLocaleDateString(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" });
   document.getElementById("greetingDate").textContent = dateStr;
-  document.getElementById("greetingTitle").textContent = `${greetLead}, ${state.userName}`;
+  const cleanName = (state.userName || "").trim();
+  document.getElementById("greetingTitle").textContent = cleanName ? `${greetLead}, ${cleanName}` : greetLead;
   const greetBankKey = hour < 12 ? "greetMorning" : (hour < 19 ? "greetAfternoon" : "greetEvening");
   const greetBankOffset = hour < 12 ? 3 : (hour < 19 ? 7 : 11);
   document.getElementById("greetingSub").textContent = getDailyBankMessage(greetBankKey, greetBankOffset, now);
@@ -4104,8 +4164,31 @@ function renderResumen() {
   const visibleMovs = state.selectedAccountFilter ? periodMovs.filter(m => m.accountId === state.selectedAccountFilter) : periodMovs;
   document.getElementById("movementsCount").textContent = `${visibleMovs.length} ${t("records")}`;
   const movList = document.getElementById("movementsList");
-  if (!visibleMovs.length) movList.innerHTML = `<div class="empty-state">${state.periodFrequency === "monthly" ? t("no_movements_month") : t("no_movements")}</div>`;
-  else {
+  const isEnEmpty = state.language === "en";
+  if (!visibleMovs.length) {
+    if (state.accounts.length === 0 && state.movements.length === 0) {
+      movList.innerHTML = `
+        <div class="onboarding-empty-card">
+          <div class="onboarding-empty-ico">✨</div>
+          <div class="onboarding-empty-title">${isEnEmpty ? "Your Compi! is ready from scratch" : "¡Tu Compi! está listo desde cero"}</div>
+          <div class="onboarding-empty-sub">${isEnEmpty ? "Add your first account or log your first income to unlock your 50/30/20 plan." : "Agrega tu primera cuenta o registra tu primer ingreso para activar tu plan 50/30/20."}</div>
+          <div class="onboarding-empty-actions">
+            <button type="button" class="btn-dark" style="flex:1; min-width:140px;" onclick="openAccountModal()">+ ${isEnEmpty ? "Add account" : "Crear cuenta"}</button>
+            <button type="button" class="btn-outline" style="flex:1; min-width:140px;" onclick="openMovementModal('income')">${t("btn_add_income")}</button>
+          </div>
+        </div>`;
+    } else {
+      movList.innerHTML = `
+        <div class="onboarding-empty-card">
+          <div class="onboarding-empty-ico">📝</div>
+          <div class="onboarding-empty-title">${state.periodFrequency === "monthly" ? t("no_movements_month") : t("no_movements")}</div>
+          <div class="onboarding-empty-actions">
+            <button type="button" class="btn-dark" onclick="openMovementModal('income')">${t("btn_add_income")}</button>
+            <button type="button" class="btn-outline" onclick="openMovementModal('expense')">${t("quick_expense")}</button>
+          </div>
+        </div>`;
+    }
+  } else {
     const monthShort = t("months")[state.selectedMonth].slice(0, 3).toLowerCase();
     movList.innerHTML = visibleMovs.map(m => {
       const acc = state.accounts.find(a => a.id === m.accountId);
@@ -4159,7 +4242,17 @@ function renderPresupuesto() {
   }
 
   const listEl = document.getElementById("budgetCategoriesList");
-  if (!cats.length) { listEl.innerHTML = `<div class="empty-state">${t("add_category")}</div>`; return; }
+  const isEnCat = state.language === "en";
+  if (!cats.length) {
+    listEl.innerHTML = `
+      <div class="onboarding-empty-card">
+        <div class="onboarding-empty-ico">📊</div>
+        <div class="onboarding-empty-title">${isEnCat ? "No categories here yet" : "Aún no tienes categorías aquí"}</div>
+        <div class="onboarding-empty-sub">${isEnCat ? "Create your own categories with limits and Compi! will alert you at 80%." : "Crea tus categorías con tope y Compi! te avisará al llegar al 80%."}</div>
+        <button type="button" class="btn-dark" onclick="openCategoryModal()">+ ${t("add_category")}</button>
+      </div>`;
+    return;
+  }
   listEl.innerHTML = cats.map(c => {
     const spent = c.bucket === "ahorros"
       ? periodMovs.filter(m => m.type === "saving" && (m.categoryId === c.id || !m.categoryId)).reduce((s, m) => s + m.amount, 0)
@@ -4201,7 +4294,17 @@ function renderDeudas() {
   });
 
   const listEl = document.getElementById("debtsList");
-  if (!filtered.length) { listEl.innerHTML = `<div class="empty-state">${t("no_debts")}</div>`; return; }
+  const isEnDebt = state.language === "en";
+  if (!filtered.length) {
+    listEl.innerHTML = `
+      <div class="onboarding-empty-card">
+        <div class="onboarding-empty-ico">🕊️</div>
+        <div class="onboarding-empty-title">${t("no_debts")}</div>
+        <div class="onboarding-empty-sub">${isEnDebt ? "Add credit cards, loans, or money lent so Compi! reminds you before every due date." : "Registra tarjetas, préstamos o dinero prestado y Compi! te recordará antes de cada vencimiento."}</div>
+        <button type="button" class="btn-dark" onclick="openDebtModal()">+ ${isEnDebt ? "Add card or debt" : "Registrar tarjeta o deuda"}</button>
+      </div>`;
+    return;
+  }
   listEl.innerHTML = filtered.map(d => {
     const dtype = d.debtType || "loan";
     const badge = dtype === "card" ? `<span class="debt-badge card">${t("card_badge")}</span>`
@@ -4243,8 +4346,9 @@ function renderDeudas() {
 
 function renderDuo() {
   const basics = t("basics");
+  const authorLbl = (state.userName || "").trim() || (state.language === "en" ? "Me" : "Yo");
   document.getElementById("quickMarketChips").innerHTML = basics.map(item => `<button class="chip" onclick="quickAddMarket('${item}')">+ ${item}</button>`).join("");
-  document.getElementById("marketItemBy").innerHTML = `<option value="${escapeHtml(state.userName)}">${escapeHtml(state.userName)}</option>`;
+  document.getElementById("marketItemBy").innerHTML = `<option value="${escapeHtml(authorLbl)}">${escapeHtml(authorLbl)}</option>`;
   const doneCount = state.marketItems.filter(i => i.checked).length;
   document.getElementById("marketProgressMeta").textContent = `${doneCount} / ${state.marketItems.length} ${t("ready_of")}`;
 
@@ -5086,14 +5190,41 @@ function syncWithSystemClockIfEnabled() {
   }
 }
 
-function recordDailyStreakOnAppOpen() {
+function recordDailyStreakOnAppOpen(showToastOnNewDay = false) {
   if (!Array.isArray(state.streakDays)) state.streakDays = [];
-  const todayKey = getChallengeKey();
-  if (!state.streakDays.includes(todayKey)) {
-    state.streakDays.push(todayKey);
-    persistLocalStateEncrypted();
-    scheduleNativeBackgroundSync();
+  const now = new Date();
+  const todayKey = getDateKey(now);
+  if (state.streakDays.includes(todayKey)) return false;
+
+  // Automatic 1-day Streak Shield rescue if yesterday was missed while day-before-yesterday was active
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const twoDaysAgo = new Date(now);
+  twoDaysAgo.setDate(now.getDate() - 2);
+  const yKey = getDateKey(yesterday);
+  const t2Key = getDateKey(twoDaysAgo);
+  let usedShield = false;
+  if (!state.streakDays.includes(yKey) && state.streakDays.includes(t2Key) && (state.streakShields || 0) > 0) {
+    state.streakDays.push(yKey);
+    state.streakShields = Math.max(0, (state.streakShields || 0) - 1);
+    usedShield = true;
   }
+
+  state.streakDays.push(todayKey);
+  state.vaultUpdatedAt = Date.now();
+  persistLocalStateEncrypted();
+  scheduleCloudVaultPush();
+  scheduleNativeBackgroundSync();
+
+  if (showToastOnNewDay) {
+    const count = getStreakCount();
+    const isEn = state.language === "en";
+    const msg = usedShield
+      ? (isEn ? `🛡️ Shield protected your streak! ${count} days` : `🛡️ ¡Escudo protegió tu racha! ${count} días seguidos`)
+      : (isEn ? `🔥 Daily streak updated: ${count} ${count === 1 ? "day" : "days"}` : `🔥 ¡Racha completada! ${count} ${count === 1 ? "día" : "días"} seguidos`);
+    showQuickToast(msg);
+  }
+  return true;
 }
 
 async function syncCloudVaultOnResume() {
@@ -5104,6 +5235,7 @@ async function syncCloudVaultOnResume() {
     const remote = await window.CompiCloud.pullEncryptedVault();
     if (remote && !remote.empty && remote.state && (remote.clientUpdatedAt || 0) > (state.vaultUpdatedAt || 0)) {
       state = mergeWithDefaults(remote.state);
+      recordDailyStreakOnAppOpen(false);
       persistLocalStateEncrypted();
       syncWithSystemClockIfEnabled();
       syncHeaderDateSelector();
@@ -5111,6 +5243,24 @@ async function syncCloudVaultOnResume() {
     }
   } catch (_) {}
 }
+
+function handleAppForegroundResume() {
+  if (window.CompiLock && typeof window.CompiLock.checkAutoLockOnResume === "function") {
+    window.CompiLock.checkAutoLockOnResume();
+  }
+  if (state.startInDiscreetMode) {
+    state.discreetMode = true;
+  }
+  recordDailyStreakOnAppOpen(true);
+  syncWithSystemClockIfEnabled();
+  render();
+  syncCloudVaultOnResume();
+  if (state.duoRoomCode) pullDuoFromCloud();
+  scheduleNativeBackgroundSync();
+}
+
+// Called by Android MainActivity.onResume()
+window.__compiOnAppResume = handleAppForegroundResume;
 
 // Called by Android MainActivity on hardware back button press
 window.__compiHandleBackPress = function () {
@@ -5141,18 +5291,27 @@ async function bootstrapCompiApp() {
   // 2. Decrypt local AES-256-GCM vault (or migrate legacy plaintext once)
   await hydrateEncryptedLocalState();
 
-  // 3. Standard startup render
-  recordDailyStreakOnAppOpen();
+  // 3. Apply saved privacy preferences (discreet on launch + Android FLAG_SECURE)
+  if (state.startInDiscreetMode) {
+    state.discreetMode = true;
+  }
+  if (window.CompiNative && typeof window.CompiNative.setPrivacyScreen === "function") {
+    try { window.CompiNative.setPrivacyScreen(Boolean(state.privacyScreenEnabled)); } catch (_) {}
+  }
+
+  // 4. Auto-complete today's streak & render
+  const hadPriorDays = Array.isArray(state.streakDays) && state.streakDays.length > 0;
+  recordDailyStreakOnAppOpen(hadPriorDays);
   syncWithSystemClockIfEnabled();
   syncHeaderDateSelector();
   render();
   startSyncLoop();
 
-  // 4. Sync with Supabase cloud & Android WorkManager background scheduler
+  // 5. Sync with cloud & Android WorkManager background scheduler
   syncCloudVaultOnResume();
   scheduleNativeBackgroundSync();
 
-  // 5. Show tutorial on very first run
+  // 6. Show tutorial on very first run
   const tutorialFlagSeen = Boolean(state.tutorialSeen) || (() => {
     try { return localStorage.getItem("compi_tutorial_seen") === "1"; } catch (e) { return false; }
   })();
@@ -5160,21 +5319,32 @@ async function bootstrapCompiApp() {
     openWelcomeTutorial(0);
   }
 
-  // 6. Register PWA Service Worker on Web (skip inside native Android APK WebView)
+  // 7. Register PWA Service Worker on Web (skip inside native Android APK WebView)
   const isNative = window.CompiBackground && window.CompiBackground.isNativeAndroid();
   if (!isNative && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+
+  // 8. Check for midnight rollover every 5 minutes if app stays open overnight
+  setInterval(() => {
+    if (!document.hidden && recordDailyStreakOnAppOpen(true)) {
+      syncWithSystemClockIfEnabled();
+      render();
+    }
+  }, 300000);
 }
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
-    recordDailyStreakOnAppOpen();
-    syncWithSystemClockIfEnabled();
-    render();
-    syncCloudVaultOnResume();
-    if (state.duoRoomCode) pullDuoFromCloud();
-    scheduleNativeBackgroundSync();
+    handleAppForegroundResume();
+  }
+});
+
+window.addEventListener("focus", () => {
+  if (!document.hidden) {
+    if (recordDailyStreakOnAppOpen(true)) {
+      render();
+    }
   }
 });
 
