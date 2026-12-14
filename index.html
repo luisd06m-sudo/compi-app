@@ -1128,7 +1128,6 @@
         <div class="header-controls">
           <select id="monthSelect" class="btn-outline" aria-label="Mes" onchange="changeMonth(this.value)"></select>
           <button id="discreetModeBtn" class="icon-btn" onclick="toggleDiscreetMode()" title="Modo discreto">👁</button>
-          <button id="themeToggleBtn" class="icon-btn" onclick="toggleThemeMode()" title="Cambiar apariencia">☀</button>
           <button id="headerSettingsBtn" class="icon-btn" onclick="openSettingsModal()" title="Ajustes">⚙</button>
         </div>
       </div>
@@ -2501,16 +2500,9 @@
       saveState();
     }
 
-    function toggleThemeMode() {
-      state.themeMode = state.themeMode === "dark" ? "light" : "dark";
-      saveState();
-    }
-
     function applyThemeClass() {
       const isLight = state.themeMode === "light";
       document.body.classList.toggle("light-theme", isLight);
-      const themeBtn = document.getElementById("themeToggleBtn");
-      if (themeBtn) themeBtn.textContent = isLight ? "🌙" : "☀";
       const eyeBtn = document.getElementById("discreetModeBtn");
       if (eyeBtn) eyeBtn.style.opacity = state.discreetMode ? "1" : "0.78";
     }
@@ -2690,6 +2682,10 @@
     }
 
     /* Universal Amount & Free Concept Parser (handles 200.000, 200k, 1.5m, #tags, numbers in title) */
+    function isBonusOrExtraIncomeTitle(title) {
+      return /\b(bono|bonos|prima|extra|reembolso|bonus)\b/i.test(normalizeText(title || ""));
+    }
+
     function normalizeText(str) {
       return (str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
@@ -2944,7 +2940,10 @@
           ${mov ? `<button class="btn-danger" onclick="deleteMovement('${mov.id}')">${t("delete_btn")}</button>` : ""}
         </div>
       `);
-      if (showBonusDistInitially) updateBonusDistPreview();
+      if (showBonusDistInitially) {
+        onMovTitleInput(initialTitle);
+        updateBonusDistPreview();
+      }
     }
 
     function selectIncomeConceptChip(label) {
@@ -2958,9 +2957,18 @@
     }
 
     function onMovTitleInput(val) {
+      const isBonus = isBonusOrExtraIncomeTitle(val);
+      const periodSel = document.getElementById("movPeriod");
+      if (periodSel) {
+        if (isBonus) {
+          periodSel.value = state.period;
+          periodSel.disabled = true;
+        } else {
+          periodSel.disabled = false;
+        }
+      }
       const box = document.getElementById("bonusDistBox");
       if (!box) return;
-      const isBonus = /\b(bono|bonos|prima|extra|bonus)\b/i.test(normalizeText(val));
       if (isBonus) {
         box.classList.remove("hidden");
         updateBonusDistPreview();
@@ -3040,7 +3048,8 @@
       const fallbackTitle = type === "income" ? t("incomes") : (type === "saving" ? t("savings") : t("expenses"));
       const title = document.getElementById("movTitle").value.trim() || fallbackTitle;
       const amount = parseRawNumberInput(document.getElementById("movAmount").value);
-      const period = document.getElementById("movPeriod").value;
+      const rawPeriod = document.getElementById("movPeriod").value;
+      const period = (type === "income" && isBonusOrExtraIncomeTitle(title)) ? state.period : rawPeriod;
       const day = Math.min(31, Math.max(1, Number(document.getElementById("movDay").value) || new Date().getDate()));
       const accountId = document.getElementById("movAccount").value;
       const categoryId = type === "income" ? "" : document.getElementById("movCategory").value;
@@ -3245,6 +3254,7 @@
     function hasSecondPayrollIncome(yr = state.year, mo = state.selectedMonth) {
       return state.movements.some(m =>
         m.type === "income" &&
+        !isBonusOrExtraIncomeTitle(m.title) &&
         (m.year || state.year) === yr &&
         m.month === mo &&
         m.period === "q2"
@@ -3545,7 +3555,7 @@
             <span id="debtPreviewSummary" style="font-size:12px;">${askLabel}</span>
             <button type="button" id="debtOpenPaidBtn" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="openDebtPaidEditor()">${actionBtnLabel}</button>
           </div>
-          <div id="debtPaidWrap" class="${hasInitialPaid ? "" : "hidden"}" style="display:flex; flex-direction:column; gap:6px;">
+          <div id="debtPaidWrap" class="${hasInitialPaid ? "" : "hidden"}" style="flex-direction:column; gap:6px;">
             <input id="debtAlreadyPaid" class="input" type="text" inputmode="decimal" placeholder="${t("debt_already_paid_ph")}" value="${paidVal}" oninput="updateDebtPreviewCalc()" />
             <div id="debtQuotaChips" class="chips-wrap hidden" style="margin-top:0;"></div>
           </div>
@@ -4786,6 +4796,7 @@
       if (tol === 0) return null;
       const incMovs = state.movements.filter(m =>
         m.type === "income" &&
+        !isBonusOrExtraIncomeTitle(m.title) &&
         (m.year || state.year) === targetYear &&
         m.month === targetMonth &&
         m.day
