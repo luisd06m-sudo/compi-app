@@ -1,0 +1,183 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import { createRequire } from "node:module";
+
+if (!globalThis.crypto) {
+  globalThis.crypto = webcrypto;
+}
+
+const require = createRequire(import.meta.url);
+const CompiConfig = require("../js/config.js");
+const CompiSecurity = require("../js/utils/security.js");
+const CompiCrypto = require("../js/services/crypto.js");
+const CompiLock = require("../js/services/appLock.js");
+const CompiCloud = require("../js/services/supabase.js");
+const CompiBackground = require("../js/services/background.js");
+
+function createMemoryStorage() {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear()
+  };
+}
+
+globalThis.localStorage = createMemoryStorage();
+
+test("Security: escapeHtml neutralizes XSS payloads", () => {
+  const payload = `<img src=x onerror="alert('xss')">&\`test\``;
+  const escaped = CompiSecurity.escapeHtml(payload);
+  assert.equal(escaped.includes("<"), false);
+  assert.equal(escaped.includes(">"), false);
+  assert.equal(escaped.includes('"'), false);
+  assert.equal(escaped.includes("'"), false);
+  assert.equal(escaped, "&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt;&amp;&#96;test&#96;");
+});
+
+test("Security: normalizeDuoCode formats and cleans codes", () => {
+  assert.equal(CompiSecurity.normalizeDuoCode("cp 84k2-9m3p 7x4q"), "CP-84K2-9M3P-7X4Q");
+  assert.equal(CompiSecurity.normalizeDuoCode("ab"), "");
+});
+
+test("Crypto: AES-256-GCM vault round-trip & tamper/wrong-passphrase rejection", async () => {
+  const sampleVault = {
+    userName: "Ana",
+    accounts: [{ id: "a1", name: "Nequi", balance: 1500000 }],
+    movements: [{ id: "m1", title: "Nómina", amount: 2500000 }]
+  };
+  const pass = "MiClaveSuperSegura2026!";
+  const env = await CompiCrypto.encryptJSON(sampleVault, pass, { aad: "compi-user:u1" });
+
+  assert.equal(env.alg, "AES-256-GCM");
+  assert.equal(env.kdf, "PBKDF2-SHA256");
+  assert.ok(env.ct && env.iv && env.salt);
+  assert.equal(JSON.stringify(env).includes("Nequi"), false, "Ciphertext must not leak plaintext");
+
+  const decrypted = await CompiCrypto.decryptJSON(env, pass, { aad: "compi-user:u1" });
+  assert.deepEqual(decrypted, sampleVault);
+
+  await assert.rejects(
+    () => CompiCrypto.decryptJSON(env, "ClaveIncorrecta", { aad: "compi-user:u1" }),
+    "Wrong passphrase must fail decryption"
+  );
+
+  await assert.rejects(
+    () => CompiCrypto.decryptJSON(env, pass, { aad: "compi-user:other" }),
+    "Mismatched AAD must fail authentication tag check"
+  );
+});
+
+test("Crypto: Duo E2EE high-entropy code, SHA-256 room hash & round-trip", async () => {
+  const code = CompiCrypto.generateSecureDuoCode();
+  assert.match(code, /^CP-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+
+  const hash1 = await CompiCrypto.deriveDuoRoomHash(code);
+  const hash2 = await CompiCrypto.deriveDuoRoomHash(code.toLowerCase());
+  assert.equal(hash1, hash2);
+  assert.equal(hash1.length, 64);
+
+  const duoData = {
+    marketItems: [{ id: "1", name: "Aguacate", checked: false }],
+    duoGoals: [{ id: "g1", title: "Viaje", target: 2000000 }],
+    updatedAt: 1700000000000
+  };
+  const enc = await CompiCrypto.encryptDuoPayload(duoData, code);
+  assert.equal(JSON.stringify(enc).includes("Aguacate"), false);
+
+  const dec = await CompiCrypto.decryptDuoPayload(enc, code);
+  assert.deepEqual(dec, duoData);
+
+  await assert.rejects(() => CompiCrypto.decryptDuoPayload(enc, "CP-AAAA-BBBB-CCCC"));
+});
+
+test("Crypto: local device AES-GCM encryption round-trip", async () => {
+  const payload = { userName: "Carlos", currency: "COP", total: 980000 };
+  const enc = await CompiCrypto.encryptLocalState(payload);
+  assert.equal(enc.type, "compi-local-enc-v1");
+  const dec = await CompiCrypto.decryptLocalState(enc);
+  assert.deepEqual(dec, payload);
+});
+
+test("AppLock: salted PIN hashing, verification, and progressive cooldown", async () => {
+  globalThis.localStorage.clear();
+  await CompiLock.enablePin("2580", { autoLockSeconds: 30 });
+  const cfg = CompiLock.loadConfig();
+  assert.equal(cfg.enabled, true);
+  assert.equal(JSON.stringify(cfg).includes("2580"), false, "Raw PIN must never be stored");
+
+  const okAttempt = await CompiLock.verifyPinAttempt("2580");
+  assert.equal(okAttempt.ok, true);
+
+  for (let i = 0; i < 4; i++) {
+    const bad = await CompiLock.verifyPinAttempt("9999");
+    assert.equal(bad.ok, false);
+    assert.equal(bad.cooldownSec, 0);
+  }
+  const fifthBad = await CompiLock.verifyPinAttempt("9999");
+  assert.equal(fifthBad.ok, false);
+  assert.ok(fifthBad.cooldownSec >= 15, "5th failed attempt must enforce cooldown");
+
+  // Disable fails with wrong PIN
+  assert.equal(await CompiLock.disableLock("1111"), false);
+  // Disable succeeds with right PIN
+  assert.equal(await CompiLock.disableLock("2580"), true);
+  assert.equal(CompiLock.loadConfig().enabled, false);
+});
+
+test("Config: validates Supabase URL and key cleanly", () => {
+  globalThis.localStorage.clear();
+  assert.equal(CompiConfig.getSupabaseConfig().configured, false);
+  assert.throws(() => CompiConfig.setSupabaseConfig("http://insecure.example.com", "short"));
+
+  const updated = CompiConfig.setSupabaseConfig(
+    "https://demo-project.supabase.co/",
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.testkey1234567890"
+  );
+  assert.equal(updated.configured, true);
+  assert.equal(updated.url, "https://demo-project.supabase.co");
+});
+
+test("Background: 80%/100% budget alert detection, deduplication & native sync payload", async () => {
+  globalThis.localStorage.clear();
+  const sampleState = {
+    year: 2026,
+    selectedMonth: 11,
+    period: "q1",
+    language: "es",
+    alert80: true,
+    periodFrequency: "biweekly",
+    payday1: 15,
+    payday2: 30,
+    bgStreakHour: 20,
+    bgStreakMinute: 30,
+    categories: [{ id: "cat_mer", name: "Mercado", budget: 100000 }],
+    debts: [{ id: "d1", name: "Nu", balance: 300000, cutDay: 18, dueDay: 4, debtType: "card" }],
+    streakDays: [],
+    duoRoomCode: "CP-ABCD-EFGH-2345"
+  };
+
+  const movs85 = [{ type: "expense", categoryId: "cat_mer", amount: 85000 }];
+  const alerts1 = CompiBackground.evaluateBudgetAlerts(sampleState, movs85);
+  assert.equal(alerts1.length, 1);
+  assert.equal(alerts1[0].level, "80");
+
+  // Same 80% level in same period should be deduplicated
+  const alertsDup = CompiBackground.evaluateBudgetAlerts(sampleState, movs85);
+  assert.equal(alertsDup.length, 0);
+
+  // Crossing 100% triggers the 100% alert
+  const movs105 = [{ type: "expense", categoryId: "cat_mer", amount: 105000 }];
+  const alerts100 = CompiBackground.evaluateBudgetAlerts(sampleState, movs105);
+  assert.equal(alerts100.length, 1);
+  assert.equal(alerts100[0].level, "100");
+
+  const payload = await CompiBackground.buildNativeSyncPayload(sampleState);
+  assert.deepEqual(payload.paydays, [15, 30]);
+  assert.equal(payload.debts.length, 1);
+  assert.equal(payload.prefs.streakReminderHour, 20);
+  assert.equal(payload.prefs.streakReminderMinute, 30);
+  assert.equal(payload.cloud.duoRoomHash.length, 64);
+});
