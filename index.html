@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0D0B14" id="metaThemeColor" />
+  <meta name="theme-color" content="#090A0F" id="metaThemeColor" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,15 +16,24 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-<body>
   <div class="app">
     <header>
       <div class="header-top-row">
         <span class="brand">Compi!</span>
         <div class="header-controls">
-          <select id="monthSelect" class="btn-outline" aria-label="Mes" onchange="changeMonth(this.value)"></select>
-          <button id="discreetModeBtn" class="icon-btn" onclick="toggleDiscreetMode()" title="Modo discreto">👁</button>
-          <button id="headerSettingsBtn" class="icon-btn" onclick="openSettingsModal()" title="Ajustes">⚙</button>
+          <div class="date-dropdown-wrap" id="dateDropdownWrap">
+            <button id="monthSelectBtn" type="button" class="btn-outline date-dropdown-trigger" aria-label="Mes" aria-haspopup="listbox" aria-expanded="false" onclick="toggleHeaderDateMenu(event)">
+              <span id="monthSelectLabel">Dic 2026</span>
+              <svg class="ui-svg sm date-caret" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div id="monthDropdownMenu" class="date-dropdown-menu hidden" role="listbox"></div>
+          </div>
+          <button id="discreetModeBtn" class="icon-btn" onclick="toggleDiscreetMode()" title="Modo discreto" aria-label="Modo discreto">
+            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </button>
+          <button id="headerSettingsBtn" class="icon-btn" onclick="openSettingsModal()" title="Ajustes" aria-label="Ajustes">
+            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </button>
         </div>
       </div>
 
@@ -39,7 +48,7 @@
       <div id="payrollToggleRow" class="payroll-sub-row">
         <button id="payrollCycleToggleBtn" type="button" class="payroll-toggle-btn" onclick="togglePayrollCycle()">
           <span id="payrollCycleLabel">Nómina 1</span>
-          <span>⇄</span>
+          <svg class="ui-svg sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
         </button>
         <span id="monthlyCycleBadge" class="monthly-cycle-pill hidden"></span>
       </div>
@@ -72,7 +81,7 @@
             </div>
             <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('saving')">
               <span data-i18n="saved_metric">Ahorrado</span>
-              <strong id="heroSaved" style="color:#A78BFA;">$0</strong>
+              <strong id="heroSaved" style="color:#34D399;">$0</strong>
             </div>
           </div>
         </div>
@@ -89,7 +98,9 @@
           <input id="quickInput" type="text" data-i18n-placeholder="quick_placeholder" placeholder="Ej. Café 8k, Ahorro 200.000..." onkeydown="if(event.key==='Enter') handleQuickParse()" />
           <button class="quick-pill" onclick="openMovementModal('expense')" data-i18n="quick_expense">+ Gasto</button>
           <button class="quick-pill" onclick="openMovementModal('saving')" data-i18n="quick_saving">+ Ahorro</button>
-          <button class="quick-icon" onclick="handleQuickParse()" title="Guardar">→</button>
+          <button class="quick-icon" onclick="handleQuickParse()" title="Guardar" aria-label="Guardar">
+            <svg class="ui-svg sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
         </div>
 
         <div id="payrollPurposeStrip" class="purpose-margin-card"></div>
