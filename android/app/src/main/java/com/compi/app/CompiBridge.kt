@@ -1,0 +1,121 @@
+package com.compi.app
+
+import android.content.Intent
+import android.webkit.JavascriptInterface
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
+
+/**
+ * Native JavaScript bridge exposed to the WebView as `window.CompiNative`.
+ */
+class CompiBridge(private val activity: MainActivity) {
+
+    @JavascriptInterface
+    fun isNative(): Boolean = true
+
+    @JavascriptInterface
+    fun getPlatformInfo(): String = "android-native-2.0"
+
+    @JavascriptInterface
+    fun secureSet(key: String, value: String) {
+        SecureStore.putString(activity, key, value)
+    }
+
+    @JavascriptInterface
+    fun secureGet(key: String): String {
+        return SecureStore.getString(activity, key)
+    }
+
+    @JavascriptInterface
+    fun secureDelete(key: String) {
+        SecureStore.remove(activity, key)
+    }
+
+    @JavascriptInterface
+    fun isBiometricAvailable(): Boolean {
+        val bm = BiometricManager.from(activity)
+        val res = bm.canAuthenticate(
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+        )
+        return res == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    @JavascriptInterface
+    fun authenticateBiometric(title: String, subtitle: String) {
+        activity.runOnUiThread {
+            val executor = ContextCompat.getMainExecutor(activity)
+            val callback = object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    activity.notifyBiometricResult(true)
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    activity.notifyBiometricResult(false)
+                }
+
+                override fun onAuthenticationFailed() {
+                    // User can retry within system dialog
+                }
+            }
+            val prompt = BiometricPrompt(activity, executor, callback)
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title.ifBlank { "Desbloquear Compi!" })
+                .setSubtitle(subtitle.ifBlank { "Confirma tu identidad" })
+                .setNegativeButtonText("Usar PIN")
+                .build()
+            prompt.authenticate(info)
+        }
+    }
+
+    @JavascriptInterface
+    fun showNotification(id: Int, channelId: String, title: String, body: String) {
+        NotificationHelper.show(activity, id, channelId, title, body)
+    }
+
+    @JavascriptInterface
+    fun syncBackgroundConfig(jsonConfig: String) {
+        SecureStore.putString(activity, CompiBackgroundWorker.BG_CONFIG_KEY, jsonConfig)
+        CompiBackgroundWorker.schedulePeriodic(activity)
+    }
+
+    @JavascriptInterface
+    fun requestNotificationPermission() {
+        activity.requestPostNotificationsPermission()
+    }
+
+    @JavascriptInterface
+    fun setThemeBar(isLight: Boolean) {
+        activity.runOnUiThread {
+            activity.applySystemBarsTheme(isLight)
+        }
+    }
+
+    @JavascriptInterface
+    fun saveFile(filename: String, content: String) {
+        activity.runOnUiThread {
+            try {
+                val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                val dir = File(activity.cacheDir, "backups").apply { mkdirs() }
+                val outFile = File(dir, safeName)
+                outFile.writeText(content, Charsets.UTF_8)
+
+                val uri = FileProvider.getUriForFile(
+                    activity,
+                    "${activity.packageName}.fileprovider",
+                    outFile
+                )
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, safeName)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                activity.startActivity(Intent.createChooser(shareIntent, "Guardar respaldo de Compi!"))
+            } catch (_: Exception) {}
+        }
+    }
+}
