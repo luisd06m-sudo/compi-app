@@ -4566,6 +4566,18 @@
         .trim();
     }
 
+    function translateAccountType(typeStr) {
+      const map = {
+        "Nómina": { es: "Nómina", en: "Payroll", pt: "Folha", ja: "給与" },
+        "Débito": { es: "Débito", en: "Debit", pt: "Débito", ja: "デビット" },
+        "Efectivo": { es: "Efectivo", en: "Cash", pt: "Dinheiro", ja: "現金" },
+        "Ahorros": { es: "Ahorros", en: "Savings", pt: "Poupança", ja: "貯蓄" }
+      };
+      const entry = map[typeStr];
+      if (!entry) return typeStr || "";
+      return entry[state.language] || entry.es;
+    }
+
     function getDayOfYearIndex(dateObj) {
       const start = new Date(dateObj.getFullYear(), 0, 1);
       const diff = dateObj - start;
