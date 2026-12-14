@@ -2067,13 +2067,52 @@ function shiftYearMonth(yr, mo, deltaMonths) {
   return { year: nextYr, month: nextMo };
 }
 
+function closeHeaderDateMenu() {
+  const menu = document.getElementById("monthDropdownMenu");
+  const btn = document.getElementById("monthSelectBtn");
+  if (menu) menu.classList.add("hidden");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+function toggleHeaderDateMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById("monthDropdownMenu");
+  const btn = document.getElementById("monthSelectBtn");
+  if (!menu || !btn) return;
+  const willOpen = menu.classList.contains("hidden");
+  if (willOpen) {
+    menu.classList.remove("hidden");
+    btn.setAttribute("aria-expanded", "true");
+  } else {
+    closeHeaderDateMenu();
+  }
+}
+
+function selectHeaderDateOption(val) {
+  closeHeaderDateMenu();
+  changeMonth(val);
+}
+
+document.addEventListener("click", (e) => {
+  const wrap = document.getElementById("dateDropdownWrap");
+  if (wrap && !wrap.contains(e.target)) {
+    closeHeaderDateMenu();
+  }
+});
+
 function syncHeaderDateSelector() {
-  const sel = document.getElementById("monthSelect");
-  if (!sel) return;
+  const labelEl = document.getElementById("monthSelectLabel");
+  const menuEl = document.getElementById("monthDropdownMenu");
+  if (!labelEl || !menuEl) return;
+
   const isPureAnnual = state.activeTab === "anual" && annualViewMode === "annual";
   if (isPureAnnual) {
     const years = [state.year - 1, state.year, state.year + 1];
-    sel.innerHTML = years.map(yr => `<option value="${yr}" ${yr === state.year ? "selected" : ""}>${yr}</option>`).join("");
+    labelEl.textContent = String(state.year);
+    menuEl.innerHTML = years.map(yr => {
+      const active = yr === state.year;
+      return `<button type="button" class="date-dropdown-item ${active ? "active" : ""}" role="option" aria-selected="${active}" onclick="selectHeaderDateOption('${yr}')"><span>${yr}</span>${active ? '<span class="date-dropdown-check">✓</span>' : ""}</button>`;
+    }).join("");
   } else {
     const months = t("months");
     const rawPairs = [
@@ -2088,10 +2127,13 @@ function syncHeaderDateSelector() {
     });
     const sortedPairs = [...uniqueMap.values()].sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month));
     const curKey = `${state.year}-${state.selectedMonth}`;
+    labelEl.textContent = `${months[state.selectedMonth].slice(0, 3)} ${state.year}`;
 
-    sel.innerHTML = sortedPairs.map(p => {
+    menuEl.innerHTML = sortedPairs.map(p => {
       const k = `${p.year}-${p.month}`;
-      return `<option value="${k}" ${k === curKey ? "selected" : ""}>${months[p.month].slice(0, 3)} ${p.year}</option>`;
+      const active = k === curKey;
+      const lbl = `${months[p.month].slice(0, 3)} ${p.year}`;
+      return `<button type="button" class="date-dropdown-item ${active ? "active" : ""}" role="option" aria-selected="${active}" onclick="selectHeaderDateOption('${k}')"><span>${lbl}</span>${active ? '<span class="date-dropdown-check">✓</span>' : ""}</button>`;
     }).join("");
   }
 }
@@ -2879,11 +2921,11 @@ function openDuoSyncModal() {
   const lang = state.language || "es";
   const e2eeNote = lang === "en"
     ? (readyForCloud
-        ? "🔒 End-to-end encrypted (AES-256-GCM). Only people with this secret code can read your Duo room."
-        : "🔒 Sign in with your email in Settings to sync Duo privately with end-to-end encryption.")
+        ? "🔒 Private synced room. Only people with this secret code can view or edit it."
+        : "🔒 Sign in with your email in Settings to sync Duo privately.")
     : (readyForCloud
-        ? "🔒 Cifrado de extremo a extremo (AES-256-GCM). Solo quienes tengan este código secreto pueden leer la sala Dúo."
-        : "🔒 Inicia sesión con tu correo en Ajustes para sincronizar Dúo en privado con cifrado de extremo a extremo.");
+        ? "🔒 Sala privada y protegida. Solo quienes tengan este código pueden verla o editarla."
+        : "🔒 Inicia sesión con tu correo en Ajustes para sincronizar Dúo en privado.");
 
   showModalHtml(`
     <div class="modal-head">
@@ -3227,10 +3269,10 @@ function openSettingsModal(resetDraft = true) {
     ? `<div class="code-display-box" style="align-items:center; gap:10px;">
          <div style="min-width:0;">
            <div style="font-size:13.5px; font-weight:700; color:var(--ink); word-break:break-all;">${escapeHtml(activeUser.email)}</div>
-           <div class="row-sub">🔒 ${escapeHtml(st("auth_e2ee_badge"))}${syncSt.lastSyncedAt ? " · ✓" : ""}</div>
+           <div class="status-dot-row"><span class="status-dot-green"></span>${isDraftLight || true ? (d.language === "en" ? "Private backup active" : "Respaldo privado activo") : ""}</div>
          </div>
          <div style="display:flex; gap:6px; flex-shrink:0;">
-           ${sbCfg.configured ? `<button type="button" class="btn-outline" onclick="manualCloudSyncNow()">↻</button>` : ""}
+           ${sbCfg.configured ? `<button type="button" class="btn-outline" onclick="manualCloudSyncNow()" title="Sincronizar">↻</button>` : ""}
            <button type="button" class="btn-outline" onclick="signOutSettingsUser()">${dt("signout_btn")}</button>
          </div>
        </div>`
@@ -3241,11 +3283,10 @@ function openSettingsModal(resetDraft = true) {
          </div>
          <input id="authEmailInput" class="input" type="email" autocomplete="email" placeholder="${escapeHtml(st("auth_email_ph"))}" />
          ${authUiMode !== "reset" ? `<input id="authPassInput" class="input" type="password" autocomplete="${authUiMode === "signup" ? "new-password" : "current-password"}" placeholder="${escapeHtml(st("auth_pass_ph"))}" />` : ""}
-         ${authUiMode === "signup" ? `<input id="authVaultKeyInput" class="input" type="password" placeholder="${escapeHtml(st("auth_vault_ph"))}" />` : ""}
          <button type="button" class="btn-dark" onclick="submitEmailAuthAction()">${escapeHtml(
            authUiMode === "signup" ? st("auth_signup_btn") : (authUiMode === "reset" ? st("auth_reset_send") : st("auth_signin_btn"))
          )}</button>
-         ${authUiMode === "signin" ? `<button type="button" class="btn-outline block" onclick="setAuthUiMode('reset')" style="font-size:12px;">${escapeHtml(st("auth_reset_btn"))}</button>` : ""}
+         ${authUiMode === "signin" ? `<button type="button" class="settings-link-btn" onclick="setAuthUiMode('reset')">${escapeHtml(st("auth_reset_btn"))}</button>` : ""}
        </div>`;
 
   const pad2 = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
@@ -3262,102 +3303,39 @@ function openSettingsModal(resetDraft = true) {
       <span style="width:40px;"></span>
     </div>
 
+    <div class="settings-group-title">${dt("account_session_lbl")}</div>
     <div class="card-box field-group">
-      <label class="field-label">${dt("account_session_lbl")}</label>
       ${authStatusFeedback ? `<div class="security-pill info">${escapeHtml(authStatusFeedback)}</div>` : ""}
       ${authBlock}
     </div>
 
-    <div class="card-box field-group">
-      <label class="field-label">🛡️ ${escapeHtml(st("sec_title"))}</label>
-      <div class="privacy-hero-box ${lockCfg.enabled ? "protected" : ""}">
-        <div class="privacy-shield-ico">${lockCfg.enabled ? "🔒" : "🛡️"}</div>
-        <div style="min-width:0; flex:1;">
-          <div class="privacy-hero-title">${lockCfg.enabled ? escapeHtml(st("pin_status_on")) : escapeHtml(st("pin_status_off"))}</div>
-          <div class="privacy-hero-sub">${isEnUi ? "Local & cloud vault encrypted with AES-256-GCM" : "Bóveda local y en la nube cifrada con AES-256-GCM"}</div>
-        </div>
-      </div>
-      ${lockCfg.enabled ? `
-        <div class="privacy-actions-row">
-          <button type="button" class="btn-dark" onclick="lockAppImmediately()">🔒 ${escapeHtml(st("pin_lock_now"))}</button>
-          <button type="button" class="btn-outline block" onclick="openChangePinModal()">✏️ ${isEnUi ? "Change PIN" : "Cambiar PIN"}</button>
-        </div>
-        <div class="toggle-row">
-          <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bio_toggle_lbl"))}${bioAvailable ? "" : " (" + escapeHtml(st("bio_unavailable")) + ")"}</span>
-          <label class="switch">
-            <input id="setLockBio" type="checkbox" ${lockCfg.biometricEnabled ? "checked" : ""} ${bioAvailable ? "" : "disabled"} onchange="toggleLockBiometrics(this.checked)" />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div>
-          <label class="field-label">${escapeHtml(st("autolock_lbl"))}</label>
-          <div class="segmented cols-4">
-            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 0 ? "active" : ""}" onclick="changeLockAutoTimeout(0)">${isEnUi ? "Instant" : "Al salir"}</button>
-            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 30 ? "active" : ""}" onclick="changeLockAutoTimeout(30)">30s</button>
-            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 120 ? "active" : ""}" onclick="changeLockAutoTimeout(120)">2m</button>
-            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 300 ? "active" : ""}" onclick="changeLockAutoTimeout(300)">5m</button>
-          </div>
-        </div>
-        <button type="button" class="btn-danger" onclick="openDisablePinModal()">🔓 ${escapeHtml(st("pin_disable_btn"))}</button>
-      ` : `
-        <button type="button" class="btn-dark" onclick="openSetupPinModal()">🔐 ${escapeHtml(st("pin_enable_btn"))}</button>
-      `}
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Hide balances when opening app (Discreet mode)" : "Ocultar saldos al abrir la app (Modo discreto)"}</span>
-        <label class="switch">
-          <input id="setStartDiscreet" type="checkbox" ${state.startInDiscreetMode ? "checked" : ""} onchange="toggleStartInDiscreetMode(this.checked)" />
-          <span class="slider"></span>
-        </label>
-      </div>
-      ${isNativeApp ? `
-        <div class="toggle-row">
-          <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Block screenshots & recent apps preview" : "Bloquear capturas y vista previa en apps recientes"}</span>
-          <label class="switch">
-            <input id="setPrivacyScreen" type="checkbox" ${state.privacyScreenEnabled ? "checked" : ""} onchange="toggleAndroidPrivacyScreen(this.checked)" />
-            <span class="slider"></span>
-          </label>
-        </div>
-      ` : ""}
-    </div>
-
-    <div class="card-box field-group">
-      <label class="field-label">🔔 ${escapeHtml(st("bg_title"))}</label>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_payday_lbl"))}</span>
-        <label class="switch"><input id="setBgPayday" type="checkbox" ${d.bgPaydayReminders !== false ? "checked" : ""} /><span class="slider"></span></label>
-      </div>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_debt_lbl"))}</span>
-        <label class="switch"><input id="setBgDebt" type="checkbox" ${d.bgDebtReminders !== false ? "checked" : ""} /><span class="slider"></span></label>
-      </div>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_lbl"))}</span>
-        <label class="switch"><input id="setBgStreak" type="checkbox" ${d.bgDailyStreakReminder !== false ? "checked" : ""} /><span class="slider"></span></label>
-      </div>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_time_lbl"))}</span>
-        <input id="setBgStreakTime" class="input" type="time" value="${streakTimeVal}" style="width:auto; min-width:110px;" />
-      </div>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_sync_lbl"))}</span>
-        <label class="switch"><input id="setBgAutoSync" type="checkbox" ${d.bgAutoSync !== false ? "checked" : ""} /><span class="slider"></span></label>
-      </div>
-      <button type="button" class="btn-outline block" onclick="requestAppNotificationPermissions()">🔔 ${escapeHtml(st("bg_perm_btn"))}</button>
-    </div>
-
+    <div class="settings-group-title">${isEnUi ? "Profile & appearance" : "Perfil y apariencia"}</div>
     <div class="card-box field-group">
       <div>
         <label class="field-label">${dt("your_name")}</label>
-        <input id="setGlobalUserName" class="input" type="text" value="${escapeHtml(d.userName)}" />
+        <input id="setGlobalUserName" class="input" type="text" placeholder="${isEnUi ? "Your name" : "Tu nombre"}" value="${escapeHtml(d.userName)}" />
+      </div>
+      <div class="row-2">
+        <div>
+          <label class="field-label">${dt("language_label")}</label>
+          <select id="setLanguage" class="select" onchange="liveChangeSettingsLang(this.value)">${langOptions}</select>
+        </div>
+        <div>
+          <label class="field-label">${dt("currency_label")}</label>
+          <select id="setCurrency" class="select">${currOptions}</select>
+        </div>
       </div>
       <div>
-        <label class="field-label">${dt("language_label")}</label>
-        <select id="setLanguage" class="select" onchange="liveChangeSettingsLang(this.value)">${langOptions}</select>
+        <label class="field-label">${dt("appearance_lbl")}</label>
+        <div class="segmented cols-2">
+          <button type="button" class="seg-btn ${d.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark')">${dt("theme_dark")}</button>
+          <button type="button" class="seg-btn ${d.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light')">${dt("theme_light")}</button>
+        </div>
       </div>
-      <div>
-        <label class="field-label">${dt("currency_label")}</label>
-        <select id="setCurrency" class="select">${currOptions}</select>
-      </div>
+    </div>
+
+    <div class="settings-group-title">${isEnUi ? "Income cycle & 50/30/20" : "Ciclo de ingresos y 50/30/20"}</div>
+    <div class="card-box field-group">
       <div>
         <label class="field-label">${dt("period_freq_lbl")}</label>
         <div class="segmented cols-2">
@@ -3378,20 +3356,12 @@ function openSettingsModal(resetDraft = true) {
         <input id="setMonthlyStartDay" class="input" type="number" min="1" max="31" value="${d.monthlyStartDay ?? 1}" />
       </div>
       <div>
-        <label class="field-label">${dt("appearance_lbl")}</label>
-        <div class="segmented cols-2">
-          <button type="button" class="seg-btn ${d.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark')">${dt("theme_dark")}</button>
-          <button type="button" class="seg-btn ${d.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light')">${dt("theme_light")}</button>
+        <label class="field-label">${dt("split_title")}</label>
+        <div class="row-3">
+          <div><span class="sec-meta">${dt("needs")} (%)</span><input id="setSplitNeeds" class="input" type="number" value="${d.splitNeeds}" /></div>
+          <div><span class="sec-meta">${dt("wants")} (%)</span><input id="setSplitWants" class="input" type="number" value="${d.splitWants}" /></div>
+          <div><span class="sec-meta">${dt("savings")} (%)</span><input id="setSplitSavings" class="input" type="number" value="${d.splitSavings}" /></div>
         </div>
-      </div>
-    </div>
-
-    <div class="card-box field-group">
-      <label class="field-label">${dt("split_title")}</label>
-      <div class="row-3">
-        <div><span class="sec-meta">${dt("needs")} (%)</span><input id="setSplitNeeds" class="input" type="number" value="${d.splitNeeds}" /></div>
-        <div><span class="sec-meta">${dt("wants")} (%)</span><input id="setSplitWants" class="input" type="number" value="${d.splitWants}" /></div>
-        <div><span class="sec-meta">${dt("savings")} (%)</span><input id="setSplitSavings" class="input" type="number" value="${d.splitSavings}" /></div>
       </div>
       <div class="toggle-row">
         <span style="font-size:13px; color:var(--ink-soft);">${dt("notify_80")}</span>
@@ -3416,27 +3386,116 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </div>
 
+    <div class="settings-group-title">${isEnUi ? "Privacy & lock" : "Privacidad y bloqueo"}</div>
     <div class="card-box field-group">
-      <label class="field-label">${dt("backup_label")}</label>
-      <div class="row-2">
-        <button type="button" class="btn-dark" onclick="exportEncryptedCompiBackup()">🔒 ${escapeHtml(st("backup_enc_btn"))}</button>
-        <button type="button" class="btn-outline block" onclick="exportCompiBackup()">${escapeHtml(st("backup_plain_btn"))}</button>
+      <div class="privacy-hero-box ${lockCfg.enabled ? "protected" : ""}">
+        <div class="privacy-shield-ico">${lockCfg.enabled ? "🔒" : "🛡️"}</div>
+        <div style="min-width:0; flex:1;">
+          <div class="privacy-hero-title">${lockCfg.enabled ? escapeHtml(st("pin_status_on")) : escapeHtml(st("pin_status_off"))}</div>
+          <div class="privacy-hero-sub">${isEnUi ? "Your financial data is always kept private." : "Tus datos financieros siempre se guardan en privado."}</div>
+        </div>
       </div>
-      <label class="btn-outline block" style="text-align:center; cursor:pointer;">
-        📥 ${escapeHtml(st("backup_import_btn"))}
-        <input type="file" accept="application/json,.json,.enc" style="display:none;" onchange="importCompiBackup(this)" />
-      </label>
-      <button type="button" class="btn-danger" onclick="resetToCleanAccountState()">${escapeHtml(st("clean_start_btn"))}</button>
+      ${lockCfg.enabled ? `
+        <div class="privacy-actions-row">
+          <button type="button" class="btn-outline block" onclick="openChangePinModal()">${isEnUi ? "Change PIN" : "Cambiar PIN"}</button>
+          <button type="button" class="btn-dark" onclick="lockAppImmediately()">${escapeHtml(st("pin_lock_now"))}</button>
+        </div>
+        ${bioAvailable ? `
+          <div class="toggle-row">
+            <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Unlock with fingerprint or face" : "Desbloquear con huella o rostro"}</span>
+            <label class="switch">
+              <input id="setLockBio" type="checkbox" ${lockCfg.biometricEnabled ? "checked" : ""} onchange="toggleLockBiometrics(this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        ` : ""}
+        <div>
+          <label class="field-label">${escapeHtml(st("autolock_lbl"))}</label>
+          <div class="segmented cols-4">
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 0 ? "active" : ""}" onclick="changeLockAutoTimeout(0)">${isEnUi ? "Instant" : "Al salir"}</button>
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 30 ? "active" : ""}" onclick="changeLockAutoTimeout(30)">30s</button>
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 120 ? "active" : ""}" onclick="changeLockAutoTimeout(120)">2m</button>
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 300 ? "active" : ""}" onclick="changeLockAutoTimeout(300)">5m</button>
+          </div>
+        </div>
+        <button type="button" class="settings-link-btn danger" onclick="openDisablePinModal()">${escapeHtml(st("pin_disable_btn"))}</button>
+      ` : `
+        <button type="button" class="btn-dark" onclick="openSetupPinModal()">${escapeHtml(st("pin_enable_btn"))}</button>
+      `}
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Hide amounts when opening" : "Ocultar saldos al abrir"}</span>
+        <label class="switch">
+          <input id="setStartDiscreet" type="checkbox" ${state.startInDiscreetMode ? "checked" : ""} onchange="toggleStartInDiscreetMode(this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      ${isNativeApp ? `
+        <div class="toggle-row">
+          <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Hide preview in recent apps" : "Ocultar vista previa en apps recientes"}</span>
+          <label class="switch">
+            <input id="setPrivacyScreen" type="checkbox" ${state.privacyScreenEnabled ? "checked" : ""} onchange="toggleAndroidPrivacyScreen(this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      ` : ""}
     </div>
 
+    <div class="settings-group-title">${isEnUi ? "Reminders" : "Recordatorios"}</div>
     <div class="card-box field-group">
-      <button type="button" class="btn-outline block" onclick="discardSettingsAndOpenTutorial()">${dt("view_tutorial_btn")}</button>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_payday_lbl"))}</span>
+        <label class="switch"><input id="setBgPayday" type="checkbox" ${d.bgPaydayReminders !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions()" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_debt_lbl"))}</span>
+        <label class="switch"><input id="setBgDebt" type="checkbox" ${d.bgDebtReminders !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions()" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_lbl"))}</span>
+        <label class="switch"><input id="setBgStreak" type="checkbox" ${d.bgDailyStreakReminder !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions()" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_time_lbl"))}</span>
+        <input id="setBgStreakTime" class="input" type="time" value="${streakTimeVal}" style="width:auto; min-width:110px;" />
+      </div>
+    </div>
+
+    <div class="settings-group-title">${isEnUi ? "More" : "Más"}</div>
+    <div class="card-box" style="padding:10px 14px;">
+      <button type="button" class="settings-row-btn" onclick="openBackupModal()">
+        <span>${isEnUi ? "Backup & restore" : "Copia de seguridad"}</span>
+        <span class="settings-row-chevron">›</span>
+      </button>
+      <button type="button" class="settings-row-btn" onclick="discardSettingsAndOpenTutorial()">
+        <span>${dt("view_tutorial_btn")}</span>
+        <span class="settings-row-chevron">›</span>
+      </button>
     </div>
 
     <button type="button" class="btn-dark" onclick="saveGlobalSettings()">${dt("save_settings")}</button>
   `;
   fsView.classList.remove("hidden");
   if (resetDraft) fsView.scrollTop = 0;
+}
+
+function openBackupModal() {
+  const isEn = state.language === "en";
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${isEn ? "Backup & restore" : "Copia de seguridad"}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">
+      ${isEn ? "Save a password-protected backup file on your device or restore a previous copy." : "Guarda una copia protegida con contraseña en tu dispositivo o restaura una copia anterior."}
+    </p>
+    <div class="field-group">
+      <button type="button" class="btn-dark" onclick="exportEncryptedCompiBackup()">${isEn ? "Save protected backup" : "Guardar copia protegida"}</button>
+      <label class="btn-outline block" style="text-align:center; cursor:pointer;">
+        ${isEn ? "Restore backup file" : "Restaurar copia"}
+        <input type="file" accept="application/json,.json,.enc" style="display:none;" onchange="importCompiBackup(this)" />
+      </label>
+    </div>
+  `);
 }
 
 function liveChangeSettingsLang(newLang) {
@@ -3820,7 +3879,7 @@ function exportEncryptedCompiBackup() {
       <span class="modal-title">🔒 ${escapeHtml(st("backup_enc_btn"))}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
-    <p style="font-size:13px; color:var(--ink-soft);">Tu archivo se cifrará con AES-256-GCM antes de descargarse. Guarda esta clave para poder restaurarlo.</p>
+    <p style="font-size:13px; color:var(--ink-soft);">Tu copia quedará protegida con contraseña antes de guardarse. Guárdala en un lugar seguro para poder restaurarla.</p>
     <div class="field-group">
       <input id="encBackupPass" class="input" type="password" placeholder="Clave de cifrado (mín. 6 caracteres)" />
       <button type="button" class="btn-dark" onclick="confirmExportEncryptedBackup()">Exportar cifrado</button>
@@ -3966,7 +4025,7 @@ function applyStaticTranslations() {
   if (eyeBtn) eyeBtn.title = t("discreet_title");
   const gearBtn = document.getElementById("headerSettingsBtn");
   if (gearBtn) gearBtn.title = t("settings_title_attr");
-  const monthSel = document.getElementById("monthSelect");
+  const monthSel = document.getElementById("monthSelectBtn");
   if (monthSel) monthSel.setAttribute("aria-label", t("month_aria"));
   const quickSaveBtn = document.querySelector(".quick-icon");
   if (quickSaveBtn) quickSaveBtn.title = t("save_icon_title");

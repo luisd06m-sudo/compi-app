@@ -16,13 +16,18 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-<body>
   <div class="app">
     <header>
       <div class="header-top-row">
         <span class="brand">Compi!</span>
         <div class="header-controls">
-          <select id="monthSelect" class="btn-outline" aria-label="Mes" onchange="changeMonth(this.value)"></select>
+          <div class="date-dropdown-wrap" id="dateDropdownWrap">
+            <button id="monthSelectBtn" type="button" class="btn-outline date-dropdown-trigger" aria-label="Mes" aria-haspopup="listbox" aria-expanded="false" onclick="toggleHeaderDateMenu(event)">
+              <span id="monthSelectLabel">Dic 2026</span>
+              <span class="date-caret">▾</span>
+            </button>
+            <div id="monthDropdownMenu" class="date-dropdown-menu hidden" role="listbox"></div>
+          </div>
           <button id="discreetModeBtn" class="icon-btn" onclick="toggleDiscreetMode()" title="Modo discreto">👁</button>
           <button id="headerSettingsBtn" class="icon-btn" onclick="openSettingsModal()" title="Ajustes">⚙</button>
         </div>
