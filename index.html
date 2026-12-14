@@ -1242,6 +1242,7 @@
           <div id="wantsValueHint" class="hero-sub hidden"></div>
         </div>
 
+        <div id="budgetMicroPill" class="purpose-margin-card"></div>
         <div class="card-box" id="budgetCategoriesList"></div>
       </section>
 
@@ -1278,7 +1279,7 @@
           <button class="seg-btn" data-debtfilter="peer" onclick="setDebtFilter('peer')" data-i18n="filter_peers">Me deben / Debo</button>
         </div>
 
-        <div id="debtCalmNote" class="purpose-margin-sub"></div>
+        <div id="debtCalmNote" class="purpose-margin-card"></div>
 
         <div class="card-box" id="debtsList"></div>
       </section>
@@ -2557,6 +2558,43 @@
       return prog;
     }
 
+    function toggleDesireThermometer() {
+      const box = document.getElementById("desireThermometerBox");
+      const typeVal = document.getElementById("movTypeVal");
+      if (!box || !typeVal) return;
+      box.classList.toggle("hidden", typeVal.value !== "expense");
+    }
+
+    function selectDesireMood(moodKey) {
+      const inp = document.getElementById("movDesireMood");
+      if (!inp) return;
+      const nextVal = inp.value === moodKey ? "" : moodKey;
+      inp.value = nextVal;
+      document.querySelectorAll("#desireThermometerBox .chip").forEach(btn => {
+        const active = btn.dataset.mood === nextVal;
+        btn.style.borderColor = active ? "var(--accent)" : "var(--line)";
+        btn.style.background = active ? "var(--accent-soft)" : "var(--surface-muted)";
+        btn.style.fontWeight = active ? "700" : "500";
+      });
+    }
+
+    function isNearOrOnPayday() {
+      const now = new Date();
+      const curDay = now.getDate();
+      const tol = Math.min(5, Math.max(0, Number(state.paydayWindowDays ?? 5) || 0));
+      const p1 = clampDayToMonth(state.year, state.selectedMonth, state.payday1 ?? 15);
+      const p2 = clampDayToMonth(state.year, state.selectedMonth, state.payday2 ?? 30);
+      const nearP1 = Math.abs(curDay - p1) <= tol;
+      const nearP2 = Math.abs(curDay - p2) <= tol;
+      const todayMovs = state.movements.filter(m =>
+        m.type === "income" &&
+        (m.year || state.year) === now.getFullYear() &&
+        m.month === now.getMonth() &&
+        Number(m.day) === curDay
+      );
+      return nearP1 || nearP2 || todayMovs.length > 0;
+    }
+
     function renderStreakAndMonthlyChallenges(periodMovs) {
       const streakEl = document.getElementById("streakCard");
       if (streakEl) {
@@ -2596,13 +2634,26 @@
       if (mcEl) {
         const prog = getEffectiveChallengeProgress(periodMovs);
         const catalog = getMonthlyChallengesList();
-        const completedCount = catalog.filter(c => Math.min(c.max, prog[c.key] || 0) >= c.max).length;
+        const payFirstChallenge = catalog.find(c => c.key === "payFirst") || catalog[0];
+        const otherChallenges = catalog.filter(c => c.key !== "payFirst");
+        const showPayFirst = isNearOrOnPayday();
+
+        const weeklyTwo = [];
+        if (showPayFirst && payFirstChallenge) {
+          weeklyTwo.push(payFirstChallenge);
+          if (otherChallenges[0]) weeklyTwo.push(otherChallenges[0]);
+        } else {
+          if (otherChallenges[0]) weeklyTwo.push(otherChallenges[0]);
+          if (otherChallenges[1]) weeklyTwo.push(otherChallenges[1]);
+        }
+
+        const allWeeklyDone = weeklyTwo.length > 0 && weeklyTwo.every(c => Math.min(c.max, prog[c.key] || 0) >= c.max);
+
         mcEl.innerHTML = `
           <div class="sec-head" style="margin-bottom:2px;">
-            <span class="sec-title">${t("challenges_title")}</span>
-            <span class="sec-meta">${completedCount} / ${catalog.length}</span>
+            <span class="sec-title">Retos de esta semana</span>
           </div>
-          ${catalog.map(it => {
+          ${weeklyTwo.map(it => {
             const cur = Math.min(it.max, prog[it.key] || 0);
             const pct = Math.min(100, Math.round((cur / it.max) * 100));
             return `
@@ -2615,11 +2666,12 @@
                   </div>
                   <div class="nuva-ch-desc">${it.desc}</div>
                   <div class="bar-track" style="margin:3px 0;"><div class="bar-fill ${pct >= 100 ? "ok" : ""}" style="width:${pct}%"></div></div>
-                  <div class="nuva-ch-reward">${it.reward}</div>
+                  <div class="nuva-ch-reward">${pct >= 100 ? "✓ Cumplido" : it.reward}</div>
                 </div>
               </div>
             `;
           }).join("")}
+          ${allWeeklyDone ? `<div class="sec-meta" style="text-align:center; padding-top:2px;">✨ Próximo reto pronto</div>` : ""}
         `;
       }
     }
@@ -2922,8 +2974,17 @@
             </div>
             <div class="${type === 'income' ? 'hidden' : ''}">
               <span class="sec-meta">${t("budget_cut")}</span>
-              <select id="movCategory" class="select">${catOptions}</select>
+              <select id="movCategory" class="select" onchange="toggleDesireThermometer()">${catOptions}</select>
             </div>
+          </div>
+          <div id="desireThermometerBox" class="${type === 'expense' ? '' : 'hidden'}" style="background:var(--surface-muted); border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
+            <span class="sec-meta" style="font-weight:700; color:var(--ink);">¿Cómo fue este gasto?</span>
+            <div class="chips-wrap" style="margin-top:0;">
+              <button type="button" class="chip ${(mov && mov.desireMood) === 'planned' ? 'active' : ''}" data-mood="planned" onclick="selectDesireMood('planned')">Planeado</button>
+              <button type="button" class="chip ${(mov && mov.desireMood) === 'wellbeing' ? 'active' : ''}" data-mood="wellbeing" onclick="selectDesireMood('wellbeing')">Bienestar real</button>
+              <button type="button" class="chip ${(mov && mov.desireMood) === 'impulse' ? 'active' : ''}" data-mood="impulse" onclick="selectDesireMood('impulse')">Antojo / Impulso</button>
+            </div>
+            <input type="hidden" id="movDesireMood" value="${(mov && mov.desireMood) || ''}" />
           </div>
           <div class="${type === 'saving' && state.duoGoals.length ? '' : 'hidden'}">
             <span class="sec-meta">${t("shared_goals")}</span>
@@ -3055,6 +3116,8 @@
       const categoryId = type === "income" ? "" : document.getElementById("movCategory").value;
       const duoGoalEl = document.getElementById("movDuoGoal");
       const duoGoalId = type === "saving" && duoGoalEl ? duoGoalEl.value : "";
+      const moodEl = document.getElementById("movDesireMood");
+      const desireMood = type === "expense" && moodEl ? (moodEl.value || "") : "";
       if (!amount) return;
 
       let touchedDuo = false;
@@ -3063,7 +3126,7 @@
         if (old) {
           applyAccountDelta(old.accountId, old.type === "income" ? -old.amount : old.amount);
           touchedDuo = syncLinkedRecordOnEditOrDelete(old, amount);
-          Object.assign(old, { type, title, amount, period, day, accountId, categoryId, duoGoalId });
+          Object.assign(old, { type, title, amount, period, day, accountId, categoryId, duoGoalId, desireMood });
         }
       } else {
         let duoContributionId = "";
@@ -3095,7 +3158,8 @@
           accountId,
           categoryId,
           duoGoalId,
-          duoContributionId
+          duoContributionId,
+          desireMood
         });
 
         // If income includes a bonus/savings allocation, record the synced saving entry automatically
@@ -4640,6 +4704,15 @@
 
       document.getElementById("budgetHeroTotal").textContent = formatMoney(totalAssigned);
       document.getElementById("budgetHeroSub").textContent = `${t("executed")}: ${formatMoney(totalSpent)} · ${t("left")}: ${formatMoney(Math.max(0, totalAssigned - totalSpent))}`;
+      const bMicro = document.getElementById("budgetMicroPill");
+      if (bMicro) {
+        const tips = {
+          necesidades: "Dale a cada peso esencial un rol claro para proteger tu base antes de gastar en el resto.",
+          deseos: "Define un margen consciente en Deseos: disfrutar hoy es sano cuando no compromete tu ciclo.",
+          ahorros: "Apartar el ahorro primero construye calma y margen frente a imprevistos sin depender de la suerte."
+        };
+        bMicro.innerHTML = `<div class="purpose-margin-sub">💡 ${tips[state.budgetBucket] || tips.necesidades}</div>`;
+      }
 
       const listEl = document.getElementById("budgetCategoriesList");
       if (!cats.length) { listEl.innerHTML = `<div class="empty-state">${t("add_category")}</div>`; return; }
@@ -4664,6 +4737,10 @@
     }
 
     function renderDeudas() {
+      const dMicro = document.getElementById("debtCalmNote");
+      if (dMicro) {
+        dMicro.innerHTML = `<div class="purpose-margin-sub">💡 Cuida fechas de corte y pago frente a lo que entra en tu ciclo para mantener liquidez sin presión.</div>`;
+      }
       const owedDebts = state.debts.filter(d => d.debtType !== "lent");
       const lentDebts = state.debts.filter(d => d.debtType === "lent");
       document.getElementById("debtTotalBalance").textContent = formatMoney(owedDebts.reduce((s, d) => s + d.balance, 0));
@@ -5025,9 +5102,14 @@
         ? `-${formatMoney(Math.abs(netVal))}`
         : (topDrain ? `${topDrain[0]} (-10%: ${formatMoney(Math.round(topDrain[1] * 0.1))})` : `${targetSavRate}% ${t("savings")}`);
 
+      const impulseCount = scopedMovs.filter(m => m.type === "expense" && m.desireMood === "impulse").length;
+      const impulseNote = impulseCount > 0
+        ? ` · ${impulseCount} gasto(s) marcados como antojo/impulso: pausar 24 h ayuda a cuidar tu margen.`
+        : " · Revisar si un gasto aporta valor real ayuda a decidir con calma.";
+
       document.getElementById("financialCoachBox").innerHTML = `
-        <div class="coach-item ${topDrain ? "alert" : ""}"><strong>${t("coach_top_leak")}</strong><span>${drainText}</span></div>
-        <div class="coach-item ${savingsCls}"><strong>${t("coach_savings_health")}</strong><span>${savingsText}</span></div>
+        <div class="coach-item ${topDrain ? "alert" : ""}"><strong>${t("coach_top_leak")}</strong><span>${drainText}${impulseNote}</span></div>
+        <div class="coach-item ${savingsCls}"><strong>${t("coach_savings_health")}</strong><span>${savingsText} · Apartar primero fortalece tu colchón.</span></div>
         <div class="coach-item"><strong>${state.periodFrequency === "monthly" ? t("coach_next_month") : t("coach_next_cut")}</strong><span>${nextCutText}</span></div>
       `;
 
@@ -5503,7 +5585,7 @@
           ${!isLast ? `<button type="button" class="wt-skip-btn" onclick="completeWelcomeTutorial(false)">${skipLbl}</button>` : ""}
         </div>
         <div class="wt-center">
-          <div class="wt-hero-icon">${s.icon}</div>
+          <div class="wt-hero-icon">💰</div>
           <div class="wt-title">${s.title}</div>
           <div class="wt-subtitle">${s.subtitle}</div>
           <div class="wt-cards-list">${cardsHtml}</div>
