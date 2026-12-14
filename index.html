@@ -691,6 +691,81 @@
     .donut-hole span { font-size: 9.5px; color: var(--ink-faint); }
 
     .donut-legend { width: 100%; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+
+    /* Real-Movement Calendar inside Anual -> Mensual */
+    .cal-grid-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-faint);
+      margin-bottom: 6px;
+    }
+    .cal-grid-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .cal-day-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-day-btn.empty {
+      border-color: transparent;
+      background: transparent;
+      cursor: default;
+    }
+    .cal-day-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .cal-day-btn.is-today {
+      font-weight: 800;
+      border-color: rgba(196, 181, 253, 0.55);
+    }
+    .cal-dots {
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 5px;
+    }
+    .cal-dot {
+      width: 4.5px;
+      height: 4.5px;
+      border-radius: 50%;
+    }
+    .cal-dot.inc { background: var(--green); }
+    .cal-dot.exp { background: var(--red); }
+    .cal-dot.sav { background: #A78BFA; }
+    .cal-day-detail {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cal-day-detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .donut-legend-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--ink-soft); }
     .donut-swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; flex-shrink: 0; }
 
@@ -1312,6 +1387,8 @@
           <div class="chart-bars" id="annualChart"></div>
         </div>
 
+        <div id="monthlyCalendarCard" class="card-box hidden"></div>
+
         <div id="annualDonutsSection" class="donuts-grid"></div>
 
         <div>
@@ -1545,7 +1622,6 @@
         payday_2_lbl: "Pago 2",
         payday_window_lbl: "Margen de días (0–5)",
         monthly_start_day_lbl: "Día inicio mensual",
-        auto_sync_clock_lbl: "Sincronizar fecha y ciclo con el reloj real",
         repeat_cats_default_lbl: "Repetir categorías en próximos meses por defecto",
         auto_project_debts_lbl: "Proyectar cuotas de deudas en próximos meses",
         freq_biweekly: "Quincenal",
@@ -1583,6 +1659,9 @@
         change_btn: "Cambiar",
         donut_spend: "En qué se fue el gasto",
         donut_savings: "Ahorro y metas",
+        cal_title: "Calendario real",
+        cal_no_day_movs: "Sin movimientos registrados este día.",
+        cal_add_here: "+ Registrar día",
         edit_toast: "Editar",
         day_prefix: "Día",
         duo_goal_meta: "Meta Dúo"
@@ -1723,7 +1802,6 @@
         payday_2_lbl: "Payday 2",
         payday_window_lbl: "Day tolerance (0–5)",
         monthly_start_day_lbl: "Monthly start day",
-        auto_sync_clock_lbl: "Sync date & cycle with real system clock",
         repeat_cats_default_lbl: "Repeat categories in upcoming months by default",
         auto_project_debts_lbl: "Project debt installments into upcoming months",
         freq_biweekly: "Biweekly",
@@ -1761,6 +1839,9 @@
         change_btn: "Change",
         donut_spend: "Where spending went",
         donut_savings: "Savings & goals",
+        cal_title: "Real calendar",
+        cal_no_day_movs: "No transactions logged on this day.",
+        cal_add_here: "+ Log day",
         edit_toast: "Edit",
         day_prefix: "Day",
         duo_goal_meta: "Duo Goal"
@@ -1901,7 +1982,6 @@
         payday_2_lbl: "Pagamento 2",
         payday_window_lbl: "Margem de dias (0–5)",
         monthly_start_day_lbl: "Dia inicial mensal",
-        auto_sync_clock_lbl: "Sincronizar data e ciclo com o relógio real",
         repeat_cats_default_lbl: "Repetir categorias nos próximos meses por padrão",
         auto_project_debts_lbl: "Projetar parcelas de dívidas nos próximos meses",
         freq_biweekly: "Quinzenal",
@@ -1939,6 +2019,9 @@
         change_btn: "Alterar",
         donut_spend: "Para onde foi o gasto",
         donut_savings: "Poupança e metas",
+        cal_title: "Calendário real",
+        cal_no_day_movs: "Sem movimentos registrados neste dia.",
+        cal_add_here: "+ Registrar dia",
         edit_toast: "Editar",
         day_prefix: "Dia",
         duo_goal_meta: "Meta Duo"
@@ -2079,7 +2162,6 @@
         payday_2_lbl: "支給日 2",
         payday_window_lbl: "許容日数 (0〜5日)",
         monthly_start_day_lbl: "月次開始日",
-        auto_sync_clock_lbl: "日付とサイクルを実際の時計と同期する",
         repeat_cats_default_lbl: "翌月以降のカテゴリ繰り返しをデフォルトONにする",
         auto_project_debts_lbl: "負債の分割払いを翌月以降へ自動反映する",
         freq_biweekly: "隔週（2回払い）",
@@ -2117,6 +2199,9 @@
         change_btn: "変更",
         donut_spend: "支出の内訳",
         donut_savings: "貯蓄と目標",
+        cal_title: "実績カレンダー",
+        cal_no_day_movs: "この日の取引記録はありません。",
+        cal_add_here: "+ この日に記録",
         edit_toast: "編集",
         day_prefix: "日",
         duo_goal_meta: "デュオ目標"
@@ -2318,7 +2403,6 @@
       payday2: 30,
       paydayWindowDays: 5,
       monthlyStartDay: 1,
-      autoSyncClock: true,
       categoryRepeatDefault: true,
       debtAutoProjectInstallments: true,
       duoRoomCode: "",
@@ -3105,13 +3189,10 @@
         sel.innerHTML = years.map(yr => `<option value="${yr}" ${yr === state.year ? "selected" : ""}>${yr}</option>`).join("");
       } else {
         const months = t("months");
-        const now = new Date();
-        const realPair = { year: now.getFullYear(), month: now.getMonth() };
         const rawPairs = [
           shiftYearMonth(state.year, state.selectedMonth, -1),
           { year: state.year, month: state.selectedMonth },
-          shiftYearMonth(state.year, state.selectedMonth, 1),
-          realPair
+          shiftYearMonth(state.year, state.selectedMonth, 1)
         ];
         const uniqueMap = new Map();
         rawPairs.forEach(p => {
@@ -3149,8 +3230,26 @@
       saveState();
     }
 
+    function hasSecondPayrollIncome(yr = state.year, mo = state.selectedMonth) {
+      return state.movements.some(m =>
+        m.type === "income" &&
+        (m.year || state.year) === yr &&
+        m.month === mo &&
+        m.period === "q2"
+      );
+    }
+
     function togglePayrollCycle() {
-      state.period = state.period === "q1" ? "q2" : "q1";
+      if (state.period === "q2") {
+        state.period = "q1";
+        saveState();
+        return;
+      }
+      if (!hasSecondPayrollIncome(state.year, state.selectedMonth)) {
+        showQuickToast(t("no_movements"), () => openMovementModal("income"));
+        return;
+      }
+      state.period = "q2";
       saveState();
     }
 
@@ -3828,128 +3927,188 @@
       startSyncLoop();
     }
 
-    /* Fullscreen Settings (Google / Email Auth, Currency, Appearance, Full 4-Language Switch, JSON Backup) */
-    function openSettingsModal() {
+    /* Fullscreen Settings: draft-only until "Guardar ajustes" is clicked */
+    let settingsDraft = null;
+
+    function dt(key) {
+      const lang = (settingsDraft && settingsDraft.language) || state.language;
+      const pack = I18N[lang] || I18N.es;
+      return pack[key] !== undefined ? pack[key] : (I18N.es[key] || key);
+    }
+
+    function snapshotCurrentSettingsDraft() {
+      return {
+        userName: state.userName,
+        language: state.language,
+        currency: state.currency,
+        periodFrequency: state.periodFrequency,
+        payday1: state.payday1 ?? 15,
+        payday2: state.payday2 ?? 30,
+        paydayWindowDays: state.paydayWindowDays ?? 5,
+        monthlyStartDay: state.monthlyStartDay ?? 1,
+        themeMode: state.themeMode,
+        splitNeeds: state.splitNeeds,
+        splitWants: state.splitWants,
+        splitSavings: state.splitSavings,
+        alert80: Boolean(state.alert80),
+        categoryRepeatDefault: state.categoryRepeatDefault !== false,
+        debtAutoProjectInstallments: state.debtAutoProjectInstallments !== false,
+        authUser: state.authUser ? structuredClone(state.authUser) : null
+      };
+    }
+
+    function syncDraftFromInputs() {
+      if (!settingsDraft) return;
+      const uEl = document.getElementById("setGlobalUserName");
+      const lEl = document.getElementById("setLanguage");
+      const cEl = document.getElementById("setCurrency");
+      const p1El = document.getElementById("setPayday1");
+      const p2El = document.getElementById("setPayday2");
+      const pwEl = document.getElementById("setPaydayWindow");
+      const msEl = document.getElementById("setMonthlyStartDay");
+      const snEl = document.getElementById("setSplitNeeds");
+      const swEl = document.getElementById("setSplitWants");
+      const ssEl = document.getElementById("setSplitSavings");
+      const a80El = document.getElementById("setAlert80");
+      const rcdEl = document.getElementById("setRepeatCatsDefault");
+      const apdEl = document.getElementById("setAutoProjectDebts");
+
+      if (uEl) settingsDraft.userName = uEl.value;
+      if (lEl) settingsDraft.language = lEl.value;
+      if (cEl) settingsDraft.currency = cEl.value;
+      if (p1El) settingsDraft.payday1 = Math.min(31, Math.max(1, Number(p1El.value) || 15));
+      if (p2El) settingsDraft.payday2 = Math.min(31, Math.max(1, Number(p2El.value) || 30));
+      if (pwEl) settingsDraft.paydayWindowDays = Math.min(5, Math.max(0, Number(pwEl.value) || 5));
+      if (msEl) settingsDraft.monthlyStartDay = Math.min(31, Math.max(1, Number(msEl.value) || 1));
+      if (snEl) settingsDraft.splitNeeds = Math.max(0, Number(snEl.value) || 0);
+      if (swEl) settingsDraft.splitWants = Math.max(0, Number(swEl.value) || 0);
+      if (ssEl) settingsDraft.splitSavings = Math.max(0, Number(ssEl.value) || 0);
+      if (a80El) settingsDraft.alert80 = Boolean(a80El.checked);
+      if (rcdEl) settingsDraft.categoryRepeatDefault = Boolean(rcdEl.checked);
+      if (apdEl) settingsDraft.debtAutoProjectInstallments = Boolean(apdEl.checked);
+    }
+
+    function openSettingsModal(resetDraft = true) {
+      if (resetDraft || !settingsDraft) {
+        settingsDraft = snapshotCurrentSettingsDraft();
+      }
+      const d = settingsDraft;
+      const isDraftLight = d.themeMode === "light";
+
       const langOptions = [
         { val: "es", label: "Español" },
         { val: "en", label: "English" },
         { val: "pt", label: "Português" },
         { val: "ja", label: "日本語" }
-      ].map(o => `<option value="${o.val}" ${state.language === o.val ? "selected" : ""}>${o.label}</option>`).join("");
+      ].map(o => `<option value="${o.val}" ${d.language === o.val ? "selected" : ""}>${o.label}</option>`).join("");
 
       const currOptions = Object.values(CURRENCIES).map(c =>
-        `<option value="${c.code}" ${state.currency === c.code ? "selected" : ""}>${c.label}</option>`
+        `<option value="${c.code}" ${d.currency === c.code ? "selected" : ""}>${c.label}</option>`
       ).join("");
 
-      const authBlock = state.authUser
+      const authBlock = d.authUser
         ? `<div class="code-display-box">
              <div>
-               <div style="font-size:13.5px; font-weight:700; color:var(--ink);">${state.authUser.email}</div>
-               <div class="row-sub">${state.authUser.provider === "google" ? "Google" : "Email"} · ✓</div>
+               <div style="font-size:13.5px; font-weight:700; color:var(--ink);">${d.authUser.email}</div>
+               <div class="row-sub">${d.authUser.provider === "google" ? "Google" : "Email"} · ✓</div>
              </div>
-             <button type="button" class="btn-outline" onclick="signOutSettingsUser()">${t("signout_btn")}</button>
+             <button type="button" class="btn-outline" onclick="signOutSettingsUser()">${dt("signout_btn")}</button>
            </div>`
         : `<div class="field-group">
-             <button type="button" class="btn-outline block" onclick="signInWithGoogleDemo()">G · ${t("google_signin_btn")}</button>
+             <button type="button" class="btn-outline block" onclick="signInWithGoogleDemo()">G · ${dt("google_signin_btn")}</button>
              <div class="divider-or">o</div>
              <input id="authEmailInput" class="input" type="email" placeholder="correo@ejemplo.com" />
              <input id="authPassInput" class="input" type="password" placeholder="••••••••" />
-             <button type="button" class="btn-dark" onclick="createOrSignInEmail()">${t("email_create_btn")}</button>
+             <button type="button" class="btn-dark" onclick="createOrSignInEmail()">${dt("email_create_btn")}</button>
            </div>`;
 
       const fsView = document.getElementById("settingsFullscreenView");
+      fsView.classList.toggle("light-theme", isDraftLight);
       fsView.innerHTML = `
         <div class="fs-header">
           <button type="button" class="fs-back-btn" onclick="closeSettingsFullscreen()">←</button>
-          <span class="fs-title">${t("settings_title")}</span>
+          <span class="fs-title">${dt("settings_title")}</span>
           <span style="width:40px;"></span>
         </div>
 
         <div class="card-box field-group">
-          <label class="field-label">${t("account_session_lbl")}</label>
+          <label class="field-label">${dt("account_session_lbl")}</label>
           ${authBlock}
         </div>
 
         <div class="card-box field-group">
           <div>
-            <label class="field-label">${t("your_name")}</label>
-            <input id="setGlobalUserName" class="input" type="text" value="${state.userName}" />
+            <label class="field-label">${dt("your_name")}</label>
+            <input id="setGlobalUserName" class="input" type="text" value="${d.userName}" />
           </div>
           <div>
-            <label class="field-label">${t("language_label")}</label>
+            <label class="field-label">${dt("language_label")}</label>
             <select id="setLanguage" class="select" onchange="liveChangeSettingsLang(this.value)">${langOptions}</select>
           </div>
           <div>
-            <label class="field-label">${t("currency_label")}</label>
+            <label class="field-label">${dt("currency_label")}</label>
             <select id="setCurrency" class="select">${currOptions}</select>
           </div>
           <div>
-            <label class="field-label">${t("period_freq_lbl")}</label>
+            <label class="field-label">${dt("period_freq_lbl")}</label>
             <div class="segmented cols-2">
-              <button type="button" class="seg-btn ${state.periodFrequency !== "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('biweekly')">${t("freq_biweekly")}</button>
-              <button type="button" class="seg-btn ${state.periodFrequency === "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('monthly')">${t("freq_monthly")}</button>
+              <button type="button" class="seg-btn ${d.periodFrequency !== "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('biweekly')">${dt("freq_biweekly")}</button>
+              <button type="button" class="seg-btn ${d.periodFrequency === "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('monthly')">${dt("freq_monthly")}</button>
             </div>
           </div>
-          <div class="${state.periodFrequency === "monthly" ? "hidden" : ""}">
-            <label class="field-label">${t("payroll_dates_lbl")}</label>
+          <div class="${d.periodFrequency === "monthly" ? "hidden" : ""}">
+            <label class="field-label">${dt("payroll_dates_lbl")}</label>
             <div class="row-3">
-              <div><span class="sec-meta">${t("payday_1_lbl")}</span><input id="setPayday1" class="input" type="number" min="1" max="31" value="${state.payday1 ?? 15}" /></div>
-              <div><span class="sec-meta">${t("payday_2_lbl")}</span><input id="setPayday2" class="input" type="number" min="1" max="31" value="${state.payday2 ?? 30}" /></div>
-              <div><span class="sec-meta">${t("payday_window_lbl")}</span><input id="setPaydayWindow" class="input" type="number" min="0" max="5" value="${state.paydayWindowDays ?? 5}" /></div>
+              <div><span class="sec-meta">${dt("payday_1_lbl")}</span><input id="setPayday1" class="input" type="number" min="1" max="31" value="${d.payday1 ?? 15}" /></div>
+              <div><span class="sec-meta">${dt("payday_2_lbl")}</span><input id="setPayday2" class="input" type="number" min="1" max="31" value="${d.payday2 ?? 30}" /></div>
+              <div><span class="sec-meta">${dt("payday_window_lbl")}</span><input id="setPaydayWindow" class="input" type="number" min="0" max="5" value="${d.paydayWindowDays ?? 5}" /></div>
             </div>
           </div>
-          <div class="${state.periodFrequency === "monthly" ? "" : "hidden"}">
-            <label class="field-label">${t("monthly_start_day_lbl")}</label>
-            <input id="setMonthlyStartDay" class="input" type="number" min="1" max="31" value="${state.monthlyStartDay ?? 1}" />
+          <div class="${d.periodFrequency === "monthly" ? "" : "hidden"}">
+            <label class="field-label">${dt("monthly_start_day_lbl")}</label>
+            <input id="setMonthlyStartDay" class="input" type="number" min="1" max="31" value="${d.monthlyStartDay ?? 1}" />
           </div>
           <div>
-            <label class="field-label">${t("appearance_lbl")}</label>
+            <label class="field-label">${dt("appearance_lbl")}</label>
             <div class="segmented cols-2">
-              <button type="button" class="seg-btn ${state.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark')">${t("theme_dark")}</button>
-              <button type="button" class="seg-btn ${state.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light')">${t("theme_light")}</button>
+              <button type="button" class="seg-btn ${d.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark')">${dt("theme_dark")}</button>
+              <button type="button" class="seg-btn ${d.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light')">${dt("theme_light")}</button>
             </div>
           </div>
         </div>
 
         <div class="card-box field-group">
-          <label class="field-label">${t("split_title")}</label>
+          <label class="field-label">${dt("split_title")}</label>
           <div class="row-3">
-            <div><span class="sec-meta">${t("needs")} (%)</span><input id="setSplitNeeds" class="input" type="number" value="${state.splitNeeds}" /></div>
-            <div><span class="sec-meta">${t("wants")} (%)</span><input id="setSplitWants" class="input" type="number" value="${state.splitWants}" /></div>
-            <div><span class="sec-meta">${t("savings")} (%)</span><input id="setSplitSavings" class="input" type="number" value="${state.splitSavings}" /></div>
+            <div><span class="sec-meta">${dt("needs")} (%)</span><input id="setSplitNeeds" class="input" type="number" value="${d.splitNeeds}" /></div>
+            <div><span class="sec-meta">${dt("wants")} (%)</span><input id="setSplitWants" class="input" type="number" value="${d.splitWants}" /></div>
+            <div><span class="sec-meta">${dt("savings")} (%)</span><input id="setSplitSavings" class="input" type="number" value="${d.splitSavings}" /></div>
           </div>
           <div class="toggle-row">
-            <span style="font-size:13px; color:var(--ink-soft);">${t("notify_80")}</span>
+            <span style="font-size:13px; color:var(--ink-soft);">${dt("notify_80")}</span>
             <label class="switch">
-              <input id="setAlert80" type="checkbox" ${state.alert80 ? "checked" : ""} />
+              <input id="setAlert80" type="checkbox" ${d.alert80 ? "checked" : ""} />
               <span class="slider"></span>
             </label>
           </div>
           <div class="toggle-row">
-            <span style="font-size:13px; color:var(--ink-soft);">${t("auto_sync_clock_lbl")}</span>
+            <span style="font-size:13px; color:var(--ink-soft);">${dt("repeat_cats_default_lbl")}</span>
             <label class="switch">
-              <input id="setAutoSyncClock" type="checkbox" ${state.autoSyncClock !== false ? "checked" : ""} />
+              <input id="setRepeatCatsDefault" type="checkbox" ${d.categoryRepeatDefault !== false ? "checked" : ""} />
               <span class="slider"></span>
             </label>
           </div>
           <div class="toggle-row">
-            <span style="font-size:13px; color:var(--ink-soft);">${t("repeat_cats_default_lbl")}</span>
+            <span style="font-size:13px; color:var(--ink-soft);">${dt("auto_project_debts_lbl")}</span>
             <label class="switch">
-              <input id="setRepeatCatsDefault" type="checkbox" ${state.categoryRepeatDefault !== false ? "checked" : ""} />
-              <span class="slider"></span>
-            </label>
-          </div>
-          <div class="toggle-row">
-            <span style="font-size:13px; color:var(--ink-soft);">${t("auto_project_debts_lbl")}</span>
-            <label class="switch">
-              <input id="setAutoProjectDebts" type="checkbox" ${state.debtAutoProjectInstallments !== false ? "checked" : ""} />
+              <input id="setAutoProjectDebts" type="checkbox" ${d.debtAutoProjectInstallments !== false ? "checked" : ""} />
               <span class="slider"></span>
             </label>
           </div>
         </div>
 
         <div class="card-box field-group">
-          <label class="field-label">${t("backup_label")}</label>
+          <label class="field-label">${dt("backup_label")}</label>
           <div class="row-2">
             <button type="button" class="btn-outline block" onclick="exportCompiBackup()">Exportar JSON</button>
             <label class="btn-outline block" style="text-align:center; cursor:pointer;">
@@ -3960,81 +4119,89 @@
         </div>
 
         <div class="card-box field-group">
-          <button type="button" class="btn-outline block" onclick="closeSettingsFullscreen(); openWelcomeTutorial(0);">${t("view_tutorial_btn")}</button>
+          <button type="button" class="btn-outline block" onclick="discardSettingsAndOpenTutorial()">${dt("view_tutorial_btn")}</button>
         </div>
 
-        <button type="button" class="btn-dark" onclick="saveGlobalSettings()">${t("save_settings")}</button>
+        <button type="button" class="btn-dark" onclick="saveGlobalSettings()">${dt("save_settings")}</button>
       `;
       fsView.classList.remove("hidden");
     }
 
     function liveChangeSettingsLang(newLang) {
-      state.language = newLang;
-      saveState();
-      openSettingsModal();
+      syncDraftFromInputs();
+      settingsDraft.language = newLang;
+      openSettingsModal(false);
     }
 
     function setThemeFromSettings(mode) {
-      state.themeMode = mode;
-      saveState();
-      openSettingsModal();
+      syncDraftFromInputs();
+      settingsDraft.themeMode = mode;
+      openSettingsModal(false);
     }
 
     function setPeriodFrequencyFromSettings(freq) {
-      state.periodFrequency = freq === "monthly" ? "monthly" : "biweekly";
-      if (state.periodFrequency === "monthly") {
-        state.period = "q1";
-      }
-      saveState();
-      openSettingsModal();
+      syncDraftFromInputs();
+      settingsDraft.periodFrequency = freq === "monthly" ? "monthly" : "biweekly";
+      openSettingsModal(false);
     }
 
     function signInWithGoogleDemo() {
-      state.authUser = { provider: "google", email: `${(state.userName || "usuario").toLowerCase().replace(/\s+/g, "")}@gmail.com` };
-      saveState();
-      openSettingsModal();
+      syncDraftFromInputs();
+      const baseName = (settingsDraft.userName || state.userName || "usuario").toLowerCase().replace(/\s+/g, "");
+      settingsDraft.authUser = { provider: "google", email: `${baseName}@gmail.com` };
+      openSettingsModal(false);
     }
 
     function createOrSignInEmail() {
+      syncDraftFromInputs();
       const email = (document.getElementById("authEmailInput").value || "").trim();
       if (!email) return;
-      state.authUser = { provider: "email", email };
-      saveState();
-      openSettingsModal();
+      settingsDraft.authUser = { provider: "email", email };
+      openSettingsModal(false);
     }
 
     function signOutSettingsUser() {
-      state.authUser = null;
-      saveState();
-      openSettingsModal();
+      syncDraftFromInputs();
+      settingsDraft.authUser = null;
+      openSettingsModal(false);
     }
 
     function closeSettingsFullscreen() {
-      document.getElementById("settingsFullscreenView").classList.add("hidden");
+      settingsDraft = null;
+      const fsView = document.getElementById("settingsFullscreenView");
+      fsView.classList.remove("light-theme");
+      fsView.classList.add("hidden");
+    }
+
+    function discardSettingsAndOpenTutorial() {
+      closeSettingsFullscreen();
+      openWelcomeTutorial(0);
     }
 
     function saveGlobalSettings() {
-      state.userName = document.getElementById("setGlobalUserName").value.trim() || "Luis";
-      state.language = document.getElementById("setLanguage").value;
-      state.currency = document.getElementById("setCurrency").value;
-      const p1El = document.getElementById("setPayday1");
-      const p2El = document.getElementById("setPayday2");
-      const pwEl = document.getElementById("setPaydayWindow");
-      const msEl = document.getElementById("setMonthlyStartDay");
-      if (p1El) state.payday1 = Math.min(31, Math.max(1, Number(p1El.value) || 15));
-      if (p2El) state.payday2 = Math.min(31, Math.max(1, Number(p2El.value) || 30));
-      if (pwEl) state.paydayWindowDays = Math.min(5, Math.max(0, Number(pwEl.value) || 5));
-      if (msEl) state.monthlyStartDay = Math.min(31, Math.max(1, Number(msEl.value) || 1));
-      state.splitNeeds = Math.max(0, Number(document.getElementById("setSplitNeeds").value) || 0);
-      state.splitWants = Math.max(0, Number(document.getElementById("setSplitWants").value) || 0);
-      state.splitSavings = Math.max(0, Number(document.getElementById("setSplitSavings").value) || 0);
-      state.alert80 = document.getElementById("setAlert80").checked;
-      const ascEl = document.getElementById("setAutoSyncClock");
-      const rcdEl = document.getElementById("setRepeatCatsDefault");
-      const apdEl = document.getElementById("setAutoProjectDebts");
-      if (ascEl) state.autoSyncClock = Boolean(ascEl.checked);
-      if (rcdEl) state.categoryRepeatDefault = Boolean(rcdEl.checked);
-      if (apdEl) state.debtAutoProjectInstallments = Boolean(apdEl.checked);
+      syncDraftFromInputs();
+      if (!settingsDraft) return;
+      state.userName = (settingsDraft.userName || "").trim() || "Luis";
+      state.language = settingsDraft.language;
+      state.currency = settingsDraft.currency;
+      state.periodFrequency = settingsDraft.periodFrequency;
+      if (state.periodFrequency === "monthly") {
+        state.period = "q1";
+      } else if (!hasSecondPayrollIncome(state.year, state.selectedMonth) && state.period === "q2") {
+        state.period = "q1";
+      }
+      state.payday1 = settingsDraft.payday1;
+      state.payday2 = settingsDraft.payday2;
+      state.paydayWindowDays = settingsDraft.paydayWindowDays;
+      state.monthlyStartDay = settingsDraft.monthlyStartDay;
+      state.themeMode = settingsDraft.themeMode;
+      state.splitNeeds = settingsDraft.splitNeeds;
+      state.splitWants = settingsDraft.splitWants;
+      state.splitSavings = settingsDraft.splitSavings;
+      state.alert80 = settingsDraft.alert80;
+      state.categoryRepeatDefault = settingsDraft.categoryRepeatDefault;
+      state.debtAutoProjectInstallments = settingsDraft.debtAutoProjectInstallments;
+      state.authUser = settingsDraft.authUser;
       closeSettingsFullscreen();
       saveState();
     }
@@ -4743,6 +4910,7 @@
         <div class="coach-item"><strong>${state.periodFrequency === "monthly" ? t("coach_next_month") : t("coach_next_cut")}</strong><span>${nextCutText}</span></div>
       `;
 
+      renderMonthlyCalendar(yearMovs.filter(m => m.month === state.selectedMonth), isMonthly);
       renderAnnualDonuts(scopedMovs, expTotal, totalSavings);
 
       const totalDebtPaid = state.debts.filter(d => d.debtType !== "lent").reduce((s, d) => s + (d.paidHistory || []).reduce((a, b) => a + b.amount, 0), 0);
@@ -4766,6 +4934,107 @@
         return `${seg.color} ${start}deg ${end}deg`;
       });
       return `conic-gradient(${parts.join(", ")})`;
+    }
+
+    let selectedCalendarDay = new Date().getDate();
+
+    function selectCalendarDay(dayNum) {
+      selectedCalendarDay = Number(dayNum) || 1;
+      render();
+    }
+
+    function openRealMovementOnDay(dayNum) {
+      const d = Math.min(31, Math.max(1, Number(dayNum) || new Date().getDate()));
+      openMovementModal("expense", null, { title: "", amount: "" });
+      const dayInp = document.getElementById("movDay");
+      if (dayInp) dayInp.value = String(d);
+    }
+
+    function renderMonthlyCalendar(monthMovs, isMonthlyMode) {
+      const card = document.getElementById("monthlyCalendarCard");
+      if (!card) return;
+      if (!isMonthlyMode) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+
+      const totalDays = daysInMonth(state.year, state.selectedMonth);
+      const safeDay = Math.min(totalDays, Math.max(1, Number(selectedCalendarDay) || 1));
+      const firstJsDay = new Date(state.year, state.selectedMonth, 1).getDay();
+      const leadingBlanks = (firstJsDay + 6) % 7;
+
+      const now = new Date();
+      const isCurrentRealMonth = now.getFullYear() === state.year && now.getMonth() === state.selectedMonth;
+      const realTodayDay = now.getDate();
+
+      const byDay = {};
+      monthMovs.forEach(m => {
+        const d = Math.min(totalDays, Math.max(1, Number(m.day) || 1));
+        if (!byDay[d]) byDay[d] = [];
+        byDay[d].push(m);
+      });
+
+      const wkHeaders = t("weekdays").map(w => `<span>${w}</span>`).join("");
+      const cells = [];
+      for (let i = 0; i < leadingBlanks; i++) {
+        cells.push(`<div class="cal-day-btn empty"></div>`);
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const dayMovs = byDay[d] || [];
+        const hasInc = dayMovs.some(x => x.type === "income");
+        const hasExp = dayMovs.some(x => x.type === "expense");
+        const hasSav = dayMovs.some(x => x.type === "saving");
+        const dots = [
+          hasInc ? `<span class="cal-dot inc"></span>` : "",
+          hasExp ? `<span class="cal-dot exp"></span>` : "",
+          hasSav ? `<span class="cal-dot sav"></span>` : ""
+        ].join("");
+        const isSel = d === safeDay;
+        const isToday = isCurrentRealMonth && d === realTodayDay;
+        cells.push(`
+          <button type="button" class="cal-day-btn ${isSel ? "selected" : ""} ${isToday ? "is-today" : ""}" onclick="selectCalendarDay(${d})">
+            <span>${d}</span>
+            <span class="cal-dots">${dots}</span>
+          </button>
+        `);
+      }
+
+      const dayItems = byDay[safeDay] || [];
+      const dayInc = dayItems.filter(x => x.type === "income").reduce((s, x) => s + x.amount, 0);
+      const dayExp = dayItems.filter(x => x.type === "expense").reduce((s, x) => s + x.amount, 0);
+      const daySav = dayItems.filter(x => x.type === "saving").reduce((s, x) => s + x.amount, 0);
+      const mShort = t("months")[state.selectedMonth].slice(0, 3).toLowerCase();
+
+      const dayRowsHtml = dayItems.length
+        ? dayItems.map(m => {
+            const amtClass = m.type === "income" ? "pos" : (m.type === "saving" ? "sav" : "");
+            const prefix = m.type === "income" ? "+" : (m.type === "saving" ? "" : "-");
+            return `
+              <div class="row-item" onclick="openMovementModal('${m.type}', '${m.id}')">
+                <div class="row-main"><div class="row-title">${m.title}</div></div>
+                <div class="row-right"><div class="row-amt ${amtClass}">${prefix}${formatMoney(m.amount)}</div></div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="empty-state" style="padding:10px 4px;">${t("cal_no_day_movs")}</div>`;
+
+      card.innerHTML = `
+        <div class="sec-head" style="margin-bottom:6px;">
+          <span class="sec-title">${t("cal_title")}</span>
+          <span class="sec-meta">${safeDay} ${mShort} · +${formatMoney(dayInc)} / -${formatMoney(dayExp)} / ${formatMoney(daySav)}</span>
+        </div>
+        <div class="cal-grid-weekdays">${wkHeaders}</div>
+        <div class="cal-grid-days">${cells.join("")}</div>
+        <div class="cal-day-detail">
+          <div class="cal-day-detail-head">
+            <span class="sec-meta" style="font-weight:700; color:var(--ink);">${safeDay} ${mShort} ${state.year}</span>
+            <button type="button" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="openRealMovementOnDay(${safeDay})">${t("cal_add_here")}</button>
+          </div>
+          ${dayRowsHtml}
+        </div>
+      `;
     }
 
     function renderAnnualDonuts(scopedMovs, expTotal, totalSavings) {
@@ -5143,8 +5412,7 @@
     }
 
     function syncWithSystemClockIfEnabled() {
-      if (state.autoSyncClock === false) return;
-      const now = new Date();
+            const now = new Date();
       const curYr = now.getFullYear();
       const curMo = now.getMonth();
       const curDay = now.getDate();
@@ -5153,9 +5421,13 @@
         state.selectedMonth = curMo;
       }
       if (state.periodFrequency !== "monthly") {
-        const p2Base = clampDayToMonth(curYr, curMo, state.payday2 ?? 30);
-        const tol = Math.min(5, Math.max(0, Number(state.paydayWindowDays ?? 5) || 0));
-        state.period = (curDay >= Math.max(1, p2Base - tol)) ? "q2" : "q1";
+        if (!hasSecondPayrollIncome(curYr, curMo)) {
+          state.period = "q1";
+        } else {
+          const p2Base = clampDayToMonth(curYr, curMo, state.payday2 ?? 30);
+          const tol = Math.min(5, Math.max(0, Number(state.paydayWindowDays ?? 5) || 0));
+          state.period = (curDay >= Math.max(1, p2Base - tol)) ? "q2" : "q1";
+        }
       }
     }
 
@@ -5164,7 +5436,7 @@
     render();
     startSyncLoop();
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && state.autoSyncClock !== false) {
+      if (!document.hidden) {
         syncWithSystemClockIfEnabled();
         render();
       }
