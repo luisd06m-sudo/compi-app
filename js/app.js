@@ -2839,10 +2839,10 @@ function openDuoSyncModal() {
   const lang = state.language || "es";
   const e2eeNote = lang === "en"
     ? (readyForCloud
-        ? "🔒 End-to-end encrypted (AES-256-GCM) via Supabase. Only people with this secret code can read your Duo room."
-        : "🔒 Sign in to your account in Settings to sync Duo privately with end-to-end encryption.")
+        ? "🔒 End-to-end encrypted (AES-256-GCM). Only people with this secret code can read your Duo room."
+        : "🔒 Sign in with your email in Settings to sync Duo privately with end-to-end encryption.")
     : (readyForCloud
-        ? "🔒 Cifrado de extremo a extremo (AES-256-GCM) en Supabase. Solo quienes tengan este código secreto pueden leer la sala Dúo."
+        ? "🔒 Cifrado de extremo a extremo (AES-256-GCM). Solo quienes tengan este código secreto pueden leer la sala Dúo."
         : "🔒 Inicia sesión con tu correo en Ajustes para sincronizar Dúo en privado con cifrado de extremo a extremo.");
 
   showModalHtml(`
@@ -3222,17 +3222,8 @@ function openSettingsModal(resetDraft = true) {
 
     <div class="card-box field-group">
       <label class="field-label">${dt("account_session_lbl")}</label>
-      ${!sbCfg.configured ? `<div class="security-pill warn">${escapeHtml(st("cloud_cfg_missing"))}</div>` : `<div class="security-pill ok">✓ ${escapeHtml(st("cloud_cfg_ready"))}</div>`}
       ${authStatusFeedback ? `<div class="security-pill info">${escapeHtml(authStatusFeedback)}</div>` : ""}
       ${authBlock}
-      <details style="margin-top:4px;">
-        <summary style="font-size:12px; color:var(--ink-faint); cursor:pointer;">⚙️ ${escapeHtml(st("cloud_cfg_title"))}</summary>
-        <div class="field-group" style="margin-top:8px;">
-          <input id="sbUrlInput" class="input" type="url" placeholder="https://tu-proyecto.supabase.co" value="${escapeHtml(sbCfg.url || "")}" />
-          <input id="sbAnonInput" class="input" type="password" placeholder="Supabase anon public key" value="${escapeHtml(sbCfg.anonKey || "")}" />
-          <button type="button" class="btn-outline block" onclick="saveSupabaseServerConfig()">${escapeHtml(st("cloud_cfg_save"))}</button>
-        </div>
-      </details>
     </div>
 
     <div class="card-box field-group">
@@ -3409,20 +3400,6 @@ function setAuthUiMode(mode) {
   openSettingsModal(false);
 }
 
-function saveSupabaseServerConfig() {
-  syncDraftFromInputs();
-  const url = (document.getElementById("sbUrlInput")?.value || "").trim();
-  const key = (document.getElementById("sbAnonInput")?.value || "").trim();
-  try {
-    window.CompiConfig.setSupabaseConfig(url, key);
-    authStatusFeedback = "✓ " + st("cloud_cfg_ready");
-    scheduleNativeBackgroundSync();
-  } catch (err) {
-    authStatusFeedback = "⚠️ URL debe ser https://xxx.supabase.co y Anon Key válida.";
-  }
-  openSettingsModal(false);
-}
-
 async function submitEmailAuthAction() {
   syncDraftFromInputs();
   const email = (document.getElementById("authEmailInput")?.value || "").trim();
@@ -3430,7 +3407,10 @@ async function submitEmailAuthAction() {
   const vaultKey = (document.getElementById("authVaultKeyInput")?.value || "").trim();
 
   if (!window.CompiCloud || !window.CompiCloud.getConfig().configured) {
-    authStatusFeedback = "⚠️ " + st("cloud_cfg_missing");
+    const lang = (settingsDraft && settingsDraft.language) || state.language || "es";
+    authStatusFeedback = lang === "en"
+      ? "⚠️ Cloud sync is not available in this build. Please update the app."
+      : "⚠️ El servicio de cuentas en la nube no está disponible en esta versión. Verifica tu conexión o actualiza la app.";
     openSettingsModal(false);
     return;
   }

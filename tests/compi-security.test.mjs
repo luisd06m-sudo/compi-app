@@ -127,14 +127,27 @@ test("AppLock: salted PIN hashing, verification, and progressive cooldown", asyn
   assert.equal(CompiLock.loadConfig().enabled, false);
 });
 
-test("Config: validates Supabase URL and key cleanly", () => {
+test("Config: validates and normalizes all Supabase URL formats cleanly", () => {
   globalThis.localStorage.clear();
   assert.equal(CompiConfig.getSupabaseConfig().configured, false);
   assert.throws(() => CompiConfig.setSupabaseConfig("http://insecure.example.com", "short"));
 
+  assert.equal(
+    CompiConfig.normalizeSupabaseUrl("https://demo-project.supabase.co/rest/v1/"),
+    "https://demo-project.supabase.co"
+  );
+  assert.equal(
+    CompiConfig.normalizeSupabaseUrl("https://supabase.com/dashboard/project/abc123xyz/settings/api"),
+    "https://abc123xyz.supabase.co"
+  );
+  assert.equal(
+    CompiConfig.normalizeSupabaseUrl("  \"abc123xyz.supabase.co\"  "),
+    "https://abc123xyz.supabase.co"
+  );
+
   const updated = CompiConfig.setSupabaseConfig(
-    "https://demo-project.supabase.co/",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.testkey1234567890"
+    "https://demo-project.supabase.co/rest/v1",
+    "sb_publishable_abcdefghijklmnopqrstuvwxyz123456"
   );
   assert.equal(updated.configured, true);
   assert.equal(updated.url, "https://demo-project.supabase.co");

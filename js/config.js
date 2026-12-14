@@ -1,6 +1,6 @@
 /* Compi! Runtime Configuration
- * In production, set SUPABASE_URL and SUPABASE_ANON_KEY either here,
- * via GitHub Actions Secrets during APK build, or in Settings -> Cloud Server.
+ * SUPABASE_URL and SUPABASE_ANON_KEY are injected automatically during APK build
+ * from GitHub Actions Secrets (scripts/sync-android-assets.sh).
  */
 (function (global) {
   "use strict";
@@ -10,14 +10,49 @@
   const BUILD_DEFAULTS = {
     supabaseUrl: "__COMPI_SUPABASE_URL__",
     supabaseAnonKey: "__COMPI_SUPABASE_ANON_KEY__",
-    appVersion: "2.0.0",
+    appVersion: "2.0.1",
     appId: "com.compi.app"
   };
 
-  function cleanPlaceholder(val) {
+  function cleanValue(val) {
     if (!val || typeof val !== "string") return "";
-    if (val.startsWith("__COMPI_") && val.endsWith("__")) return "";
-    return val.trim();
+    const trimmed = val.trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+    if (!trimmed || (trimmed.startsWith("__COMPI_") && trimmed.endsWith("__"))) return "";
+    return trimmed;
+  }
+
+  function looksLikeKey(val) {
+    return /^(sb_publishable_|eyJ)/i.test(val);
+  }
+
+  function normalizeSupabaseUrl(raw) {
+    let s = cleanValue(raw);
+    if (!s) return "";
+
+    // Convert Supabase dashboard link (https://supabase.com/dashboard/project/<ref>/...)
+    const dashMatch = s.match(/supabase\.com\/dashboard\/project\/([a-z0-9_-]+)/i);
+    if (dashMatch && dashMatch[1]) {
+      return `https://${dashMatch[1].toLowerCase()}.supabase.co`;
+    }
+
+    // Add https:// if protocol was omitted (e.g. abcdefgh.supabase.co)
+    if (!/^https?:\/\//i.test(s)) {
+      if (/^[a-z0-9-]+\.supabase\.(co|in)(\/.*)?$/i.test(s)) {
+        s = "https://" + s;
+      } else {
+        return "";
+      }
+    }
+
+    try {
+      const parsed = new URL(s);
+      if (parsed.protocol !== "https:") return "";
+      const host = parsed.hostname.toLowerCase();
+      if (!host || !host.includes(".")) return "";
+      return `https://${host}`;
+    } catch (_) {
+      return "";
+    }
   }
 
   function loadRuntimeOverride() {
@@ -33,23 +68,33 @@
 
   function getSupabaseConfig() {
     const ov = loadRuntimeOverride();
-    const url = (ov.supabaseUrl || cleanPlaceholder(BUILD_DEFAULTS.supabaseUrl) || "").replace(/\/+$/, "");
-    const anonKey = (ov.supabaseAnonKey || cleanPlaceholder(BUILD_DEFAULTS.supabaseAnonKey) || "").trim();
+    let rawUrl = cleanValue(ov.supabaseUrl) || cleanValue(BUILD_DEFAULTS.supabaseUrl);
+    let rawKey = cleanValue(ov.supabaseAnonKey) || cleanValue(BUILD_DEFAULTS.supabaseAnonKey);
+
+    // Defensive guard in case URL and key were accidentally swapped in secrets
+    if (looksLikeKey(rawUrl) && /supabase\.(co|in|com)/i.test(rawKey)) {
+      const tmp = rawUrl;
+      rawUrl = rawKey;
+      rawKey = tmp;
+    }
+
+    const url = normalizeSupabaseUrl(rawUrl);
+    const anonKey = cleanValue(rawKey);
     return {
       url,
       anonKey,
-      configured: Boolean(url && anonKey && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))
+      configured: Boolean(url && anonKey && anonKey.length >= 20)
     };
   }
 
   function setSupabaseConfig(url, anonKey) {
-    const cleanUrl = String(url || "").trim().replace(/\/+$/, "");
-    const cleanKey = String(anonKey || "").trim();
-    if (!cleanUrl && !cleanKey) {
+    const cleanUrl = normalizeSupabaseUrl(url);
+    const cleanKey = cleanValue(anonKey);
+    if (!url && !anonKey) {
       try { global.localStorage.removeItem(STORAGE_OVERRIDE_KEY); } catch (_) {}
       return getSupabaseConfig();
     }
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cleanUrl)) {
+    if (!cleanUrl) {
       throw new Error("INVALID_SUPABASE_URL");
     }
     if (cleanKey.length < 20) {
@@ -67,6 +112,7 @@
   const CompiConfig = {
     appVersion: BUILD_DEFAULTS.appVersion,
     appId: BUILD_DEFAULTS.appId,
+    normalizeSupabaseUrl,
     getSupabaseConfig,
     setSupabaseConfig
   };
