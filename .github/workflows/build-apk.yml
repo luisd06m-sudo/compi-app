@@ -44,7 +44,7 @@ jobs:
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Rename Debug APK
+      - name: Package Debug APK
         run: |
           mkdir -p build-artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk build-artifacts/Compi-debug.apk
@@ -57,27 +57,27 @@ jobs:
           path: build-artifacts/Compi-debug.apk
           retention-days: 30
 
-      - name: Decode Release Keystore (if configured)
-        if: ${{ secrets.COMPI_KEYSTORE_BASE64 != '' }}
+      - name: Build Signed Release APK (if keystore secrets are configured)
+        id: release_apk
         env:
           COMPI_KEYSTORE_BASE64: ${{ secrets.COMPI_KEYSTORE_BASE64 }}
-        run: |
-          echo "$COMPI_KEYSTORE_BASE64" | base64 -d > android/release.keystore
-
-      - name: Build Signed Release APK (if keystore configured)
-        if: ${{ secrets.COMPI_KEYSTORE_BASE64 != '' }}
-        working-directory: android
-        env:
-          COMPI_KEYSTORE_PATH: release.keystore
           COMPI_KEYSTORE_PASSWORD: ${{ secrets.COMPI_KEYSTORE_PASSWORD }}
           COMPI_KEY_ALIAS: ${{ secrets.COMPI_KEY_ALIAS }}
           COMPI_KEY_PASSWORD: ${{ secrets.COMPI_KEY_PASSWORD }}
-        run: gradle assembleRelease --no-daemon
+        run: |
+          if [ -n "$COMPI_KEYSTORE_BASE64" ]; then
+            echo "$COMPI_KEYSTORE_BASE64" | base64 -d > android/release.keystore
+            COMPI_KEYSTORE_PATH=release.keystore gradle -p android assembleRelease --no-daemon
+            cp android/app/build/outputs/apk/release/app-release.apk build-artifacts/Compi-release.apk
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload Signed Release APK (if built)
-        if: ${{ secrets.COMPI_KEYSTORE_BASE64 != '' }}
+        if: steps.release_apk.outputs.built == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Compi-Android-Release-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: build-artifacts/Compi-release.apk
           retention-days: 90
