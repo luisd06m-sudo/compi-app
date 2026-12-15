@@ -116,3 +116,27 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.duo_rooms;
 exception when others then null; end $$;
+
+-- 5. Self-service permanent account deletion RPC
+-- Lets an authenticated user permanently delete their own vault, Duo memberships, and auth account.
+create or replace function public.delete_own_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'NOT_AUTHENTICATED';
+  end if;
+  delete from public.duo_members where user_id = uid;
+  delete from public.user_vaults where user_id = uid;
+  delete from auth.users where id = uid;
+end;
+$$;
+
+revoke all on function public.delete_own_account() from public;
+grant execute on function public.delete_own_account() to authenticated;
+

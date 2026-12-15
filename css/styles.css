@@ -1538,6 +1538,28 @@ nav.bottom-nav {
   }
 }
 
+@keyframes tabSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tabSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes fsSlideIn {
   from {
     opacity: 0;
@@ -1565,10 +1587,23 @@ body.light-theme .app {
 main {
   padding: 8px 18px 28px;
   gap: 16px;
+  touch-action: pan-y;
 }
 
 .tab-view:not(.hidden) {
-  animation: tabReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tabReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tab-view.swipe-from-right:not(.hidden) {
+  animation: tabSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tab-view.swipe-from-left:not(.hidden) {
+  animation: tabSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tab-view.swiping {
+  animation: none !important;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Crisp SVG icon sizing across buttons and badges */
@@ -2254,4 +2289,132 @@ body.light-theme .btn-google {
 .wt-google-btn:active {
   transform: scale(0.97);
 }
+
+/* Adaptive system navigation spacing (Android Gesture Bar vs 3-Button Navigation) */
+body.nav-mode-gestures .app {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-gestures nav.bottom-nav {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-gestures .toast-bar {
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+}
+
+body.nav-mode-buttons .app {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-buttons nav.bottom-nav {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-buttons .toast-bar {
+  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Financial Reports Export Modal */
+.report-preview-box {
+  background: var(--surface-muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.report-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.report-period-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.report-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.report-score-pill.good {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--green);
+}
+.report-score-pill.warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--amber);
+}
+.report-score-pill.alert {
+  background: rgba(244, 63, 94, 0.16);
+  color: var(--red);
+}
+.report-mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.report-mini-kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 9px;
+}
+.report-mini-kpi span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+}
+.report-mini-kpi strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.report-split-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+}
+.report-split-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+}
+.report-rec-item {
+  border-radius: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-left: 3.5px solid var(--accent);
+  background: var(--surface);
+}
+.report-rec-item.good { border-left-color: var(--green); }
+.report-rec-item.warn { border-left-color: var(--amber); }
+.report-rec-item.alert { border-left-color: var(--red); }
+.report-rec-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.report-rec-body {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+
 

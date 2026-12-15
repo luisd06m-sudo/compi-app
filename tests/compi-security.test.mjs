@@ -14,6 +14,7 @@ const CompiCrypto = require("../js/services/crypto.js");
 const CompiLock = require("../js/services/appLock.js");
 const CompiCloud = require("../js/services/supabase.js");
 const CompiBackground = require("../js/services/background.js");
+const CompiReports = require("../js/services/reports.js");
 
 function createMemoryStorage() {
   const store = new Map();
@@ -247,4 +248,129 @@ test("Cloud OAuth: PKCE verifier/challenge, Android & Web Google authorize URLs,
   const dec = await CompiCrypto.decryptJSON(enc, keyB, { aad: "compi-user:user-uuid-123" });
   assert.deepEqual(dec, vault);
 });
+
+test("Cloud Account Deletion: deletes via RPC and gracefully falls back to RLS wipe if RPC missing", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.localStorage.clear();
+    CompiConfig.setSupabaseConfig(
+      "https://demo-project.supabase.co",
+      "sb_publishable_abcdefghijklmnopqrstuvwxyz123456"
+    );
+
+    // 1. Unauthenticated call rejects cleanly
+    await assert.rejects(() => CompiCloud.deleteOwnAccount(), /NOT_AUTHENTICATED/);
+
+    const seedSession = () => {
+      const futureExp = Math.floor(Date.now() / 1000) + 3600;
+      globalThis.localStorage.setItem(
+        "compi_sb_session_v1",
+        JSON.stringify({
+          access_token: "test-jwt-token",
+          refresh_token: "test-refresh",
+          expires_at: futureExp,
+          user: { id: "user-del-1", email: "delete.me@example.com", provider: "google" }
+        })
+      );
+      CompiCloud.setVaultPassphrase("secret-vault-key", true);
+    };
+
+    // 2. Primary RPC path (/rest/v1/rpc/delete_own_account)
+    seedSession();
+    const rpcCalls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      rpcCalls.push({ url: String(url), method: init.method || "GET", auth: init.headers?.Authorization });
+      return new Response(null, { status: 204 });
+    };
+    const rpcRes = await CompiCloud.deleteOwnAccount();
+    assert.deepEqual(rpcRes, { ok: true, deletedAuthUser: true });
+    assert.equal(rpcCalls.length, 1);
+    assert.equal(rpcCalls[0].url, "https://demo-project.supabase.co/rest/v1/rpc/delete_own_account");
+    assert.equal(rpcCalls[0].method, "POST");
+    assert.equal(rpcCalls[0].auth, "Bearer test-jwt-token");
+    assert.equal(CompiCloud.getCurrentUser(), null);
+    assert.equal(CompiCloud.hasVaultPassphrase(), false);
+
+    // 3. Fallback path when RPC returns 404 PGRST202
+    seedSession();
+    const fallbackCalls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      fallbackCalls.push({ url: u, method: init.method || "GET" });
+      if (u.endsWith("/rest/v1/rpc/delete_own_account")) {
+        return new Response(JSON.stringify({ code: "PGRST202", message: "Could not find the function" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      return new Response(null, { status: 204 });
+    };
+    const fbRes = await CompiCloud.deleteOwnAccount();
+    assert.deepEqual(fbRes, { ok: true, deletedAuthUser: false });
+    assert.equal(fallbackCalls.some(c => c.method === "DELETE" && c.url.includes("/rest/v1/duo_members?user_id=eq.user-del-1")), true);
+    assert.equal(fallbackCalls.some(c => c.method === "DELETE" && c.url.includes("/rest/v1/user_vaults?user_id=eq.user-del-1")), true);
+    assert.equal(CompiCloud.getCurrentUser(), null);
+    assert.equal(CompiCloud.hasVaultPassphrase(), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Financial Reports: weekly/biweekly/monthly/annual analytics, recommendations, SVG PDF HTML & valid XLSX", () => {
+  const sampleState = {
+    userName: "Luis <script>alert(1)</script>",
+    language: "es",
+    currency: "COP",
+    year: 2026,
+    selectedMonth: 11,
+    period: "q1",
+    splitNeeds: 50,
+    splitWants: 30,
+    splitSavings: 20,
+    accounts: [{ id: "acc1", name: "Nequi", type: "Débito", balance: 1200000 }],
+    categories: [
+      { id: "c_rent", name: "Arriendo", bucket: "necesidades", budget: 800000 },
+      { id: "c_fun", name: "Salidas", bucket: "gustos", budget: 200000 }
+    ],
+    debts: [
+      { id: "d1", name: "Tarjeta Nu", debtType: "card", balance: 900000, quota: 450000 }
+    ],
+    movements: [
+      { id: "m1", type: "income", title: "Nómina Q1", amount: 2000000, year: 2026, month: 11, period: "q1", day: 15, accountId: "acc1" },
+      { id: "m2", type: "expense", title: "Arriendo", amount: 900000, year: 2026, month: 11, period: "q1", day: 14, accountId: "acc1", categoryId: "c_rent" },
+      { id: "m3", type: "expense", title: "Restaurante", amount: 750000, year: 2026, month: 11, period: "q1", day: 15, accountId: "acc1", categoryId: "c_fun" },
+      { id: "m4", type: "saving", title: "Fondo", amount: 150000, year: 2026, month: 11, period: "q1", day: 15, accountId: "acc1" }
+    ]
+  };
+
+  for (const period of ["weekly", "biweekly", "monthly", "annual"]) {
+    const rep = CompiReports.buildReportData(sampleState, period, new Date(2026, 11, 15));
+    assert.equal(rep.periodType, period);
+    assert.equal(rep.totalIncome, 2000000);
+    assert.equal(rep.totalExpense, 1650000);
+    assert.equal(rep.totalSaving, 150000);
+    assert.equal(rep.netBalance, 200000);
+    assert.ok(rep.recommendations.length >= 3, `Expected >=3 recommendations for ${period}`);
+    assert.ok(rep.healthScore >= 10 && rep.healthScore <= 100);
+  }
+
+  const monthly = CompiReports.buildReportData(sampleState, "monthly", new Date(2026, 11, 15));
+  const html = CompiReports.generateReportHtml(monthly);
+  assert.equal(html.includes("<script>alert(1)</script>"), false, "HTML report must escape XSS payloads");
+  assert.equal(html.includes("<svg"), true, "HTML PDF report must contain inline SVG charts");
+  assert.equal(html.includes("Restaurante"), true);
+
+  const xlsxBytes = CompiReports.generateReportXlsxBytes(monthly);
+  assert.ok(xlsxBytes instanceof Uint8Array && xlsxBytes.length > 1000);
+  // PKZIP signature PK\x03\x04
+  assert.equal(xlsxBytes[0], 0x50);
+  assert.equal(xlsxBytes[1], 0x4b);
+  assert.equal(xlsxBytes[2], 0x03);
+  assert.equal(xlsxBytes[3], 0x04);
+
+  const b64 = CompiReports.generateReportXlsxBase64(monthly);
+  assert.ok(b64.length > 500);
+});
+
+
 
