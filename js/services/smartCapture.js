@@ -245,9 +245,10 @@
       for (const kw of kws) {
         const kwNorm = norm(kw);
         if (!kwNorm) continue;
-        // Short keywords like "d1", "ara", "hm", "oma", "wom", "etb", "epm", "max", "bar" require word boundaries
-        if (kwNorm.length <= 3) {
-          const re = new RegExp(`(?:^|[^a-z0-9])${kwNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`, "i");
+        // Use word boundaries for Latin keywords so "exitoso" never matches supermarket "exito"
+        if (/^[a-z0-9\s]+$/.test(kwNorm)) {
+          const escaped = kwNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const re = new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, "i");
           if (re.test(n)) return topic;
         } else if (n.includes(kwNorm)) {
           return topic;
@@ -257,20 +258,62 @@
     return "";
   }
 
-  function matchBestCategory(title, categories, type = "expense") {
+  function normalizeMerchantKey(title) {
+    return norm(title)
+      .replace(/\*+\d+/g, " ")
+      .replace(/\b(bogota|medellin|cali|barranquilla|cartagena|bucaramanga|colombia|col|sas|ltda|sa)\b/g, " ")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 36);
+  }
+
+  function learnMerchantCategory(merchantMap, title, categoryId) {
+    const map = (merchantMap && typeof merchantMap === "object") ? { ...merchantMap } : {};
+    const key = normalizeMerchantKey(title);
+    if (!key || key.length < 3 || !categoryId) return map;
+    map[key] = categoryId;
+    // Cap memory at 150 most recent learned merchants
+    const keys = Object.keys(map);
+    if (keys.length > 150) {
+      delete map[keys[0]];
+    }
+    return map;
+  }
+
+  function matchBestCategory(title, categories, type = "expense", merchantMap = null) {
     const list = Array.isArray(categories) ? categories : [];
     const pool = list.filter((c) => (type === "saving" ? c.bucket === "ahorros" : c.bucket !== "ahorros"));
     const nTitle = norm(title);
     const topic = inferTopicFromText(title);
 
-    if (!pool.length) return { categoryId: "", categoryName: "", topic };
+    if (!pool.length) return { categoryId: "", categoryName: "", topic, learned: false };
+
+    // 0. Learned user preference memory (highest priority)
+    if (merchantMap && typeof merchantMap === "object") {
+      const mKey = normalizeMerchantKey(title);
+      if (mKey) {
+        const directLearnedId = merchantMap[mKey];
+        if (directLearnedId) {
+          const found = pool.find((c) => c.id === directLearnedId);
+          if (found) return { categoryId: found.id, categoryName: found.name, topic: topic || norm(found.name), learned: true };
+        }
+        // Prefix / substring match against learned merchant keys (e.g. "tienda don pedro" matches "tienda don pedro norte")
+        for (const [k, cid] of Object.entries(merchantMap)) {
+          if (k.length >= 4 && (mKey.includes(k) || k.includes(mKey))) {
+            const found = pool.find((c) => c.id === cid);
+            if (found) return { categoryId: found.id, categoryName: found.name, topic: topic || norm(found.name), learned: true };
+          }
+        }
+      }
+    }
 
     // 1. Direct match with user's own category name
     if (nTitle) {
       for (const c of pool) {
         const cNorm = norm(c.name);
         if (cNorm.length >= 3 && (nTitle.includes(cNorm) || cNorm.includes(nTitle))) {
-          return { categoryId: c.id, categoryName: c.name, topic: topic || cNorm };
+          return { categoryId: c.id, categoryName: c.name, topic: topic || cNorm, learned: false };
         }
       }
     }
@@ -282,13 +325,13 @@
         for (const c of pool) {
           const cNorm = norm(c.name);
           if (cNorm.includes(alias) || alias.includes(cNorm)) {
-            return { categoryId: c.id, categoryName: c.name, topic };
+            return { categoryId: c.id, categoryName: c.name, topic, learned: false };
           }
         }
       }
     }
 
-    return { categoryId: "", categoryName: "", topic };
+    return { categoryId: "", categoryName: "", topic, learned: false };
   }
 
   function matchBestAccount(bankHint, accounts) {
@@ -336,7 +379,7 @@
       cleanTitle = titleCase(cleanTitle);
     }
 
-    const catMatch = matchBestCategory(cleanTitle, stateObj.categories || [], type);
+    const catMatch = matchBestCategory(cleanTitle, stateObj.categories || [], type, stateObj.merchantCategoryMap);
     return {
       raw,
       type,
@@ -344,7 +387,8 @@
       title: cleanTitle,
       categoryId: catMatch.categoryId,
       categoryName: catMatch.categoryName,
-      topic: catMatch.topic
+      topic: catMatch.topic,
+      learned: catMatch.learned
     };
   }
 
@@ -423,7 +467,12 @@
     }
 
     const title = merchant || "Compra recibo";
-    const catMatch = matchBestCategory(`${title} ${rawText.slice(0, 200)}`, stateObj.categories || [], "expense");
+    const catMatch = matchBestCategory(
+      `${title} ${rawText.slice(0, 200)}`,
+      stateObj.categories || [],
+      "expense",
+      stateObj.merchantCategoryMap
+    );
 
     return {
       type: "expense",
@@ -432,11 +481,12 @@
       categoryId: catMatch.categoryId,
       categoryName: catMatch.categoryName,
       topic: catMatch.topic,
+      learned: catMatch.learned,
       rawText
     };
   }
 
-  /* ==================== 3. BANK PUSH NOTIFICATION PARSER (EXPENSES ONLY) ==================== */
+  /* ==================== 3. BANK PUSH NOTIFICATION PARSER (EXPENSES + SELF-TRANSFER + BRE-B) ==================== */
   const KNOWN_BANK_APPS = {
     "com.nequi.MobileApp": "Nequi",
     "com.davivienda.daviplataapp": "Daviplata",
@@ -473,9 +523,11 @@
 
   const BANK_ERROR_OR_IGNORE_RE = /\b(rechazad[oa]?|declinad[oa]?|fallid[oa]?|fallo|error|no\s+aprobad[oa]?|no\s+se\s+pudo|sin\s+fondos|saldo\s+insuficiente|fondos\s+insuficientes|cancelad[oa]?|reversad[oa]?|reverso|devolucion|anulada|anulado|intento\s+de|bloquead[oa]?|clave\s+dinamica|codigo\s+de\s+(seguridad|verificacion|acceso)|codigo\s+otp|\botp\b|token|verifica\s+tu|promocion|descuento|cashback|gana\s+hasta|cupon|invita\s+y\s+gana|recordatorio|vence\s+pronto|tu\s+extracto|declined|rejected|failed|insufficient|canceled|cancelled|refund|reversed|verification\s+code|security\s+code|recusad[oa]?|estorn[oa]|falhou|失敗|拒否|キャンセル|認証コード)\b/i;
 
-  const BANK_INCOME_RE = /\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|deposito\s+recibido|ingreso\s+a\s+tu|has\s+recibido|recibio|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|incoming\s+transfer|recebeu|deposito\s+recebido|pix\s+recebido|入金|受取|振り込まれ)\b/i;
+  const BANK_INCOME_RE = /\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|deposito\s+recibido|ingreso\s+a\s+tu|ingreso\s+bre-?b|has\s+recibido|recibio|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|incoming\s+transfer|recebeu|deposito\s+recebido|pix\s+recebido|入金|受取|振り込まれ)\b/i;
 
-  const BANK_EXPENSE_ACTION_RE = /\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|enviaste|transferiste|transferencia\s+exitosa|transferencia\s+realizada|debito\s+por|cargo\s+por|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|sent\s+\$|comprou|pagou|compra\s+aprovada|pix\s+enviado|debito\s+de|決済|ご利用|お支払い|引き落とし)\b/i;
+  const BANK_EXPENSE_ACTION_RE = /\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+bre-?b|pago\s+con\s+llave|pago\s+por\s+llave|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|sacaste|enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|con\s+llave|por\s+llave)|transferiste|transferencia\s+(?:exitosa|realizada|bre-?b|por\s+llave|con\s+llave|inmediata|por)|bre-?b|transfiya|debito\s+por|cargo\s+por|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|sent\s+\$|comprou|pagou|compra\s+aprovada|pix\s+enviado|debito\s+de|決済|ご利用|お支払い|引き落とし)\b/i;
+
+  const BANK_TRANSFER_RE = /\b(enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|con\s+llave|por\s+llave)|transferiste|transferencia|bre-?b|con\s+llave|por\s+llave|transfiya|pix\s+enviado)\b/i;
 
   function detectBankLabel(pkg, appName, title, text) {
     if (pkg && KNOWN_BANK_APPS[pkg]) return KNOWN_BANK_APPS[pkg];
@@ -516,13 +568,11 @@
 
   function extractBankAmount(text, currency = "COP") {
     const s = String(text || "");
-    // Prefer explicit currency-prefixed amounts ($, COP, USD, EUR, R$, S/, MXN, CLP, ARS, ¥)
     const explicit = s.match(/(?:cop|usd|mxn|eur|brl|clp|ars|pen|r\$|s\/|us\$|[$€¥])\s*\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|(?:cop|usd|mxn|eur|brl|clp|ars|pen|r\$|s\/|us\$|[$€¥])\s*\d+(?:[.,]\d{1,2})?/i);
     if (explicit) {
       const v = parseMoneyString(explicit[0], currency);
       if (v > 0) return v;
     }
-    // Fallback: amount after "por", "de", "of", "for"
     const afterPrep = s.match(/\b(?:por|de|of|for)\s+(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\b/i);
     if (afterPrep) {
       const v = parseMoneyString(afterPrep[1], currency);
@@ -533,21 +583,19 @@
 
   function extractMerchantFromPush(title, text, bankLabel) {
     const full = `${title || ""} ${text || ""}`.replace(/\s+/g, " ").trim();
-    // Look for "en <MERCHANT>" / "at <MERCHANT>" / "a <MERCHANT>" / "to <MERCHANT>"
     const patterns = [
-      /\b(?:en|at|no|na)\s+([A-Za-z0-9áéíóúñÁÉÍÓÚÑ&.*'/\- ]{2,42}?)(?:\s+(?:con|el|por|desde|usando|aprobada|aprobado|exitosa|exitoso|el\s+dia|tarjeta|t\.|cta|cuenta|with|using|on|via)\b|[.,;!?]|$)/i,
-      /\b(?:a|to|para)\s+([A-Za-z0-9áéíóúñÁÉÍÓÚÑ&.*'/\- ]{2,36}?)(?:\s+(?:con|por|desde|exitosa|aprobada|with|on)\b|[.,;!?]|$)/i
+      /\b(?:en|at|no|na)\s+([A-Za-z0-9áéíóúñÁÉÍÓÚÑ&.*'/\- ]{2,42}?)(?:\s+(?:con|el|por|desde|usando|aprobada|aprobado|exitosa|exitoso|el\s+dia|tarjeta|t\.|cta|cuenta|llave|bre-?b|with|using|on|via)\b|[.,;!?]|$)/i,
+      /\b(?:a\s+la\s+llave|a\s+llave|a|to|para)\s+([@A-Za-z0-9áéíóúñÁÉÍÓÚÑ&.*'/\- ]{2,38}?)(?:\s+(?:con|por|desde|exitosa|aprobada|bre-?b|en\s+bre-?b|with|on)\b|[.,;!?]|$)/i
     ];
     for (const re of patterns) {
       const m = full.match(re);
       if (m && m[1]) {
         const cleaned = m[1].replace(/\*+\d+/g, "").replace(/\s+/g, " ").trim();
-        if (cleaned.length >= 2 && !/^(tu|su|la|el|cuenta|tarjeta|cajero)$/i.test(cleaned)) {
-          return titleCase(cleaned.toLowerCase());
+        if (cleaned.length >= 2 && !/^(tu|su|la|el|cuenta|tarjeta|cajero|bre-?b|llave)$/i.test(cleaned)) {
+          return titleCase(cleaned);
         }
       }
     }
-    // Fallback: use bankLabel + short action
     return bankLabel ? `Gasto ${bankLabel}` : "Gasto bancario";
   }
 
@@ -557,7 +605,39 @@
     return `${amtKey}|${merchKey}`;
   }
 
-  function isDuplicateBankExpense(candidate, existingPending = [], recentMovements = [], windowMs = 120000) {
+  function detectRecurringMatch(merchant, amount, movements = [], nowTs = Date.now()) {
+    const mKey = normalizeMerchantKey(merchant);
+    if (!mKey || mKey.length < 3 || !Array.isArray(movements)) {
+      return { isRecurring: false, previousAmount: 0, priceIncreasePct: 0 };
+    }
+    const nowDate = new Date(nowTs);
+    const curYearMonth = nowDate.getFullYear() * 12 + nowDate.getMonth();
+    const amt = Number(amount) || 0;
+
+    for (const mov of movements) {
+      if (mov.type !== "expense") continue;
+      const movYM = (Number(mov.year) || nowDate.getFullYear()) * 12 + (typeof mov.month === "number" ? mov.month : nowDate.getMonth());
+      // Must be from a prior month (not the same day/month)
+      if (movYM >= curYearMonth) continue;
+      const prevKey = normalizeMerchantKey(mov.title);
+      if (!prevKey) continue;
+      if (prevKey === mKey || (prevKey.length >= 5 && (mKey.includes(prevKey) || prevKey.includes(mKey)))) {
+        const prevAmt = Number(mov.amount) || 0;
+        const pctDiff = prevAmt > 0 ? Math.round(((amt - prevAmt) / prevAmt) * 100) : 0;
+        // Same amount or up to +35% subscription hike
+        if (prevAmt > 0 && Math.abs(pctDiff) <= 35) {
+          return {
+            isRecurring: true,
+            previousAmount: prevAmt,
+            priceIncreasePct: pctDiff > 2 ? pctDiff : 0
+          };
+        }
+      }
+    }
+    return { isRecurring: false, previousAmount: 0, priceIncreasePct: 0 };
+  }
+
+  function classifyDuplicateStatus(candidate, existingPending = [], recentMovements = [], silentWindowMs = 120000, doubleChargeWindowMs = 720000) {
     const ts = Number(candidate.timestamp) || Date.now();
     const amt = Math.round(Number(candidate.amount) || 0);
     const fp = candidate.fingerprint || buildExpenseFingerprint(amt, candidate.title);
@@ -567,22 +647,26 @@
       const pTs = Number(p.timestamp) || 0;
       const pFp = p.fingerprint || buildExpenseFingerprint(pAmt, p.title);
       const diff = Math.abs(ts - pTs);
-      // Exact fingerprint within 15 minutes OR exact same amount within 2 minutes (e.g. Google Wallet + Bancolombia)
-      if (pFp === fp && diff <= 15 * 60 * 1000) return true;
-      if (pAmt === amt && diff <= windowMs) return true;
+      // Silent duplicate: same amount within 2 min (Google Wallet + Bancolombia) OR identical alert text
+      if (pAmt === amt && diff <= silentWindowMs) return "SILENT_DUPLICATE";
+      // Possible real POS double charge: same bank & merchant & exact amount 2–12 minutes later
+      if (pFp === fp && diff > silentWindowMs && diff <= doubleChargeWindowMs && p.bankName === candidate.bankName) {
+        return "POSSIBLE_DOUBLE_CHARGE";
+      }
+      if (pFp === fp && diff <= silentWindowMs) return "SILENT_DUPLICATE";
     }
 
-    // Also check already-saved movements from today with matching bank fingerprint or same amount within 2 minutes
     const candDate = new Date(ts);
     for (const m of (recentMovements || [])) {
       if (m.type !== "expense") continue;
       const mAmt = Math.round(Number(m.amount) || 0);
       if (mAmt !== amt) continue;
-      if (m.bankFingerprint && m.bankFingerprint === fp && m.bankTimestamp && Math.abs(ts - m.bankTimestamp) <= 15 * 60 * 1000) {
-        return true;
-      }
-      if (m.bankTimestamp && Math.abs(ts - m.bankTimestamp) <= windowMs) {
-        return true;
+      if (m.bankTimestamp) {
+        const diff = Math.abs(ts - m.bankTimestamp);
+        if (diff <= silentWindowMs) return "SILENT_DUPLICATE";
+        if (m.bankFingerprint === fp && diff > silentWindowMs && diff <= doubleChargeWindowMs) {
+          return "POSSIBLE_DOUBLE_CHARGE";
+        }
       }
       if (
         m.year === candDate.getFullYear() &&
@@ -590,13 +674,48 @@
         m.day === candDate.getDate() &&
         norm(m.title) === norm(candidate.title)
       ) {
-        return true;
+        return "SILENT_DUPLICATE";
       }
     }
-    return false;
+    return "UNIQUE";
   }
 
-  function parseBankPushNotification(notif, stateObj = {}, existingPending = []) {
+  function isDuplicateBankExpense(candidate, existingPending = [], recentMovements = [], windowMs = 120000) {
+    return classifyDuplicateStatus(candidate, existingPending, recentMovements, windowMs) === "SILENT_DUPLICATE";
+  }
+
+  function detectSelfTransferByRecipient(merchant, rawCombined, sourceBank, stateObj = {}) {
+    const accounts = Array.isArray(stateObj.accounts) ? stateObj.accounts : [];
+    const nMerch = norm(merchant);
+    const nCombined = norm(rawCombined);
+    const nSource = norm(sourceBank);
+
+    // Check if recipient matches another bank/account owned by the user (e.g. Bancolombia -> Nequi)
+    for (const acc of accounts) {
+      const aNorm = norm(acc.name);
+      if (aNorm.length < 3 || aNorm === nSource) continue;
+      if (nMerch.includes(aNorm) || new RegExp(`\\b(a|hacia|para)\\s+(mi\\s+)?${aNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(nCombined)) {
+        return { isSelf: true, toBank: acc.name, toAccountId: acc.id };
+      }
+    }
+
+    // Check if transfer recipient matches the user's own name (e.g. "Enviaste $200.000 a Luis" when userName is "Luis")
+    const userName = norm(stateObj.userName || "");
+    if (userName.length >= 4) {
+      const firstWord = userName.split(" ")[0];
+      if (
+        (nMerch === userName || (firstWord.length >= 4 && new RegExp(`\\b${firstWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(nMerch))) &&
+        /\b(enviaste|pasaste|transferiste|transferencia|bre-?b|llave)\b/i.test(nCombined)
+      ) {
+        const otherAcc = accounts.find((a) => norm(a.name) !== nSource);
+        return { isSelf: true, toBank: otherAcc ? otherAcc.name : "", toAccountId: otherAcc ? otherAcc.id : "" };
+      }
+    }
+
+    return { isSelf: false, toBank: "", toAccountId: "" };
+  }
+
+  function parseBankPushNotification(notif, stateObj = {}, existingPending = [], recentIncomes = []) {
     if (!notif || typeof notif !== "object") return { accepted: false, reason: "INVALID" };
 
     const pkg = String(notif.pkg || "").trim();
@@ -606,6 +725,7 @@
     const timestamp = Number(notif.timestamp) || Date.now();
     const combinedRaw = `${title} ${text}`.trim();
     const combinedNorm = norm(combinedRaw);
+    const currency = stateObj.currency || "COP";
 
     if (!combinedNorm) return { accepted: false, reason: "EMPTY" };
 
@@ -614,62 +734,176 @@
       return { accepted: false, reason: "ERROR_OR_IGNORED" };
     }
 
-    // 2. Expenses ONLY — reject incoming transfers / deposits / salaries
-    if (BANK_INCOME_RE.test(combinedNorm)) {
-      return { accepted: false, reason: "INCOME_IGNORED" };
+    const bankLabel = detectBankLabel(pkg, appName, title, text);
+
+    // 2. Incoming transfer/deposit -> NEVER register as expense, but expose incomeHint so we can detect self-transfers!
+    if (notif.kind === "income_hint" || BANK_INCOME_RE.test(combinedNorm)) {
+      const incAmt = extractBankAmount(combinedRaw, currency);
+      return {
+        accepted: false,
+        reason: "INCOME_IGNORED",
+        incomeHint: incAmt > 0
+          ? { amount: incAmt, bankName: bankLabel, pkg, accountId: matchBestAccount(bankLabel, stateObj.accounts || []), timestamp }
+          : null
+      };
     }
 
-    // 3. Require explicit expense/payment verb (prevents random balance/info alerts)
+    // 3. Require explicit expense / payment / Bre-B transfer verb
     if (!BANK_EXPENSE_ACTION_RE.test(combinedNorm)) {
       return { accepted: false, reason: "NOT_EXPENSE_ACTION" };
     }
 
-    const currency = stateObj.currency || "COP";
     const amount = extractBankAmount(combinedRaw, currency);
     if (!amount || amount <= 0) {
       return { accepted: false, reason: "NO_AMOUNT" };
     }
 
-    const bankLabel = detectBankLabel(pkg, appName, title, text);
     const merchant = extractMerchantFromPush(title, text, bankLabel);
     const fingerprint = buildExpenseFingerprint(amount, merchant);
+    const isBreB = /\b(bre-?b|con\s+llave|por\s+llave|transfiya)\b/i.test(combinedNorm);
+    const isTransferLike = BANK_TRANSFER_RE.test(combinedNorm);
 
-    const catMatch = matchBestCategory(`${merchant} ${combinedRaw}`, stateObj.categories || [], "expense");
     const accountId = matchBestAccount(bankLabel, stateObj.accounts || []);
+
+    // 4. Detect self-transfer (Own Account A -> Own Account B)
+    let selfTransfer = { isSelf: false, toBank: "", toAccountId: "" };
+    if (isTransferLike) {
+      // Rule A: matching incoming receipt at another bank within 180 seconds
+      const matchedInc = (recentIncomes || []).find((inc) =>
+        Math.round(Number(inc.amount) || 0) === Math.round(amount) &&
+        norm(inc.bankName) !== norm(bankLabel) &&
+        Math.abs(timestamp - (Number(inc.timestamp) || 0)) <= 180000
+      );
+      if (matchedInc) {
+        selfTransfer = {
+          isSelf: true,
+          toBank: matchedInc.bankName,
+          toAccountId: matchedInc.accountId || matchBestAccount(matchedInc.bankName, stateObj.accounts || [])
+        };
+      } else {
+        // Rule B: recipient name matches user's own name or another owned account name
+        selfTransfer = detectSelfTransferByRecipient(merchant, combinedRaw, bankLabel, stateObj);
+      }
+    }
+
+    const catMatch = selfTransfer.isSelf
+      ? { categoryId: "", categoryName: "", topic: "", learned: false }
+      : matchBestCategory(`${merchant} ${combinedRaw}`, stateObj.categories || [], "expense", stateObj.merchantCategoryMap);
+
+    const recurring = selfTransfer.isSelf
+      ? { isRecurring: false, previousAmount: 0, priceIncreasePct: 0 }
+      : detectRecurringMatch(merchant, amount, stateObj.movements || [], timestamp);
 
     const expense = {
       id: notif.id || `bnk_${timestamp}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: selfTransfer.isSelf ? "self_transfer" : "expense",
       type: "expense",
-      title: merchant,
+      title: selfTransfer.isSelf
+        ? `${bankLabel} → ${selfTransfer.toBank || merchant}`
+        : merchant,
       amount,
       bankName: bankLabel,
+      toBankName: selfTransfer.toBank || "",
       pkg,
+      isBreB,
       categoryId: catMatch.categoryId,
       categoryName: catMatch.categoryName,
       topic: catMatch.topic,
+      learnedCategory: Boolean(catMatch.learned),
       accountId,
+      toAccountId: selfTransfer.toAccountId || "",
+      isRecurring: recurring.isRecurring,
+      priceIncreasePct: recurring.priceIncreasePct,
+      possibleDoubleCharge: false,
       fingerprint,
       timestamp,
       rawSummary: combinedRaw.slice(0, 140)
     };
 
-    if (isDuplicateBankExpense(expense, existingPending, stateObj.movements || [])) {
+    const dupStatus = classifyDuplicateStatus(expense, existingPending, stateObj.movements || []);
+    if (dupStatus === "SILENT_DUPLICATE") {
       return { accepted: false, reason: "DUPLICATE", duplicate: true, expense };
     }
+    if (dupStatus === "POSSIBLE_DOUBLE_CHARGE") {
+      expense.possibleDoubleCharge = true;
+    }
 
-    return { accepted: true, reason: "OK", expense };
+    return { accepted: true, reason: selfTransfer.isSelf ? "SELF_TRANSFER" : "OK", expense };
+  }
+
+  /**
+   * Processes a batch of queued bank push notifications together so cross-bank
+   * outgoing + incoming pairs (e.g. Bancolombia -> Nequi via Bre-B within 3 min)
+   * are automatically reconciled as self-transfers instead of expenses.
+   */
+  function processBankPushBatch(notifications, stateObj = {}, existingPending = []) {
+    const rawList = Array.isArray(notifications) ? notifications : [];
+    const pendingCopy = Array.isArray(existingPending) ? existingPending.map((x) => ({ ...x })) : [];
+    const incomeHints = [];
+    const outgoingNotifs = [];
+
+    // First pass: collect incoming receipts (used only for cross-bank self-transfer pairing)
+    for (const notif of rawList) {
+      const probe = parseBankPushNotification(notif, stateObj, [], []);
+      if (probe.incomeHint) {
+        incomeHints.push(probe.incomeHint);
+      } else {
+        outgoingNotifs.push(notif);
+      }
+    }
+
+    // Reconcile any already-pending outgoing transfer in the inbox against newly arrived income hints
+    let reconciledExisting = 0;
+    for (const inc of incomeHints) {
+      for (const p of pendingCopy) {
+        if (p.kind === "self_transfer") continue;
+        if (
+          Math.round(Number(p.amount) || 0) === Math.round(inc.amount) &&
+          norm(p.bankName) !== norm(inc.bankName) &&
+          Math.abs((Number(p.timestamp) || 0) - (Number(inc.timestamp) || 0)) <= 180000
+        ) {
+          p.kind = "self_transfer";
+          p.toBankName = inc.bankName;
+          p.toAccountId = inc.accountId || matchBestAccount(inc.bankName, stateObj.accounts || []);
+          p.title = `${p.bankName} → ${inc.bankName}`;
+          p.categoryId = "";
+          p.categoryName = "";
+          reconciledExisting++;
+        }
+      }
+    }
+
+    const acceptedItems = [];
+    for (const notif of outgoingNotifs) {
+      const res = parseBankPushNotification(notif, stateObj, [...pendingCopy, ...acceptedItems], incomeHints);
+      if (res.accepted && res.expense) {
+        acceptedItems.push(res.expense);
+      }
+    }
+
+    return {
+      acceptedItems,
+      updatedExistingPending: pendingCopy,
+      reconciledExisting,
+      incomeHintsCount: incomeHints.length
+    };
   }
 
   const CompiSmartCapture = {
     parseMoneyString,
+    normalizeMerchantKey,
+    learnMerchantCategory,
     inferTopicFromText,
     matchBestCategory,
     matchBestAccount,
     parseVoiceTranscript,
     parseReceiptText,
     parseBankPushNotification,
+    processBankPushBatch,
+    detectRecurringMatch,
     buildExpenseFingerprint,
     isDuplicateBankExpense,
+    classifyDuplicateStatus,
     KNOWN_BANK_APPS
   };
 
