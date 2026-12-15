@@ -3651,7 +3651,13 @@ const SETTINGS_EXTRA_I18N = {
     wrapped_rate_lbl: "Tasa de ahorro",
     wrapped_streak_lbl: "Días activos",
     wrapped_moves_lbl: "Movimientos",
-    wrapped_img_toast: "✓ Tarjeta lista para compartir"
+    wrapped_img_toast: "✓ Tarjeta lista para compartir",
+    hero_flip_avail: "Disponible",
+    hero_committed_short: "Comprometido",
+    hero_per_day_short: "Por día",
+    hero_next_pay_short: "Próximo pago",
+    hero_tap_detail: "Toca para ver Saldo libre",
+    debt_plan_empty_hint: "Al agregar una tarjeta o préstamo, aquí se activa tu plan para salir de deudas y el semáforo de fecha de corte."
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3965,7 +3971,13 @@ const SETTINGS_EXTRA_I18N = {
     wrapped_rate_lbl: "Savings rate",
     wrapped_streak_lbl: "Active days",
     wrapped_moves_lbl: "Transactions",
-    wrapped_img_toast: "✓ Card ready to share"
+    wrapped_img_toast: "✓ Card ready to share",
+    hero_flip_avail: "Available",
+    hero_committed_short: "Committed",
+    hero_per_day_short: "Per day",
+    hero_next_pay_short: "Next payday",
+    hero_tap_detail: "Tap for Free balance",
+    debt_plan_empty_hint: "Add a credit card or loan to unlock your debt payoff plan and cutoff date advisor."
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -4279,7 +4291,13 @@ const SETTINGS_EXTRA_I18N = {
     wrapped_rate_lbl: "Taxa de poupança",
     wrapped_streak_lbl: "Dias ativos",
     wrapped_moves_lbl: "Movimentos",
-    wrapped_img_toast: "✓ Cartão pronto para compartilhar"
+    wrapped_img_toast: "✓ Cartão pronto para compartilhar",
+    hero_flip_avail: "Disponível",
+    hero_committed_short: "Comprometido",
+    hero_per_day_short: "Por dia",
+    hero_next_pay_short: "Próx. pago",
+    hero_tap_detail: "Toque para Saldo livre",
+    debt_plan_empty_hint: "Ao adicionar um cartão ou empréstimo, seu plano de quitação e semáforo de fechamento são ativados aqui."
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -4593,7 +4611,13 @@ const SETTINGS_EXTRA_I18N = {
     wrapped_rate_lbl: "貯蓄率",
     wrapped_streak_lbl: "アクティブ日数",
     wrapped_moves_lbl: "記録数",
-    wrapped_img_toast: "✓ シェア用カードを保存しました"
+    wrapped_img_toast: "✓ シェア用カードを保存しました",
+    hero_flip_avail: "利用可能",
+    hero_committed_short: "予定支出",
+    hero_per_day_short: "1日あたり",
+    hero_next_pay_short: "次回収入",
+    hero_tap_detail: "タップで自由残高を表示",
+    debt_plan_empty_hint: "カードやローンを追加すると、完済プランと締め日ガイドが自動的に表示されます。"
   }
 };
 
@@ -6143,8 +6167,8 @@ function renderResumen() {
   if (splitBtnEl) splitBtnEl.textContent = `🧾 ${tx("split_btn_short")}`;
   const searchInpEl = document.getElementById("movementsSearchInput");
   if (searchInpEl) searchInpEl.placeholder = tx("mov_search_ph");
-  const searchToggleBtn = document.getElementById("movSearchToggleBtn");
-  if (searchToggleBtn) searchToggleBtn.classList.toggle("active", Boolean(movementsSearchOpen || movementsSearchQuery));
+  const searchClearBtn = document.getElementById("movSearchClearBtn");
+  if (searchClearBtn) searchClearBtn.classList.toggle("hidden", !(movementsSearchQuery || "").trim());
 
   const queryNorm = (movementsSearchQuery || "").trim().toLowerCase();
   let baseMovs = state.selectedAccountFilter ? periodMovs.filter(m => m.accountId === state.selectedAccountFilter) : periodMovs;
@@ -6620,6 +6644,17 @@ function renderDeudas() {
 
   renderDebtStrategyCard();
 
+  const peerSplitBar = document.getElementById("debtPeerSplitBar");
+  if (peerSplitBar) {
+    if (state.debtFilter === "peer") {
+      peerSplitBar.classList.remove("hidden");
+      peerSplitBar.innerHTML = `<button type="button" class="mov-split-cta" onclick="openSplitBillModal()">🧾 ${escapeHtml(tx("split_title"))}</button>`;
+    } else {
+      peerSplitBar.classList.add("hidden");
+      peerSplitBar.innerHTML = "";
+    }
+  }
+
   const filtered = state.debts.filter(d => {
     const dtype = d.debtType || "loan";
     if (state.debtFilter === "card") return dtype === "card";
@@ -6629,11 +6664,15 @@ function renderDeudas() {
 
   const listEl = document.getElementById("debtsList");
   if (!filtered.length) {
+    const extraHint = state.debtFilter !== "peer"
+      ? `<div class="onboarding-empty-sub" style="margin-top:4px; opacity:0.85;">🧭 ${escapeHtml(tx("debt_plan_empty_hint"))}</div>`
+      : "";
     listEl.innerHTML = `
       <div class="onboarding-empty-card">
         <div class="onboarding-empty-ico">${UI_SVG.checkCircle}</div>
         <div class="onboarding-empty-title">${t("no_debts")}</div>
         <div class="onboarding-empty-sub">${escapeHtml(tx("empty_debt_sub"))}</div>
+        ${extraHint}
         <button type="button" class="btn-dark" onclick="openDebtModal()">+ ${escapeHtml(tx("empty_add_debt"))}</button>
       </div>`;
     return;
@@ -6984,8 +7023,9 @@ function renderAnual() {
   const annualWrappedBtn = document.getElementById("annualWrappedBtn");
   if (annualWrappedBtn) {
     annualWrappedBtn.textContent = `✨ ${tx("wrapped_btn")}`;
+    annualWrappedBtn.classList.toggle("hidden", !isMonthly);
   }
-  renderMonthComparisonStrip();
+  renderMonthComparisonStrip(isMonthly);
   document.getElementById("annualBucketsTitle").textContent = isMonthly
     ? `${t("budget_cut")} · ${months[state.selectedMonth]}`
     : t("annual_distribution");
@@ -8207,7 +8247,10 @@ window.__compiOnWidgetQueue = function () {
   ingestNativeWidgetExpenses();
 };
 
+let isAppBootstrapped = false;
+
 function handleAppForegroundResume() {
+  if (!isAppBootstrapped) return;
   if (window.CompiLock && typeof window.CompiLock.checkAutoLockOnResume === "function") {
     window.CompiLock.checkAutoLockOnResume();
   }
@@ -8942,7 +8985,8 @@ function confirmPocketTransfer(pocketId, mode) {
    v3.0 Boot Splash, Saldo Libre, Search, Split Bill,
    Month Comparison, Debt Payoff Planner & Monthly Wrapped
    ========================================================= */
-let movementsSearchOpen = false;
+let movimientosSearchPlaceholderGuard = null;
+let resumenHeroFace = "available";
 let movementsSearchQuery = "";
 let debtPlanStrategy = "snowball";
 let debtPlanExtraMonthly = 0;
@@ -8961,28 +9005,77 @@ function dismissBootSplash() {
 }
 setTimeout(dismissBootSplash, 1800);
 
-/* --- Point 1: Saldo libre (Option A integrated inside Resumen hero card) --- */
+/* --- Point 1: Interactive 2-Face Hero Card (Disponible total <-> Saldo libre) --- */
+function toggleResumenHeroFace() {
+  resumenHeroFace = resumenHeroFace === "available" ? "saldo_libre" : "available";
+  renderSaldoLibreLine();
+}
+
 function renderSaldoLibreLine() {
-  const el = document.getElementById("saldoLibreLine");
-  if (!el || !window.CompiInsightsV3) return;
+  if (!window.CompiInsightsV3) return;
   const info = window.CompiInsightsV3.computeSaldoLibre(state, new Date());
-  if (info.availableTotal <= 0 && info.committedTotal <= 0) {
-    el.classList.add("hidden");
-    return;
+  const faceAvail = document.getElementById("heroFaceAvailable");
+  const faceFree = document.getElementById("heroFaceSaldoLibre");
+  if (faceAvail && faceFree) {
+    faceAvail.classList.toggle("hidden", resumenHeroFace !== "available");
+    faceFree.classList.toggle("hidden", resumenHeroFace !== "saldo_libre");
   }
+
+  const toSaldoChip = document.getElementById("heroToSaldoChip");
+  if (toSaldoChip) toSaldoChip.textContent = `⇄ ${tx("saldo_libre_lbl")}`;
+  const toAvailChip = document.getElementById("heroToAvailChip");
+  if (toAvailChip) toAvailChip.textContent = `⇄ ${tx("hero_flip_avail")}`;
+  const freeTitle = document.getElementById("heroSaldoLibreTitle");
+  if (freeTitle) freeTitle.textContent = tx("saldo_libre_lbl");
+  const detailBtn = document.getElementById("heroSaldoDetailBtn");
+  if (detailBtn) detailBtn.textContent = tx("ant_alert_cta");
+
+  const valText = info.saldoLibre < 0
+    ? `-${formatMoney(Math.abs(info.saldoLibre))}`
+    : formatMoney(info.saldoLibre);
+
+  // Populate Face 2 (Saldo libre) values & localized labels
+  const freeValEl = document.getElementById("heroSaldoLibreVal");
+  if (freeValEl) {
+    freeValEl.textContent = valText;
+    freeValEl.style.color = info.saldoLibre < 0 ? "#F87171" : (info.committedTotal > 0 && info.saldoLibre < info.availableTotal * 0.3 ? "#FBBF24" : "");
+  }
+  const freeCurrEl = document.getElementById("heroSaldoLibreCurrencyCode");
+  if (freeCurrEl) freeCurrEl.textContent = state.currency || "COP";
+  const commLbl = document.getElementById("heroCommittedLbl");
+  if (commLbl) commLbl.textContent = tx("hero_committed_short");
+  const commVal = document.getElementById("heroCommittedVal");
+  if (commVal) commVal.textContent = `-${formatMoney(info.committedTotal)}`;
+  const dailyLbl = document.getElementById("heroDailySafeLbl");
+  if (dailyLbl) dailyLbl.textContent = tx("hero_per_day_short");
+  const dailyVal = document.getElementById("heroDailySafeVal");
+  if (dailyVal) dailyVal.textContent = formatMoney(info.dailySafeBudget);
+  const daysLbl = document.getElementById("heroDaysPaydayLbl");
+  if (daysLbl) daysLbl.textContent = tx("hero_next_pay_short");
+  const daysVal = document.getElementById("heroDaysPaydayVal");
+  if (daysVal) daysVal.textContent = `${info.daysUntilNextPayday} d`;
+
+  // Populate Face 1 integrated subtle strip (always visible so user discovers Saldo libre immediately)
+  const el = document.getElementById("saldoLibreLine");
+  if (!el) return;
   el.classList.remove("hidden", "tight", "neg");
   if (info.saldoLibre < 0) el.classList.add("neg");
   else if (info.committedTotal > 0 && info.saldoLibre < info.availableTotal * 0.3) el.classList.add("tight");
 
+  if (info.availableTotal <= 0 && info.committedTotal <= 0) {
+    el.innerHTML = `
+      <span>${escapeHtml(tx("saldo_libre_lbl"))}: <strong>${formatMoney(0)}</strong> · ${escapeHtml(tx("hero_tap_detail"))}</span>
+      <span style="opacity:0.7;">⇄</span>
+    `;
+    return;
+  }
+
   const dailyPart = info.dailySafeBudget > 0
     ? ` · ${tx("saldo_libre_per_day").replace("{amt}", formatMoney(info.dailySafeBudget))}`
     : "";
-  const valText = info.saldoLibre < 0
-    ? `-${formatMoney(Math.abs(info.saldoLibre))}`
-    : formatMoney(info.saldoLibre);
   el.innerHTML = `
     <span>${escapeHtml(tx("saldo_libre_lbl"))}: <strong>${valText}</strong>${escapeHtml(dailyPart)}</span>
-    <span style="opacity:0.7;">›</span>
+    <span style="opacity:0.7;">⇄</span>
   `;
 }
 
@@ -9044,20 +9137,6 @@ function openSaldoLibreModal() {
 }
 
 /* --- Point 2: Movements Instant Search & Month-over-Month Comparison --- */
-function toggleMovementsSearch() {
-  movementsSearchOpen = !movementsSearchOpen;
-  const wrap = document.getElementById("movementsSearchWrap");
-  if (wrap) wrap.classList.toggle("hidden", !movementsSearchOpen);
-  const inp = document.getElementById("movementsSearchInput");
-  if (movementsSearchOpen && inp) {
-    setTimeout(() => inp.focus(), 50);
-  } else if (!movementsSearchOpen && movementsSearchQuery) {
-    movementsSearchQuery = "";
-    if (inp) inp.value = "";
-    renderResumen();
-  }
-}
-
 function onMovementsSearchInput(val) {
   movementsSearchQuery = String(val || "");
   renderResumen();
@@ -9065,17 +9144,19 @@ function onMovementsSearchInput(val) {
 
 function clearMovementsSearch() {
   movementsSearchQuery = "";
-  movementsSearchOpen = false;
   const inp = document.getElementById("movementsSearchInput");
   if (inp) inp.value = "";
-  const wrap = document.getElementById("movementsSearchWrap");
-  if (wrap) wrap.classList.add("hidden");
   renderResumen();
 }
 
-function renderMonthComparisonStrip() {
+function renderMonthComparisonStrip(isMonthly = true) {
   const el = document.getElementById("monthComparisonStrip");
   if (!el || !window.CompiInsightsV3) return;
+  if (!isMonthly) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
   const comp = window.CompiInsightsV3.computeMonthComparison(state);
   if (!comp.hasPrev) {
     el.classList.add("hidden");
@@ -9455,6 +9536,16 @@ async function bootstrapCompiApp() {
   syncWithSystemClockIfEnabled();
   syncHeaderDateSelector();
   render();
+
+  // 4b. Show welcome tutorial before revealing dashboard on very first run (zero dashboard flash)
+  const tutorialFlagSeen = Boolean(state.tutorialSeen) || (() => {
+    try { return localStorage.getItem("compi_tutorial_seen") === "1"; } catch (e) { return false; }
+  })();
+  if (!tutorialFlagSeen) {
+    openWelcomeTutorial(0);
+  }
+
+  isAppBootstrapped = true;
   dismissBootSplash();
   startSyncLoop();
 
@@ -9488,14 +9579,6 @@ async function bootstrapCompiApp() {
   // 6. Sync with cloud & Android WorkManager background scheduler
   syncCloudVaultOnResume();
   scheduleNativeBackgroundSync();
-
-  // 6. Show tutorial on very first run
-  const tutorialFlagSeen = Boolean(state.tutorialSeen) || (() => {
-    try { return localStorage.getItem("compi_tutorial_seen") === "1"; } catch (e) { return false; }
-  })();
-  if (!tutorialFlagSeen) {
-    openWelcomeTutorial(0);
-  }
 
   // 7. Register PWA Service Worker on Web (skip inside native Android APK WebView)
   const isNative = window.CompiBackground && window.CompiBackground.isNativeAndroid();
