@@ -21,11 +21,16 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-2.9"
+    fun getPlatformInfo(): String = "android-native-2.10"
 
     @JavascriptInterface
     fun updateHomeWidget(jsonPayload: String) {
         CompiWidgetProvider.saveSnapshotAndRefresh(activity, jsonPayload)
+    }
+
+    @JavascriptInterface
+    fun consumePendingWidgetExpenses(): String {
+        return CompiWidgetProvider.consumeQueueJson(activity)
     }
 
     @JavascriptInterface
@@ -35,6 +40,13 @@ class CompiBridge(private val activity: MainActivity) {
     fun startVoiceCapture(langTag: String) {
         activity.runOnUiThread {
             activity.startVoiceCapture(langTag)
+        }
+    }
+
+    @JavascriptInterface
+    fun stopVoiceCapture() {
+        activity.runOnUiThread {
+            activity.stopVoiceCapture()
         }
     }
 

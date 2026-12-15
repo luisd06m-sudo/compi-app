@@ -2851,18 +2851,39 @@ function clearCheckedMarket() {
   saveState(true);
 }
 
+const DUO_GOAL_ICONS = ["✈️", "🏠", "🚗", "💍", "🌴", "🎓", "💻", "🎉", "🛡️", "🐾", "🛋️", "🎯"];
+let activeDuoGoalIcon = "🎯";
+
+function selectDuoGoalIcon(icon) {
+  activeDuoGoalIcon = icon || "🎯";
+  document.querySelectorAll(".duo-goal-icon-opt").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-icon") === activeDuoGoalIcon);
+  });
+}
+
 function openGoalModal(goalId = null) {
   const g = goalId ? state.duoGoals.find(x => x.id === goalId) : null;
+  activeDuoGoalIcon = (g && g.icon) ? g.icon : "🎯";
   showModalHtml(`
     <div class="modal-head">
       <span class="modal-title">${g ? t("edit_record_title") : t("create_goal")}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="goalTitle" class="input" type="text" placeholder="${t("goal_title_ph")}" value="${g ? g.title : ""}" />
+      <label class="row-sub">${escapeHtml(tx("duo_goal_icon_lbl"))}</label>
+      <div class="pocket-icon-grid">
+        ${DUO_GOAL_ICONS.map((ico) => `
+          <button type="button" class="pocket-icon-opt duo-goal-icon-opt ${ico === activeDuoGoalIcon ? "active" : ""}" data-icon="${ico}" onclick="selectDuoGoalIcon('${ico}')">${ico}</button>
+        `).join("")}
+      </div>
+      <input id="goalTitle" class="input" type="text" placeholder="${t("goal_title_ph")}" value="${g ? escapeHtml(g.title) : ""}" />
       <input id="goalTarget" class="input" type="text" inputmode="decimal" placeholder="${t("goal_target_ph")}" value="${g ? g.target : ""}" />
-      <button class="btn-dark" onclick="saveGoal('${g ? g.id : ""}')">${t("save_btn")}</button>
-      ${g ? `<button class="btn-danger" onclick="deleteGoal('${g.id}')">${t("delete_btn")}</button>` : ""}
+      <label class="row-sub">${escapeHtml(tx("duo_goal_date_lbl"))}</label>
+      <input id="goalTargetDate" class="input" type="date" value="${g && g.targetDate ? escapeHtml(g.targetDate) : ""}" />
+      <input id="goalQuickAmt" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("duo_goal_quick_lbl"))}" value="${g && g.quickAmount ? g.quickAmount : ""}" />
+      <button type="button" class="btn-dark" onclick="saveGoal('${g ? g.id : ""}')">${t("save_btn")}</button>
+      ${g ? `<button type="button" class="btn-outline block" onclick="toggleDuoGoalCompleted('${g.id}')">${escapeHtml(g.completed ? tx("duo_goal_reopen") : tx("duo_goal_mark_done"))}</button>` : ""}
+      ${g ? `<button type="button" class="btn-danger" onclick="deleteGoal('${g.id}')">${t("delete_btn")}</button>` : ""}
     </div>
   `);
 }
@@ -2870,13 +2891,31 @@ function openGoalModal(goalId = null) {
 function saveGoal(goalId) {
   const title = document.getElementById("goalTitle").value.trim();
   const target = parseRawNumberInput(document.getElementById("goalTarget").value);
+  const targetDate = (document.getElementById("goalTargetDate")?.value || "").trim();
+  const quickAmount = Math.max(0, parseRawNumberInput(document.getElementById("goalQuickAmt")?.value || "") || 0);
   if (!title || !target) return;
   if (goalId) {
     const g = state.duoGoals.find(x => x.id === goalId);
-    if (g) Object.assign(g, { title, target });
+    if (g) Object.assign(g, { title, target, icon: activeDuoGoalIcon || "🎯", targetDate, quickAmount });
   } else {
-    state.duoGoals.push({ id: uid("goal"), title, target });
+    state.duoGoals.push({
+      id: uid("goal"),
+      title,
+      target,
+      icon: activeDuoGoalIcon || "🎯",
+      targetDate,
+      quickAmount,
+      completed: false
+    });
   }
+  closeModal();
+  saveState(true);
+}
+
+function toggleDuoGoalCompleted(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  g.completed = !g.completed;
   closeModal();
   saveState(true);
 }
@@ -2888,46 +2927,63 @@ function deleteGoal(goalId) {
   saveState(true);
 }
 
-function openContributeModal(goalId) {
+function openContributeModal(goalId, presetAmount = 0) {
   const g = state.duoGoals.find(x => x.id === goalId);
   if (!g) return;
+  const defaultAmt = presetAmount > 0 ? presetAmount : (Number(g.quickAmount) || "");
+  const accOptions = (state.accounts || []).map((a) => `
+    <option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
+  `).join("");
+  const accSelectHtml = state.accounts.length
+    ? `
+      <label class="row-sub">${escapeHtml(tx("pockets_transfer_acc_lbl"))}</label>
+      <select id="contribAcc" class="select">${accOptions}</select>
+    `
+    : "";
   showModalHtml(`
     <div class="modal-head">
-      <span class="modal-title">${escapeHtml(g.title)}</span>
+      <span class="modal-title">${escapeHtml(g.icon || "🎯")} ${escapeHtml(g.title)}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="contribAmt" class="input" type="text" inputmode="decimal" placeholder="${t("contrib_amt_ph")}" />
-      <button class="btn-dark" onclick="saveContribution('${g.id}')">${t("save_btn")}</button>
+      <input id="contribAmt" class="input" type="text" inputmode="decimal" placeholder="${t("contrib_amt_ph")}" value="${defaultAmt}" />
+      ${accSelectHtml}
+      <input id="contribNote" class="input" type="text" maxlength="90" placeholder="${escapeHtml(tx("duo_goal_note_ph"))}" />
+      <button type="button" class="btn-dark" onclick="saveContribution('${g.id}')">${t("save_btn")}</button>
     </div>
   `);
 }
 
 function saveContribution(goalId) {
   const amount = parseRawNumberInput(document.getElementById("contribAmt").value);
+  const note = (document.getElementById("contribNote")?.value || "").trim();
   const g = state.duoGoals.find(x => x.id === goalId);
-  if (!amount || !g) return;
+  if (!amount || amount <= 0 || !g) return;
   const contribId = uid("cnt");
   const day = new Date().getDate();
+  const authorName = (state.userName || "").trim() || tx("author_me");
   state.duoContributions.unshift({
     id: contribId,
     goalId,
     goalTitle: g.title,
     amount,
-    author: state.userName,
+    author: authorName,
+    note,
+    reactions: [],
     month: state.selectedMonth,
     dateLabel: `${day} ${t("months")[state.selectedMonth].slice(0, 3).toLowerCase()}`
   });
-  const primaryAcc = state.accounts[0] ? state.accounts[0].id : "";
+  const accSel = document.getElementById("contribAcc");
+  const primaryAcc = accSel ? accSel.value : (state.accounts[0] ? state.accounts[0].id : "");
   const savCat = state.categories.find(c => c.bucket === "ahorros");
   state.movements.unshift({
     id: uid("mov"),
     type: "saving",
-    title: g.title,
+    title: `${g.icon || "🎯"} ${g.title}`,
     amount,
     year: state.year,
     month: state.selectedMonth,
-    period: state.period,
+    period: state.periodFrequency === "monthly" ? "q1" : state.period,
     day,
     accountId: primaryAcc,
     categoryId: savCat ? savCat.id : "",
@@ -2936,6 +2992,85 @@ function saveContribution(goalId) {
   });
   if (primaryAcc) applyAccountDelta(primaryAcc, -amount);
   closeModal();
+  saveState(true);
+}
+
+function openDuoWithdrawModal(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const saved = Math.max(0, state.duoContributions.filter(c => c.goalId === g.id).reduce((s, c) => s + (Number(c.amount) || 0), 0));
+  const accOptions = (state.accounts || []).map((a) => `
+    <option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
+  `).join("");
+  const accSelectHtml = state.accounts.length
+    ? `
+      <label class="row-sub">${escapeHtml(tx("pockets_transfer_acc_lbl"))}</label>
+      <select id="duoWithdrawAcc" class="select">${accOptions}</select>
+    `
+    : "";
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(g.icon || "🎯")} ${escapeHtml(tx("duo_goal_withdraw_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub">${escapeHtml(g.title)} · <strong>${formatMoney(saved)}</strong></div>
+      <input id="duoWithdrawAmt" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" />
+      ${accSelectHtml}
+      <input id="duoWithdrawNote" class="input" type="text" maxlength="90" placeholder="${escapeHtml(tx("duo_goal_note_ph"))}" />
+      <div id="duoWithdrawErr" class="row-sub hidden" style="color:var(--red);"></div>
+      <button type="button" class="btn-dark" onclick="confirmDuoWithdraw('${g.id}')">${t("save_btn")}</button>
+    </div>
+  `);
+}
+
+function confirmDuoWithdraw(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const amount = parseRawNumberInput(document.getElementById("duoWithdrawAmt")?.value || "");
+  if (!amount || amount <= 0) return;
+  const saved = Math.max(0, state.duoContributions.filter(c => c.goalId === g.id).reduce((s, c) => s + (Number(c.amount) || 0), 0));
+  if (amount > saved) {
+    const errEl = document.getElementById("duoWithdrawErr");
+    if (errEl) {
+      errEl.textContent = tx("duo_goal_withdraw_err");
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+  const note = (document.getElementById("duoWithdrawNote")?.value || "").trim();
+  const day = new Date().getDate();
+  const authorName = (state.userName || "").trim() || tx("author_me");
+  state.duoContributions.unshift({
+    id: uid("cnt"),
+    goalId,
+    goalTitle: g.title,
+    amount: -amount,
+    isWithdraw: true,
+    author: authorName,
+    note,
+    reactions: [],
+    month: state.selectedMonth,
+    dateLabel: `${day} ${t("months")[state.selectedMonth].slice(0, 3).toLowerCase()}`
+  });
+  const accSel = document.getElementById("duoWithdrawAcc");
+  const accId = accSel ? accSel.value : (state.accounts[0] ? state.accounts[0].id : "");
+  if (accId) applyAccountDelta(accId, amount);
+  closeModal();
+  saveState(true);
+  showQuickToast(tx("duo_goal_withdraw_toast").replace("{name}", g.title));
+}
+
+function toggleDuoContributionReaction(contribId, emoji, e) {
+  if (e) e.stopPropagation();
+  const item = state.duoContributions.find(c => c.id === contribId);
+  if (!item) return;
+  if (!Array.isArray(item.reactions)) item.reactions = [];
+  if (item.reactions.includes(emoji)) {
+    item.reactions = item.reactions.filter(r => r !== emoji);
+  } else {
+    item.reactions.push(emoji);
+  }
   saveState(true);
 }
 
@@ -3324,7 +3459,31 @@ const SETTINGS_EXTRA_I18N = {
     pockets_preset_vehicle: "SOAT / Vehículo",
     pockets_preset_trip: "Vacaciones",
     pockets_preset_edu: "Educación",
-    pockets_insufficient: "El monto supera lo guardado en este bolsillo."
+    pockets_insufficient: "El monto supera lo guardado en este bolsillo.",
+    voice_stop_btn: "Detener",
+    voice_processing: "Procesando lo que dijiste...",
+    capture_gallery_btn: "Elegir de galería",
+    widget_synced_toast: "✓ {n} gasto(s) del widget sincronizados",
+    duo_goal_icon_lbl: "Ícono",
+    duo_goal_date_lbl: "Fecha objetivo (opcional)",
+    duo_goal_quick_lbl: "Aporte habitual sugerido (opcional)",
+    duo_goal_pace_biweekly: "Cada uno: {amt}/quincena ({n} quincenas)",
+    duo_goal_pace_monthly: "Cada uno: {amt}/mes ({n} meses)",
+    duo_goal_remaining: "Faltan {amt}",
+    duo_goal_ms_25: "✨ ¡Buen arranque!",
+    duo_goal_ms_50: "🔥 ¡Ya van por la mitad!",
+    duo_goal_ms_75: "🚀 ¡Último empujón!",
+    duo_goal_ms_100: "🎉 ¡Meta lograda!",
+    duo_goal_completed_badge: "🏆 Cumplida",
+    duo_goal_mark_done: "Marcar cumplida",
+    duo_goal_reopen: "Reabrir meta",
+    duo_goal_partner_lbl: "Pareja",
+    duo_goal_contrib_btn: "+ Aportar",
+    duo_goal_withdraw_btn: "Retirar",
+    duo_goal_note_ph: "Nota o mensaje de ánimo (opcional)",
+    duo_goal_withdraw_title: "Retirar / Usar meta",
+    duo_goal_withdraw_err: "El monto supera lo ahorrado en esta meta.",
+    duo_goal_withdraw_toast: "✓ Retiro registrado en {name}"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3556,7 +3715,31 @@ const SETTINGS_EXTRA_I18N = {
     pockets_preset_vehicle: "Car & insurance",
     pockets_preset_trip: "Vacation",
     pockets_preset_edu: "Education",
-    pockets_insufficient: "Amount exceeds the balance in this pocket."
+    pockets_insufficient: "Amount exceeds the balance in this pocket.",
+    voice_stop_btn: "Stop",
+    voice_processing: "Processing what you said...",
+    capture_gallery_btn: "Choose from gallery",
+    widget_synced_toast: "✓ Synced {n} widget expense(s)",
+    duo_goal_icon_lbl: "Icon",
+    duo_goal_date_lbl: "Target date (optional)",
+    duo_goal_quick_lbl: "Suggested deposit (optional)",
+    duo_goal_pace_biweekly: "Each: {amt}/payday ({n} cycles)",
+    duo_goal_pace_monthly: "Each: {amt}/month ({n} months)",
+    duo_goal_remaining: "{amt} left",
+    duo_goal_ms_25: "✨ Great start!",
+    duo_goal_ms_50: "🔥 Halfway there!",
+    duo_goal_ms_75: "🚀 Almost there!",
+    duo_goal_ms_100: "🎉 Goal reached!",
+    duo_goal_completed_badge: "🏆 Completed",
+    duo_goal_mark_done: "Mark completed",
+    duo_goal_reopen: "Reopen goal",
+    duo_goal_partner_lbl: "Partner",
+    duo_goal_contrib_btn: "+ Contribute",
+    duo_goal_withdraw_btn: "Withdraw",
+    duo_goal_note_ph: "Short note or cheer (optional)",
+    duo_goal_withdraw_title: "Withdraw / Use goal",
+    duo_goal_withdraw_err: "Amount exceeds this goal's saved balance.",
+    duo_goal_withdraw_toast: "✓ Withdrawal logged in {name}"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3788,7 +3971,31 @@ const SETTINGS_EXTRA_I18N = {
     pockets_preset_vehicle: "Carro / Seguro",
     pockets_preset_trip: "Férias",
     pockets_preset_edu: "Educação",
-    pockets_insufficient: "O valor excede o saldo deste bolso."
+    pockets_insufficient: "O valor excede o saldo deste bolso.",
+    voice_stop_btn: "Parar",
+    voice_processing: "Processando o que você disse...",
+    capture_gallery_btn: "Escolher da galeria",
+    widget_synced_toast: "✓ {n} gasto(s) do widget sincronizados",
+    duo_goal_icon_lbl: "Ícone",
+    duo_goal_date_lbl: "Data objetivo (opcional)",
+    duo_goal_quick_lbl: "Aporte sugerido (opcional)",
+    duo_goal_pace_biweekly: "Cada um: {amt}/quinzena ({n} quinzenas)",
+    duo_goal_pace_monthly: "Cada um: {amt}/mês ({n} meses)",
+    duo_goal_remaining: "Faltam {amt}",
+    duo_goal_ms_25: "✨ Ótimo começo!",
+    duo_goal_ms_50: "🔥 Já passaram da metade!",
+    duo_goal_ms_75: "🚀 Reta final!",
+    duo_goal_ms_100: "🎉 Meta alcançada!",
+    duo_goal_completed_badge: "🏆 Concluída",
+    duo_goal_mark_done: "Marcar concluída",
+    duo_goal_reopen: "Reabrir meta",
+    duo_goal_partner_lbl: "Parceiro(a)",
+    duo_goal_contrib_btn: "+ Contribuir",
+    duo_goal_withdraw_btn: "Retirar",
+    duo_goal_note_ph: "Recado ou mensagem de incentivo (opcional)",
+    duo_goal_withdraw_title: "Retirar / Usar meta",
+    duo_goal_withdraw_err: "O valor excede o saldo guardado nesta meta.",
+    duo_goal_withdraw_toast: "✓ Retirada registrada em {name}"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -4020,7 +4227,31 @@ const SETTINGS_EXTRA_I18N = {
     pockets_preset_vehicle: "車・保険",
     pockets_preset_trip: "旅行",
     pockets_preset_edu: "学び・教育",
-    pockets_insufficient: "金額がこのポケットの残高を超えています。"
+    pockets_insufficient: "金額がこのポケットの残高を超えています。",
+    voice_stop_btn: "停止",
+    voice_processing: "音声を解析中...",
+    capture_gallery_btn: "ギャラリーから選択",
+    widget_synced_toast: "✓ ウィジェットから{n}件の支出を同期しました",
+    duo_goal_icon_lbl: "アイコン",
+    duo_goal_date_lbl: "目標日（任意）",
+    duo_goal_quick_lbl: "いつもの入金額（任意）",
+    duo_goal_pace_biweekly: "1人あたり: {amt}/サイクル（残り{n}回）",
+    duo_goal_pace_monthly: "1人あたり: {amt}/月（残り{n}か月）",
+    duo_goal_remaining: "残り {amt}",
+    duo_goal_ms_25: "✨ いいスタート！",
+    duo_goal_ms_50: "🔥 半分達成！",
+    duo_goal_ms_75: "🚀 あと少し！",
+    duo_goal_ms_100: "🎉 目標達成！",
+    duo_goal_completed_badge: "🏆 達成済み",
+    duo_goal_mark_done: "達成済みにする",
+    duo_goal_reopen: "目標を再開",
+    duo_goal_partner_lbl: "パートナー",
+    duo_goal_contrib_btn: "+ 入金",
+    duo_goal_withdraw_btn: "引き出す",
+    duo_goal_note_ph: "ひとことメモや応援（任意）",
+    duo_goal_withdraw_title: "引き出す / 目標を使う",
+    duo_goal_withdraw_err: "金額がこの目標の貯蓄額を超えています。",
+    duo_goal_withdraw_toast: "✓ {name}から引き出しを記録しました"
   }
 };
 
@@ -5432,7 +5663,11 @@ function renderResumen() {
   const voiceBtn = document.getElementById("quickVoiceBtn");
   if (voiceBtn) voiceBtn.title = tx("capture_voice_btn");
   const photoBtn = document.getElementById("quickPhotoBtn");
-  if (photoBtn) photoBtn.title = tx("capture_photo_btn");
+  if (photoBtn) photoBtn.title = tx("capture_photo_camera");
+  const galleryBtn = document.getElementById("quickGalleryBtn");
+  if (galleryBtn) galleryBtn.title = tx("capture_gallery_btn");
+  const voiceStopBtn = document.getElementById("inlineVoiceStopBtn");
+  if (voiceStopBtn) voiceStopBtn.textContent = tx("voice_stop_btn");
   renderBankPushInbox();
 
   const periodMovs = state.movements.filter(matchesCurrentPeriod);
@@ -6092,40 +6327,156 @@ function renderDuo() {
     `;
   }
 
-  const totalTarget = state.duoGoals.reduce((s, g) => s + g.target, 0);
-  const totalSaved = state.duoContributions.reduce((s, c) => s + c.amount, 0);
+  const totalTarget = state.duoGoals.reduce((s, g) => s + (Number(g.target) || 0), 0);
+  const totalSaved = Math.max(0, state.duoContributions.reduce((s, c) => s + (Number(c.amount) || 0), 0));
   const globalPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
   document.getElementById("duoSavedTotal").textContent = formatMoney(totalSaved);
   document.getElementById("duoGoalGlobalSub").textContent = `${t("global_goal")}: ${formatMoney(totalTarget)} · ${globalPct}% ${t("completed")}`;
 
   const goalsBox = document.getElementById("duoGoalsContainer");
-  if (!state.duoGoals.length) goalsBox.innerHTML = `<div class="card-box empty-state">${t("create_goal")}</div>`;
-  else {
+  if (!state.duoGoals.length) {
+    goalsBox.innerHTML = `<div class="card-box empty-state">${t("create_goal")}</div>`;
+  } else {
+    const meKey = authorLbl.toLowerCase();
     goalsBox.innerHTML = state.duoGoals.map(g => {
-      const saved = state.duoContributions.filter(c => c.goalId === g.id).reduce((s, c) => s + c.amount, 0);
-      const pct = g.target > 0 ? Math.min(100, Math.round((saved / g.target) * 100)) : 0;
+      const contribs = state.duoContributions.filter(c => c.goalId === g.id);
+      const saved = Math.max(0, contribs.reduce((s, c) => s + (Number(c.amount) || 0), 0));
+      const target = Number(g.target) || 0;
+      const remaining = Math.max(0, target - saved);
+      const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
+
+      // Split positive contributions between current user (p1) and partner(s) (p2)
+      let myTotal = 0;
+      let partnerTotal = 0;
+      let partnerLabel = tx("duo_goal_partner_lbl");
+      contribs.forEach((c) => {
+        const amt = Number(c.amount) || 0;
+        if (amt <= 0) return;
+        const cAuthor = String(c.author || "").trim();
+        if (!cAuthor || cAuthor.toLowerCase() === meKey || cAuthor.toLowerCase() === tx("author_me").toLowerCase()) {
+          myTotal += amt;
+        } else {
+          partnerTotal += amt;
+          partnerLabel = cAuthor;
+        }
+      });
+      const positiveSum = myTotal + partnerTotal;
+      const myBarPct = target > 0 && positiveSum > 0
+        ? Math.min(pct, Math.round((myTotal / positiveSum) * pct))
+        : pct;
+      const partnerBarPct = Math.max(0, pct - myBarPct);
+      const mySharePct = positiveSum > 0 ? Math.round((myTotal / positiveSum) * 100) : 0;
+      const partnerSharePct = positiveSum > 0 ? Math.max(0, 100 - mySharePct) : 0;
+
+      // Milestone badge
+      let milestoneHtml = "";
+      if (g.completed) {
+        milestoneHtml = `<span class="duo-milestone-pill">${escapeHtml(tx("duo_goal_completed_badge"))}</span>`;
+      } else if (pct >= 100 && target > 0) {
+        milestoneHtml = `<span class="duo-milestone-pill">${escapeHtml(tx("duo_goal_ms_100"))}</span>`;
+      } else if (pct >= 75) {
+        milestoneHtml = `<span class="duo-milestone-pill">${escapeHtml(tx("duo_goal_ms_75"))}</span>`;
+      } else if (pct >= 50) {
+        milestoneHtml = `<span class="duo-milestone-pill mid">${escapeHtml(tx("duo_goal_ms_50"))}</span>`;
+      } else if (pct >= 25) {
+        milestoneHtml = `<span class="duo-milestone-pill mid">${escapeHtml(tx("duo_goal_ms_25"))}</span>`;
+      }
+
+      // Optional per-person pace plan based on targetDate and cycle mode
+      let paceHtml = "";
+      if (g.targetDate && remaining > 0 && !g.completed) {
+        const dueTs = Date.parse(`${g.targetDate}T12:00:00`);
+        if (!Number.isNaN(dueTs)) {
+          const daysLeft = Math.max(1, Math.ceil((dueTs - Date.now()) / 86400000));
+          const perPersonRemaining = Math.ceil(remaining / 2);
+          if (state.periodFrequency !== "monthly") {
+            const cycles = Math.max(1, Math.ceil(daysLeft / 15));
+            const perCycle = Math.ceil(perPersonRemaining / cycles);
+            paceHtml = `<div class="pocket-plan-hint">🗓 ${escapeHtml(tx("duo_goal_pace_biweekly").replace("{amt}", formatMoney(perCycle)).replace("{n}", String(cycles)))}</div>`;
+          } else {
+            const monthsLeft = Math.max(1, Math.ceil(daysLeft / 30));
+            const perMonth = Math.ceil(perPersonRemaining / monthsLeft);
+            paceHtml = `<div class="pocket-plan-hint">🗓 ${escapeHtml(tx("duo_goal_pace_monthly").replace("{amt}", formatMoney(perMonth)).replace("{n}", String(monthsLeft)))}</div>`;
+          }
+        }
+      }
+
+      const legendHtml = positiveSum > 0
+        ? `
+          <div class="duo-split-legend">
+            <span class="duo-legend-item"><span class="duo-legend-dot p1"></span>${escapeHtml(authorLbl)} ${mySharePct}% (${formatMoney(myTotal)})</span>
+            ${partnerTotal > 0 ? `<span class="duo-legend-item"><span class="duo-legend-dot p2"></span>${escapeHtml(partnerLabel)} ${partnerSharePct}% (${formatMoney(partnerTotal)})</span>` : ""}
+            ${remaining > 0 ? `<span>· ${escapeHtml(tx("duo_goal_remaining").replace("{amt}", formatMoney(remaining)))}</span>` : ""}
+          </div>
+        `
+        : (remaining > 0 ? `<div class="duo-split-legend">${escapeHtml(tx("duo_goal_remaining").replace("{amt}", formatMoney(remaining)))}</div>` : "");
+
+      const quickAmt = Number(g.quickAmount) || 0;
+      const quickBtnHtml = quickAmt > 0 && !g.completed
+        ? `<button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}', ${quickAmt})">⚡ +${formatMoney(quickAmt)}</button>`
+        : "";
+
       return `
-        <div class="card-box" onclick="openGoalModal('${g.id}')">
-          <div class="sec-head"><span class="sec-title">${escapeHtml(g.title)}</span><button class="btn-outline" onclick="event.stopPropagation(); openContributeModal('${g.id}')">+ ${t("savings")}</button></div>
-          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span><strong>${formatMoney(saved)}</strong> / ${formatMoney(g.target)}</span><strong>${pct}%</strong></div>
-          <div class="bar-track"><div class="bar-fill ok" style="width:${pct}%"></div></div>
+        <div class="duo-goal-card ${g.completed || pct >= 100 ? "completed" : ""}">
+          <div class="duo-goal-top">
+            <div class="duo-goal-id" onclick="openGoalModal('${escapeHtml(g.id)}')">
+              <div class="duo-goal-ico" aria-hidden="true">${escapeHtml(g.icon || "🎯")}</div>
+              <div style="min-width:0;">
+                <div class="pocket-name">${escapeHtml(g.title)}</div>
+                <div class="pocket-meta"><strong>${formatMoney(saved)}</strong> / ${formatMoney(target)}</div>
+              </div>
+            </div>
+            <span class="pocket-pct">${pct}%</span>
+          </div>
+          ${milestoneHtml}
+          <div class="duo-split-track">
+            <div class="duo-split-seg p1" style="width:${myBarPct}%"></div>
+            <div class="duo-split-seg p2" style="width:${partnerBarPct}%"></div>
+          </div>
+          ${legendHtml}
+          ${paceHtml}
+          <div class="duo-goal-actions">
+            ${quickBtnHtml}
+            <button type="button" class="pocket-btn ${quickBtnHtml ? "" : "primary"}" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_contrib_btn"))}</button>
+            <button type="button" class="pocket-btn" ${saved <= 0 ? 'disabled style="opacity:0.45; cursor:not-allowed;"' : ""} onclick="event.stopPropagation(); openDuoWithdrawModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_withdraw_btn"))}</button>
+          </div>
         </div>
       `;
     }).join("");
   }
 
   const cList = document.getElementById("duoContributionsList");
-  if (!state.duoContributions.length) cList.innerHTML = `<div class="empty-state">${t("no_contributions")}</div>`;
-  else {
-    cList.innerHTML = state.duoContributions.slice(0, 10).map(c => `
-      <div class="row-item">
-        <div class="row-main"><div class="row-title">${escapeHtml(c.goalTitle)}</div><div class="row-sub">${c.dateLabel || ""}</div></div>
-        <div class="row-right" style="display:flex; align-items:center; gap:8px;">
-          <div class="row-amt pos">+${formatMoney(c.amount)}</div>
-          <button class="btn-outline" onclick="deleteDuoContribution('${c.id}', event)">✕</button>
+  if (!state.duoContributions.length) {
+    cList.innerHTML = `<div class="empty-state">${t("no_contributions")}</div>`;
+  } else {
+    const reactChoices = ["👏", "🔥", "❤️"];
+    cList.innerHTML = state.duoContributions.slice(0, 12).map(c => {
+      const amt = Number(c.amount) || 0;
+      const isOut = amt < 0 || c.isWithdraw;
+      const authorTag = c.author ? `${escapeHtml(c.author)} · ` : "";
+      const reactions = Array.isArray(c.reactions) ? c.reactions : [];
+      const reactHtml = `
+        <div class="duo-react-bar">
+          ${reactChoices.map((em) => `
+            <button type="button" class="duo-react-chip ${reactions.includes(em) ? "active" : ""}" onclick="toggleDuoContributionReaction('${escapeHtml(c.id)}', '${em}', event)">${em}</button>
+          `).join("")}
         </div>
-      </div>
-    `).join("");
+      `;
+      return `
+        <div class="row-item" style="align-items:flex-start;">
+          <div class="row-main">
+            <div class="row-title">${escapeHtml(c.goalTitle)}</div>
+            <div class="row-sub">${authorTag}${escapeHtml(c.dateLabel || "")}</div>
+            ${c.note ? `<div class="duo-contrib-note">“${escapeHtml(c.note)}”</div>` : ""}
+            ${reactHtml}
+          </div>
+          <div class="row-right" style="display:flex; align-items:center; gap:8px;">
+            <div class="row-amt ${isOut ? "neg" : "pos"}">${isOut ? "-" : "+"}${formatMoney(Math.abs(amt))}</div>
+            <button class="btn-outline" onclick="deleteDuoContribution('${escapeHtml(c.id)}', event)">✕</button>
+          </div>
+        </div>
+      `;
+    }).join("");
   }
 }
 
@@ -6975,9 +7326,53 @@ async function syncCloudVaultOnResume() {
 
 /* ==================== SMART CAPTURE: VOICE, RECEIPT PHOTO OCR & BANK PUSH ==================== */
 let activeWebSpeechRec = null;
+let isInlineVoiceActive = false;
+
+function setInlineVoiceUi(mode, liveText = "") {
+  const bar = document.getElementById("inlineVoiceBar");
+  const txt = document.getElementById("inlineVoiceLiveText");
+  const btn = document.getElementById("quickVoiceBtn");
+  const stopBtn = document.getElementById("inlineVoiceStopBtn");
+  if (stopBtn) stopBtn.textContent = tx("voice_stop_btn");
+
+  if (mode === "listening" || mode === "processing") {
+    isInlineVoiceActive = true;
+    if (btn) btn.classList.add("listening");
+    if (bar) bar.classList.remove("hidden");
+    if (txt) {
+      txt.textContent = liveText
+        ? `“${liveText}”`
+        : (mode === "processing" ? tx("voice_processing") : tx("capture_voice_listening"));
+    }
+  } else {
+    isInlineVoiceActive = false;
+    if (btn) btn.classList.remove("listening");
+    if (bar) bar.classList.add("hidden");
+  }
+}
+
+function toggleInlineVoiceCapture() {
+  if (isInlineVoiceActive) {
+    stopInlineVoiceCapture();
+  } else {
+    startVoiceMovementCapture();
+  }
+}
+
+function stopInlineVoiceCapture() {
+  if (window.CompiNative && typeof window.CompiNative.stopVoiceCapture === "function") {
+    try { window.CompiNative.stopVoiceCapture(); } catch (_) {}
+  }
+  if (activeWebSpeechRec) {
+    try { activeWebSpeechRec.stop(); } catch (_) {}
+    activeWebSpeechRec = null;
+  }
+  setInlineVoiceUi("idle");
+}
 
 function startVoiceMovementCapture() {
   if (window.CompiNative && typeof window.CompiNative.startVoiceCapture === "function") {
+    setInlineVoiceUi("listening");
     window.CompiNative.startVoiceCapture(state.language || "es");
     return;
   }
@@ -6997,33 +7392,50 @@ function startVoiceMovementCapture() {
     activeWebSpeechRec = rec;
     const langMap = { es: "es-CO", en: "en-US", pt: "pt-BR", ja: "ja-JP" };
     rec.lang = langMap[state.language] || "es-CO";
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
 
-    const btn = document.getElementById("quickVoiceBtn");
-    if (btn) btn.classList.add("listening");
-    showQuickToast(tx("capture_voice_listening"));
+    setInlineVoiceUi("listening");
 
     rec.onresult = (evt) => {
-      if (btn) btn.classList.remove("listening");
-      const txt = evt.results && evt.results[0] && evt.results[0][0] ? evt.results[0][0].transcript : "";
-      if (txt) window.__compiOnVoiceResult(txt);
+      let interim = "";
+      let finalTxt = "";
+      for (let i = evt.resultIndex; i < evt.results.length; i += 1) {
+        const seg = evt.results[i][0] ? evt.results[i][0].transcript : "";
+        if (evt.results[i].isFinal) finalTxt += seg;
+        else interim += seg;
+      }
+      if (interim.trim()) setInlineVoiceUi("listening", interim.trim());
+      if (finalTxt.trim()) {
+        setInlineVoiceUi("idle");
+        window.__compiOnVoiceResult(finalTxt.trim());
+      }
     };
     rec.onerror = () => {
-      if (btn) btn.classList.remove("listening");
+      setInlineVoiceUi("idle");
       window.__compiOnVoiceError("ERROR");
     };
     rec.onend = () => {
-      if (btn) btn.classList.remove("listening");
+      setInlineVoiceUi("idle");
       activeWebSpeechRec = null;
     };
     rec.start();
   } catch (_) {
+    setInlineVoiceUi("idle");
     showQuickToast(tx("capture_voice_unavailable"));
   }
 }
 
+window.__compiOnVoiceState = function (mode) {
+  setInlineVoiceUi(mode);
+};
+
+window.__compiOnVoicePartial = function (partialText) {
+  if (partialText) setInlineVoiceUi("listening", partialText);
+};
+
 window.__compiOnVoiceResult = function (transcript) {
+  setInlineVoiceUi("idle");
   if (!window.CompiSmartCapture || !transcript) return;
   const parsed = window.CompiSmartCapture.parseVoiceTranscript(transcript, state);
   if (!parsed) {
@@ -7040,9 +7452,20 @@ window.__compiOnVoiceResult = function (transcript) {
 };
 
 window.__compiOnVoiceError = function (code) {
+  setInlineVoiceUi("idle");
   if (code === "CANCELLED") return;
   showQuickToast(tx("capture_voice_err"));
 };
+
+function startDirectReceiptCapture(source) {
+  const isNative = Boolean(window.CompiNative && typeof window.CompiNative.startReceiptCapture === "function");
+  if (isNative) {
+    showQuickToast(tx("capture_photo_scanning"));
+    window.CompiNative.startReceiptCapture(source === "gallery" ? "gallery" : "camera");
+    return;
+  }
+  openReceiptCaptureModal();
+}
 
 function openReceiptCaptureModal() {
   const isNative = Boolean(window.CompiNative && typeof window.CompiNative.startReceiptCapture === "function");
@@ -7330,6 +7753,57 @@ function dismissPendingBankExpense(itemId) {
   saveState();
 }
 
+function ingestNativeWidgetExpenses() {
+  if (!window.CompiNative || typeof window.CompiNative.consumePendingWidgetExpenses !== "function") return 0;
+  try {
+    const raw = window.CompiNative.consumePendingWidgetExpenses();
+    if (!raw || raw === "[]") return 0;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list) || !list.length) return 0;
+
+    let added = 0;
+    const primaryAcc = state.accounts && state.accounts[0] ? state.accounts[0] : null;
+    for (const item of list) {
+      const amount = Number(item && item.amount) || 0;
+      if (amount <= 0) continue;
+      const title = String((item && item.title) || "Gasto").trim() || "Gasto";
+      let categoryId = "";
+      if (window.CompiSmartCapture && typeof window.CompiSmartCapture.parseVoiceTranscript === "function") {
+        const parsed = window.CompiSmartCapture.parseVoiceTranscript(`${title} ${amount}`, state);
+        if (parsed && parsed.categoryId) categoryId = parsed.categoryId;
+      }
+      const d = item && item.timestamp ? new Date(Number(item.timestamp)) : new Date();
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      state.movements.unshift({
+        id: uid("mov"),
+        type: "expense",
+        title,
+        amount,
+        accountId: primaryAcc ? primaryAcc.id : "",
+        categoryId,
+        year: state.year,
+        month: state.selectedMonth,
+        period: state.periodFrequency === "monthly" ? "q1" : state.period,
+        day: d.getDate(),
+        date: dateStr
+      });
+      if (primaryAcc) primaryAcc.balance = (Number(primaryAcc.balance) || 0) - amount;
+      added += 1;
+    }
+    if (added > 0) {
+      saveState();
+      showQuickToast(tx("widget_synced_toast").replace("{n}", String(added)));
+    }
+    return added;
+  } catch (_) {
+    return 0;
+  }
+}
+
+window.__compiOnWidgetQueue = function () {
+  ingestNativeWidgetExpenses();
+};
+
 function handleAppForegroundResume() {
   if (window.CompiLock && typeof window.CompiLock.checkAutoLockOnResume === "function") {
     window.CompiLock.checkAutoLockOnResume();
@@ -7338,6 +7812,7 @@ function handleAppForegroundResume() {
     state.discreetMode = true;
   }
   ingestNativeBankPushNotifications();
+  ingestNativeWidgetExpenses();
   recordDailyStreakOnAppOpen(true);
   syncWithSystemClockIfEnabled();
   render();
@@ -7601,9 +8076,14 @@ function syncNativeHomeWidget(availableAmount) {
   if (!window.CompiNative || typeof window.CompiNative.updateHomeWidget !== "function") return;
   try {
     const streak = typeof getStreakCount === "function" ? getStreakCount() : 0;
+    const cfg = CURRENCIES[state.currency] || CURRENCIES.COP;
     const payload = {
+      lang: state.language || "es",
       balanceLabel: tx("widget_balance_lbl"),
       balanceText: state.discreetMode ? "••••••" : formatMoney(availableAmount),
+      balanceNumeric: Number(availableAmount) || 0,
+      currencySymbol: cfg.symbol || "$",
+      currencyDecimals: Number(cfg.decimals) || 0,
       discreet: Boolean(state.discreetMode),
       streakText: tx("widget_streak_short").replace("{n}", String(streak)),
       voiceLabel: tx("widget_voice_lbl"),
@@ -8079,6 +8559,7 @@ async function bootstrapCompiApp() {
     try { window.CompiNative.setBankNotificationCaptureEnabled(Boolean(state.bankPushEnabled)); } catch (_) {}
   }
   ingestNativeBankPushNotifications();
+  ingestNativeWidgetExpenses();
 
   // 4. Auto-complete today's streak & render
   const hadPriorDays = Array.isArray(state.streakDays) && state.streakDays.length > 0;
