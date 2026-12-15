@@ -2034,6 +2034,10 @@ body.light-theme .purpose-margin-card.insight-amber {
   gap: 12px;
 }
 
+.insight-row.note-only {
+  align-items: center;
+}
+
 .insight-ico {
   width: 36px;
   height: 36px;
@@ -2045,6 +2049,11 @@ body.light-theme .purpose-margin-card.insight-amber {
   justify-content: center;
   flex-shrink: 0;
   border: 1px solid var(--insight-border);
+}
+
+.insight-ico.emoji {
+  font-size: 18px;
+  line-height: 1;
 }
 
 .insight-body {

@@ -4450,20 +4450,18 @@ function renderPresupuesto() {
   document.getElementById("budgetHeroSub").textContent = `${t("executed")}: ${formatMoney(totalSpent)} · ${t("left")}: ${formatMoney(Math.max(0, totalAssigned - totalSpent))}`;
   const bMicro = document.getElementById("budgetMicroPill");
   if (bMicro) {
-    const isEnBudget = state.language === "en";
     const bucketMap = {
-      necesidades: { key: "budgetNeeds", off: 13, tone: "", label: t("needs") },
-      deseos: { key: "budgetWants", off: 17, tone: "insight-amber", label: t("wants") },
-      ahorros: { key: "budgetSavings", off: 19, tone: "insight-emerald", label: t("savings") }
+      necesidades: { key: "budgetNeeds", off: 13, tone: "" },
+      deseos: { key: "budgetWants", off: 17, tone: "insight-amber" },
+      ahorros: { key: "budgetSavings", off: 19, tone: "insight-emerald" }
     };
     const cfg = bucketMap[state.budgetBucket] || bucketMap.necesidades;
     const msg = getDailyBankMessage(cfg.key, cfg.off, new Date());
     bMicro.className = `purpose-margin-card ${cfg.tone}`.trim();
     bMicro.innerHTML = `
-      <div class="insight-row">
-        <div class="insight-ico">${UI_SVG.sparkles}</div>
+      <div class="insight-row note-only">
+        <div class="insight-ico emoji" aria-hidden="true">💡</div>
         <div class="insight-body">
-          <div class="insight-eyebrow">${isEnBudget ? "Focus" : "Enfoque"} · ${escapeHtml(cfg.label)}</div>
           <div class="insight-text">${escapeHtml(msg)}</div>
         </div>
       </div>
@@ -4505,14 +4503,12 @@ function renderPresupuesto() {
 function renderDeudas() {
   const dMicro = document.getElementById("debtCalmNote");
   if (dMicro) {
-    const isEnDebtNote = state.language === "en";
     const msg = getDailyBankMessage("debts", 23, new Date());
     dMicro.className = "purpose-margin-card insight-emerald";
     dMicro.innerHTML = `
-      <div class="insight-row">
-        <div class="insight-ico">${UI_SVG.shieldCheck}</div>
+      <div class="insight-row note-only">
+        <div class="insight-ico emoji" aria-hidden="true">💡</div>
         <div class="insight-body">
-          <div class="insight-eyebrow">${isEnDebtNote ? "Calm reminder" : "Nota de tranquilidad"}</div>
           <div class="insight-text">${escapeHtml(msg)}</div>
         </div>
       </div>
@@ -4607,14 +4603,12 @@ function renderDuo() {
 
   const duoNoteEl = document.getElementById("duoGoalsDailyNote");
   if (duoNoteEl) {
-    const isEnDuoNote = state.language === "en";
     const msg = getDailyBankMessage("duoGoals", 29, new Date());
     duoNoteEl.className = "purpose-margin-card insight-amber";
     duoNoteEl.innerHTML = `
-      <div class="insight-row">
-        <div class="insight-ico">${UI_SVG.heartTarget}</div>
+      <div class="insight-row note-only">
+        <div class="insight-ico emoji" aria-hidden="true">💡</div>
         <div class="insight-body">
-          <div class="insight-eyebrow">${isEnDuoNote ? "Team goal note" : "Idea para sus metas"}</div>
           <div class="insight-text">${escapeHtml(msg)}</div>
         </div>
       </div>
