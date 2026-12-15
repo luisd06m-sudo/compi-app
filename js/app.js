@@ -1077,6 +1077,7 @@ const DEFAULT_STATE = {
   marketItems: [],
   duoGoals: [],
   duoContributions: [],
+  wishItems: [],
   rollovers: {},
   vaultUpdatedAt: 0,
   bgPaydayReminders: true,
@@ -1109,6 +1110,7 @@ function hasSubstantiveUserData(stObj) {
     (Array.isArray(stObj.debts) && stObj.debts.length > 0) ||
     (Array.isArray(stObj.duoGoals) && stObj.duoGoals.length > 0) ||
     (Array.isArray(stObj.marketItems) && stObj.marketItems.length > 0) ||
+    (Array.isArray(stObj.wishItems) && stObj.wishItems.length > 0) ||
     (Array.isArray(stObj.streakDays) && stObj.streakDays.length > 1)
   );
 }
@@ -3191,7 +3193,30 @@ const SETTINGS_EXTRA_I18N = {
     report_open_sheets: "Abrir en Google Sheets o Excel",
     report_export_excel: "Exportar Excel / Sheets (.xlsx)",
     report_pdf_ready: "📄 Vista previa PDF lista para guardar",
-    report_xlsx_ready: "📊 Reporte Excel / Google Sheets generado"
+    report_xlsx_ready: "📊 Reporte Excel / Google Sheets generado",
+    afford_title: "¿Me alcanza?",
+    afford_sub: "Simula una compra antes de hacerla y cuida tu próximo pago.",
+    afford_cta: "Simular",
+    afford_item_ph: "¿Qué tienes en mente? (ej. Audífonos, tenis...)",
+    afford_price_ph: "Precio",
+    afford_cash_tab: "De contado",
+    afford_inst_tab: "A cuotas",
+    afford_inst_lbl: "Número de cuotas (meses)",
+    afford_metric_daily: "Margen diario",
+    afford_metric_after: "Libre tras compra",
+    afford_metric_next: "Próximo pago",
+    afford_days_to: "{n} días al {date}",
+    afford_debt_ratio: "{pct}% en deudas",
+    afford_per_day: "/día",
+    afford_save_wish: "Guardar en deseos",
+    afford_update_wish: "Actualizar deseo",
+    afford_buy_now: "Registrar compra",
+    afford_wish_saved: "✓ Guardado en tus deseos",
+    afford_wish_bought: "✓ Compra registrada",
+    afford_wishlist_title: "Deseos en mente",
+    afford_buy_chip: "Comprar",
+    afford_prompt_price: "Ingresa el precio para ver si te alcanza sin apretar tu próximo pago o mes.",
+    afford_inst_short: "{n} cuotas · {quota}/mes"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3320,7 +3345,30 @@ const SETTINGS_EXTRA_I18N = {
     report_open_sheets: "Open in Google Sheets or Excel",
     report_export_excel: "Export Excel / Sheets (.xlsx)",
     report_pdf_ready: "📄 PDF preview ready to save",
-    report_xlsx_ready: "📊 Excel / Google Sheets report ready"
+    report_xlsx_ready: "📊 Excel / Google Sheets report ready",
+    afford_title: "Can I afford it?",
+    afford_sub: "Simulate a purchase before buying and protect your next payday.",
+    afford_cta: "Check",
+    afford_item_ph: "What are you thinking of buying?",
+    afford_price_ph: "Price",
+    afford_cash_tab: "Pay in full",
+    afford_inst_tab: "Installments",
+    afford_inst_lbl: "Number of installments (months)",
+    afford_metric_daily: "Daily cushion",
+    afford_metric_after: "Left after purchase",
+    afford_metric_next: "Next payday",
+    afford_days_to: "{n} days to {date}",
+    afford_debt_ratio: "{pct}% debt load",
+    afford_per_day: "/day",
+    afford_save_wish: "Save to wish list",
+    afford_update_wish: "Update wish",
+    afford_buy_now: "Log purchase",
+    afford_wish_saved: "✓ Saved to your wish list",
+    afford_wish_bought: "✓ Purchase logged",
+    afford_wishlist_title: "Wishes in mind",
+    afford_buy_chip: "Buy",
+    afford_prompt_price: "Enter a price to see if it fits without straining your next paycheck or month.",
+    afford_inst_short: "{n} installments · {quota}/mo"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3449,7 +3497,30 @@ const SETTINGS_EXTRA_I18N = {
     report_open_sheets: "Abrir no Google Sheets ou Excel",
     report_export_excel: "Exportar Excel / Sheets (.xlsx)",
     report_pdf_ready: "📄 Prévia em PDF pronta para salvar",
-    report_xlsx_ready: "📊 Relatório Excel / Google Sheets gerado"
+    report_xlsx_ready: "📊 Relatório Excel / Google Sheets gerado",
+    afford_title: "Cabe no bolso?",
+    afford_sub: "Simule uma compra antes de decidir e proteja seu próximo pagamento.",
+    afford_cta: "Simular",
+    afford_item_ph: "O que você tem em mente? (ex. Fones, tênis...)",
+    afford_price_ph: "Preço",
+    afford_cash_tab: "À vista",
+    afford_inst_tab: "Parcelado",
+    afford_inst_lbl: "Número de parcelas (meses)",
+    afford_metric_daily: "Margem diária",
+    afford_metric_after: "Livre após compra",
+    afford_metric_next: "Próximo pagamento",
+    afford_days_to: "{n} dias até {date}",
+    afford_debt_ratio: "{pct}% em dívidas",
+    afford_per_day: "/dia",
+    afford_save_wish: "Salvar nos desejos",
+    afford_update_wish: "Atualizar desejo",
+    afford_buy_now: "Registrar compra",
+    afford_wish_saved: "✓ Salvo nos seus desejos",
+    afford_wish_bought: "✓ Compra registrada",
+    afford_wishlist_title: "Desejos em mente",
+    afford_buy_chip: "Comprar",
+    afford_prompt_price: "Digite o preço para ver se cabe sem apertar seu próximo pagamento ou mês.",
+    afford_inst_short: "{n} parcelas · {quota}/mês"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -3578,7 +3649,30 @@ const SETTINGS_EXTRA_I18N = {
     report_open_sheets: "Googleスプレッドシート / Excelで開く",
     report_export_excel: "Excel / Sheets出力 (.xlsx)",
     report_pdf_ready: "📄 PDFプレビューの準備ができました",
-    report_xlsx_ready: "📊 Excel / Googleスプレッドシート用レポートを作成しました"
+    report_xlsx_ready: "📊 Excel / Googleスプレッドシート用レポートを作成しました",
+    afford_title: "買っても大丈夫？",
+    afford_sub: "購入前にシミュレーションして次の給料日や来月を守りましょう。",
+    afford_cta: "チェック",
+    afford_item_ph: "検討中のアイテム（例：イヤホン、靴…）",
+    afford_price_ph: "価格",
+    afford_cash_tab: "一括払い",
+    afford_inst_tab: "分割払い",
+    afford_inst_lbl: "分割回数（か月）",
+    afford_metric_daily: "1日の余裕",
+    afford_metric_after: "購入後の残高",
+    afford_metric_next: "次の給料日",
+    afford_days_to: "{date}まで{n}日",
+    afford_debt_ratio: "返済率 {pct}%",
+    afford_per_day: "/日",
+    afford_save_wish: "ほしい物に保存",
+    afford_update_wish: "内容を更新",
+    afford_buy_now: "購入を記録",
+    afford_wish_saved: "✓ ほしい物リストに保存しました",
+    afford_wish_bought: "✓ 購入を記録しました",
+    afford_wishlist_title: "検討中のほしい物",
+    afford_buy_chip: "購入",
+    afford_prompt_price: "価格を入力すると、次の給料日や来月を圧迫しないか診断します。",
+    afford_inst_short: "{n}回払い · 月{quota}"
   }
 };
 
@@ -5150,6 +5244,67 @@ function renderPresupuesto() {
     `;
   }
 
+  const affordWrap = document.getElementById("wantsAffordabilityWrap");
+  if (affordWrap) {
+    if (state.budgetBucket === "deseos") {
+      affordWrap.classList.remove("hidden");
+      const wishes = Array.isArray(state.wishItems) ? state.wishItems : [];
+      const wishListHtml = wishes.length
+        ? `
+          <div>
+            <div class="sec-head">
+              <span class="sec-title">${escapeHtml(tx("afford_wishlist_title"))}</span>
+              <span class="sec-meta">${wishes.length}</span>
+            </div>
+            <div class="card-box">
+              ${wishes.map((w) => {
+                const ev = window.CompiAffordability
+                  ? window.CompiAffordability.evaluatePurchase(state, w, new Date(), formatMoney)
+                  : null;
+                const badgeCls = ev ? ev.status : "green";
+                const badgeLbl = ev ? ev.badgeLabel : "";
+                const subText = w.payMode === "installments" && w.installments > 1
+                  ? tx("afford_inst_short")
+                      .replace("{n}", String(w.installments))
+                      .replace("{quota}", formatMoney(Math.round((Number(w.price) || 0) / w.installments)))
+                  : tx("afford_cash_tab");
+                return `
+                  <div class="wish-item-row" onclick="openAffordabilityModal('${escapeHtml(w.id)}')">
+                    <div class="row-main">
+                      <div class="row-title">${escapeHtml(w.title)}<span class="wish-badge ${badgeCls}">${escapeHtml(badgeLbl)}</span></div>
+                      <div class="row-sub">${formatMoney(w.price)} · ${escapeHtml(subText)}</div>
+                    </div>
+                    <div class="wish-actions">
+                      <button type="button" class="status-pill ${badgeCls === "green" ? "paid" : "pay"}" onclick="event.stopPropagation(); buyAffordabilityItem('${escapeHtml(w.id)}')">${escapeHtml(tx("afford_buy_chip"))}</button>
+                      <button type="button" class="wish-del-btn" aria-label="Eliminar" onclick="deleteWishItem('${escapeHtml(w.id)}', event)">✕</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+      affordWrap.innerHTML = `
+        <div class="afford-entry-card" onclick="openAffordabilityModal()">
+          <div class="afford-entry-left">
+            <div class="afford-entry-ico" aria-hidden="true">🧮</div>
+            <div style="min-width:0;">
+              <div class="afford-entry-title">${escapeHtml(tx("afford_title"))}</div>
+              <div class="afford-entry-sub">${escapeHtml(tx("afford_sub"))}</div>
+            </div>
+          </div>
+          <button type="button" class="afford-entry-cta" onclick="event.stopPropagation(); openAffordabilityModal()">${escapeHtml(tx("afford_cta"))}</button>
+        </div>
+        ${wishListHtml}
+      `;
+    } else {
+      affordWrap.classList.add("hidden");
+      affordWrap.innerHTML = "";
+    }
+  }
+
   const listEl = document.getElementById("budgetCategoriesList");
   if (!cats.length) {
     listEl.innerHTML = `
@@ -5179,6 +5334,248 @@ function renderPresupuesto() {
       </div>
     `;
   }).join("");
+}
+
+let affordModalState = { wishId: "", payMode: "cash", installments: 3 };
+
+function openAffordabilityModal(wishId = null) {
+  if (!window.CompiAffordability) return;
+  const existing = wishId && Array.isArray(state.wishItems)
+    ? state.wishItems.find((w) => w.id === wishId)
+    : null;
+
+  affordModalState = {
+    wishId: existing ? existing.id : "",
+    payMode: existing && existing.payMode === "installments" ? "installments" : "cash",
+    installments: existing && existing.installments > 1 ? existing.installments : 3
+  };
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(tx("afford_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <input id="affordTitleInput" class="input" type="text" placeholder="${escapeHtml(tx("afford_item_ph"))}" value="${existing ? escapeHtml(existing.title) : ""}" />
+      <input id="affordPriceInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("afford_price_ph"))}" value="${existing ? String(existing.price) : ""}" oninput="updateAffordabilityPreview()" />
+      <div class="segmented cols-2">
+        <button type="button" id="affordModeCashBtn" class="seg-btn ${affordModalState.payMode === "cash" ? "active" : ""}" onclick="setAffordPayMode('cash')">${escapeHtml(tx("afford_cash_tab"))}</button>
+        <button type="button" id="affordModeInstBtn" class="seg-btn ${affordModalState.payMode === "installments" ? "active" : ""}" onclick="setAffordPayMode('installments')">${escapeHtml(tx("afford_inst_tab"))}</button>
+      </div>
+      <div id="affordInstWrap" class="${affordModalState.payMode === "installments" ? "" : "hidden"}" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="chips-wrap" style="margin-top:0;">
+          <button type="button" class="chip" onclick="setAffordInstallments(3)">3x</button>
+          <button type="button" class="chip" onclick="setAffordInstallments(6)">6x</button>
+          <button type="button" class="chip" onclick="setAffordInstallments(12)">12x</button>
+          <button type="button" class="chip" onclick="setAffordInstallments(24)">24x</button>
+        </div>
+        <input id="affordInstInput" class="input" type="number" min="2" max="60" placeholder="${escapeHtml(tx("afford_inst_lbl"))}" value="${affordModalState.installments}" oninput="updateAffordabilityPreview()" />
+      </div>
+
+      <div id="affordResultPanel"></div>
+
+      <div class="field-group" style="gap:8px; margin-top:2px;">
+        <button type="button" class="btn-dark" onclick="saveAffordabilityWish()">${escapeHtml(existing ? tx("afford_update_wish") : tx("afford_save_wish"))}</button>
+        <button type="button" id="affordBuyNowBtn" class="btn-outline block" onclick="buyAffordabilityItem()">${escapeHtml(tx("afford_buy_now"))}</button>
+      </div>
+    </div>
+  `);
+  updateAffordabilityPreview();
+}
+
+function setAffordPayMode(mode) {
+  affordModalState.payMode = mode === "installments" ? "installments" : "cash";
+  const cashBtn = document.getElementById("affordModeCashBtn");
+  const instBtn = document.getElementById("affordModeInstBtn");
+  const instWrap = document.getElementById("affordInstWrap");
+  if (cashBtn) cashBtn.classList.toggle("active", affordModalState.payMode === "cash");
+  if (instBtn) instBtn.classList.toggle("active", affordModalState.payMode === "installments");
+  if (instWrap) {
+    instWrap.classList.toggle("hidden", affordModalState.payMode !== "installments");
+    instWrap.style.display = affordModalState.payMode === "installments" ? "flex" : "none";
+  }
+  updateAffordabilityPreview();
+}
+
+function setAffordInstallments(n) {
+  affordModalState.installments = Math.max(2, Math.min(60, Number(n) || 3));
+  const inp = document.getElementById("affordInstInput");
+  if (inp) inp.value = String(affordModalState.installments);
+  updateAffordabilityPreview();
+}
+
+function updateAffordabilityPreview() {
+  const panel = document.getElementById("affordResultPanel");
+  if (!panel || !window.CompiAffordability) return;
+
+  const price = parseRawNumberInput(document.getElementById("affordPriceInput")?.value || "");
+  const instEl = document.getElementById("affordInstInput");
+  if (instEl && affordModalState.payMode === "installments") {
+    affordModalState.installments = Math.max(2, Math.min(60, Number(instEl.value) || 3));
+  }
+  const instWrap = document.getElementById("affordInstWrap");
+  if (instWrap) {
+    instWrap.style.display = affordModalState.payMode === "installments" ? "flex" : "none";
+  }
+
+  if (price <= 0) {
+    panel.innerHTML = `<div class="afford-plan-box" style="color:var(--ink-soft);">${escapeHtml(tx("afford_prompt_price"))}</div>`;
+    return;
+  }
+
+  const res = window.CompiAffordability.evaluatePurchase(
+    state,
+    {
+      price,
+      payMode: affordModalState.payMode,
+      installments: affordModalState.installments
+    },
+    new Date(),
+    formatMoney
+  );
+
+  const dailyStr = `${formatMoney(Math.max(0, res.dailyBudgetAfter))}${tx("afford_per_day")}`;
+  const daysSub = tx("afford_days_to")
+    .replace("{n}", String(res.daysUntilNextPay))
+    .replace("{date}", res.nextPayDateLabel);
+  const nextVal = res.payMode === "installments"
+    ? tx("afford_debt_ratio").replace("{pct}", String(res.projectedDebtToIncomePct))
+    : daysSub;
+
+  panel.innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="afford-verdict-box ${res.status}">
+        <div class="afford-verdict-head">
+          <span class="afford-verdict-dot"></span>
+          <span>${escapeHtml(res.verdictLabel)}</span>
+        </div>
+        <div class="afford-verdict-reason">${escapeHtml(res.reason)}</div>
+      </div>
+
+      <div class="report-mini-kpis">
+        <div class="report-mini-kpi">
+          <span>${escapeHtml(tx("afford_metric_daily"))}</span>
+          <strong style="color:${res.dailyBudgetAfter > 0 ? "var(--green)" : "var(--red)"};">${escapeHtml(dailyStr)}</strong>
+        </div>
+        <div class="report-mini-kpi">
+          <span>${escapeHtml(tx("afford_metric_after"))}</span>
+          <strong style="color:${res.remainingAfterPurchase >= 0 ? "var(--ink)" : "var(--red)"};">${escapeHtml(formatMoney(res.remainingAfterPurchase))}</strong>
+        </div>
+        <div class="report-mini-kpi">
+          <span>${escapeHtml(tx("afford_metric_next"))}</span>
+          <strong style="font-size:11.5px;">${escapeHtml(nextVal)}</strong>
+        </div>
+      </div>
+
+      ${res.planTip ? `<div class="afford-plan-box">💡 ${escapeHtml(res.planTip)}</div>` : ""}
+    </div>
+  `;
+}
+
+function saveAffordabilityWish() {
+  const title = (document.getElementById("affordTitleInput")?.value || "").trim() || t("wants");
+  const price = parseRawNumberInput(document.getElementById("affordPriceInput")?.value || "");
+  if (price <= 0) {
+    const inp = document.getElementById("affordPriceInput");
+    if (inp) inp.focus();
+    return;
+  }
+  const inst = affordModalState.payMode === "installments"
+    ? Math.max(2, Math.min(60, Number(document.getElementById("affordInstInput")?.value) || 3))
+    : 1;
+
+  if (!Array.isArray(state.wishItems)) state.wishItems = [];
+  if (affordModalState.wishId) {
+    const item = state.wishItems.find((w) => w.id === affordModalState.wishId);
+    if (item) {
+      Object.assign(item, { title, price, payMode: affordModalState.payMode, installments: inst });
+    }
+  } else {
+    state.wishItems.unshift({
+      id: uid("wish"),
+      title,
+      price,
+      payMode: affordModalState.payMode,
+      installments: inst,
+      createdAt: Date.now()
+    });
+  }
+  closeModal();
+  saveState();
+  showQuickToast(tx("afford_wish_saved"));
+}
+
+function deleteWishItem(wishId, e) {
+  if (e) e.stopPropagation();
+  if (!Array.isArray(state.wishItems)) return;
+  state.wishItems = state.wishItems.filter((w) => w.id !== wishId);
+  saveState();
+}
+
+function buyAffordabilityItem(directWishId = "") {
+  let item = null;
+  if (directWishId && Array.isArray(state.wishItems)) {
+    item = state.wishItems.find((w) => w.id === directWishId) || null;
+  }
+  const title = item
+    ? item.title
+    : ((document.getElementById("affordTitleInput")?.value || "").trim() || t("wants"));
+  const price = item
+    ? Number(item.price) || 0
+    : parseRawNumberInput(document.getElementById("affordPriceInput")?.value || "");
+  const payMode = item ? item.payMode : affordModalState.payMode;
+  const installments = item
+    ? (Number(item.installments) || 1)
+    : (payMode === "installments" ? Math.max(2, Math.min(60, Number(document.getElementById("affordInstInput")?.value) || 3)) : 1);
+
+  if (price <= 0) {
+    const inp = document.getElementById("affordPriceInput");
+    if (inp) inp.focus();
+    return;
+  }
+
+  const removeId = directWishId || affordModalState.wishId;
+  if (removeId && Array.isArray(state.wishItems)) {
+    state.wishItems = state.wishItems.filter((w) => w.id !== removeId);
+  }
+
+  const wantsCat = state.categories.find((c) => c.bucket === "deseos");
+  const primaryAcc = state.accounts[0] ? state.accounts[0].id : "";
+
+  if (payMode === "installments" && installments > 1) {
+    const quota = Math.round(price / installments);
+    state.debts.unshift({
+      id: uid("debt"),
+      debtType: "card",
+      name: title,
+      totalAmount: price,
+      installments,
+      alreadyPaid: 0,
+      balance: price,
+      quota,
+      cutDay: 20,
+      dueDay: 5,
+      paidHistory: []
+    });
+  } else {
+    state.movements.unshift({
+      id: uid("mov"),
+      type: "expense",
+      title,
+      amount: price,
+      year: state.year,
+      month: state.selectedMonth,
+      period: state.period,
+      day: new Date().getDate(),
+      accountId: primaryAcc,
+      categoryId: wantsCat ? wantsCat.id : ""
+    });
+    if (primaryAcc) applyAccountDelta(primaryAcc, -price);
+  }
+
+  closeModal();
+  saveState();
+  showQuickToast(tx("afford_wish_bought"));
 }
 
 function renderDeudas() {

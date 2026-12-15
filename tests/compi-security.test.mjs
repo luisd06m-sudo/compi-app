@@ -15,6 +15,7 @@ const CompiLock = require("../js/services/appLock.js");
 const CompiCloud = require("../js/services/supabase.js");
 const CompiBackground = require("../js/services/background.js");
 const CompiReports = require("../js/services/reports.js");
+const CompiAffordability = require("../js/services/affordability.js");
 
 function createMemoryStorage() {
   const store = new Map();
@@ -371,6 +372,71 @@ test("Financial Reports: weekly/biweekly/monthly/annual analytics, recommendatio
   const b64 = CompiReports.generateReportXlsxBase64(monthly);
   assert.ok(b64.length > 500);
 });
+
+test("Affordability Simulator (¿Me alcanza?): next payday math and green/yellow/red cash & installment verdicts", () => {
+  const baseState = {
+    language: "es",
+    currency: "COP",
+    year: 2026,
+    selectedMonth: 11,
+    periodFrequency: "biweekly",
+    period: "q1",
+    payday1: 15,
+    payday2: 30,
+    splitNeeds: 50,
+    splitWants: 30,
+    splitSavings: 20,
+    accounts: [{ id: "a1", name: "Nequi", balance: 1500000 }],
+    categories: [
+      { id: "c_fix", name: "Arriendo", bucket: "necesidades", budget: 600000, isFixed: true, paidMonths: {} },
+      { id: "c_fun", name: "Salidas", bucket: "deseos", budget: 400000 }
+    ],
+    debts: [
+      { id: "d1", name: "Nu", debtType: "card", balance: 500000, quota: 200000 }
+    ],
+    movements: [
+      { id: "m1", type: "income", title: "Quincena 1", amount: 2000000, year: 2026, month: 11, period: "q1", day: 15 },
+      { id: "m2", type: "saving", title: "Ahorro", amount: 400000, year: 2026, month: 11, period: "q1", day: 15 }
+    ]
+  };
+  const dec15 = new Date(2026, 11, 15);
+
+  // Next payday from Dec 15 (biweekly 15/30) is Dec 30 -> 15 days
+  const nextPay = CompiAffordability.computeNextPayday(baseState, dec15);
+  assert.equal(nextPay.daysUntilNextPay, 15);
+  assert.equal(nextPay.nextPayDateLabel, "30 dic");
+
+  // Obligations = 600k unpaid fixed + 100k biweekly debt quota = 700k -> cashAfterObligations = 800k, savings already met (400k)
+  // 1. Small purchase (200k cash) -> GREEN
+  const greenRes = CompiAffordability.evaluatePurchase(baseState, { price: 200000, payMode: "cash" }, dec15);
+  assert.equal(greenRes.status, "green");
+  assert.equal(greenRes.remainingAfterPurchase, 600000);
+  assert.equal(greenRes.dailyBudgetAfter, 40000);
+
+  // 2. Purchase exceeding Wants budget (550k cash, still below 800k cashAfterObligations) -> YELLOW
+  const yellowRes = CompiAffordability.evaluatePurchase(baseState, { price: 550000, payMode: "cash" }, dec15);
+  assert.equal(yellowRes.status, "yellow");
+
+  // 3. Purchase exceeding safe cash after bills (950k cash > 800k) -> RED with savings plan
+  const redCash = CompiAffordability.evaluatePurchase(baseState, { price: 950000, payMode: "cash" }, dec15);
+  assert.equal(redCash.status, "red");
+  assert.ok(redCash.cyclesNeeded >= 1 && redCash.perCycleSave > 0);
+  assert.ok(redCash.planTip.length > 10);
+
+  // 4. Heavy installments (4,500,000 in 3x = 1,500,000/mo + 200k debt = 1,700,000 / 4,000,000 = 43% > 35%) -> RED
+  const redInst = CompiAffordability.evaluatePurchase(baseState, { price: 4500000, payMode: "installments", installments: 3 }, dec15);
+  assert.equal(redInst.status, "red");
+  assert.equal(redInst.monthlyInstallment, 1500000);
+  assert.ok(redInst.projectedDebtToIncomePct > 35);
+  assert.equal(redInst.reason.includes("tu próxima quincena"), true);
+
+  // 5. Fallback when user logs income without creating a bank account yet
+  const noAccState = { ...baseState, accounts: [], categories: [], debts: [] };
+  const noAccGreen = CompiAffordability.evaluatePurchase(noAccState, { price: 350000, payMode: "cash" }, dec15);
+  assert.equal(noAccGreen.status, "green");
+  assert.equal(noAccGreen.totalLiquid, 1600000); // 2M income - 400k saving
+});
+
 
 
 

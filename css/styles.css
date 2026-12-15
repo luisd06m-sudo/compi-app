@@ -2416,5 +2416,181 @@ body.nav-mode-buttons .toast-bar {
   line-height: 1.4;
 }
 
+/* "¿Me alcanza?" Affordability Simulator & Wish List */
+.afford-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.afford-entry-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.22), transparent 55%),
+    var(--surface);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  box-shadow: var(--shadow), var(--glass-highlight);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+.afford-entry-card:active {
+  transform: scale(0.98);
+}
+.afford-entry-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.afford-entry-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+}
+.afford-entry-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.afford-entry-sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.afford-entry-cta {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.afford-verdict-box {
+  border-radius: 16px;
+  padding: 13px 14px;
+  border: 1px solid var(--line-strong);
+  border-left-width: 4px;
+  background: var(--surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.afford-verdict-box.green {
+  border-left-color: var(--green);
+  background: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.30);
+}
+.afford-verdict-box.yellow {
+  border-left-color: var(--amber);
+  background: rgba(245, 158, 11, 0.11);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+.afford-verdict-box.red {
+  border-left-color: var(--red);
+  background: rgba(244, 63, 94, 0.11);
+  border-color: rgba(244, 63, 94, 0.30);
+}
+.afford-verdict-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.afford-verdict-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.afford-verdict-box.green .afford-verdict-dot { background: var(--green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.65); }
+.afford-verdict-box.yellow .afford-verdict-dot { background: var(--amber); box-shadow: 0 0 10px rgba(245, 158, 11, 0.65); }
+.afford-verdict-box.red .afford-verdict-dot { background: var(--red); box-shadow: 0 0 10px rgba(244, 63, 94, 0.65); }
+.afford-verdict-reason {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+.afford-plan-box {
+  border-radius: 12px;
+  padding: 9px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.wish-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.wish-item-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+.wish-item-row:first-child {
+  padding-top: 2px;
+}
+.wish-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.wish-badge.green { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+.wish-badge.yellow { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+.wish-badge.red { background: rgba(244, 63, 94, 0.16); color: var(--red); }
+.wish-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.wish-del-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
 
 
