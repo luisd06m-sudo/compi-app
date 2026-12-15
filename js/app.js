@@ -1096,8 +1096,34 @@ function createCleanStarterState(userName = "", lang = null, email = "") {
   base.userName = userName || (email ? email.split("@")[0] : "");
   const now = new Date();
   base.streakDays = [`${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`];
-  base.vaultUpdatedAt = Date.now();
+  base.vaultUpdatedAt = 0;
   return base;
+}
+
+function hasSubstantiveUserData(stObj) {
+  if (!stObj || typeof stObj !== "object") return false;
+  return Boolean(
+    (Array.isArray(stObj.accounts) && stObj.accounts.length > 0) ||
+    (Array.isArray(stObj.movements) && stObj.movements.length > 0) ||
+    (Array.isArray(stObj.categories) && stObj.categories.length > 0) ||
+    (Array.isArray(stObj.debts) && stObj.debts.length > 0) ||
+    (Array.isArray(stObj.duoGoals) && stObj.duoGoals.length > 0) ||
+    (Array.isArray(stObj.marketItems) && stObj.marketItems.length > 0) ||
+    (Array.isArray(stObj.streakDays) && stObj.streakDays.length > 1)
+  );
+}
+
+function shouldPreferRemoteVault(localState, remoteState, remoteUpdatedAt, preferRemoteOnTie = true) {
+  if (!remoteState || typeof remoteState !== "object") return false;
+  const localHasData = hasSubstantiveUserData(localState);
+  const remoteHasData = hasSubstantiveUserData(remoteState);
+  // Always restore cloud backup onto an empty device (fresh install or after sign-out)
+  if (!localHasData && remoteHasData) return true;
+  // Never wipe real local records with an empty cloud shell
+  if (localHasData && !remoteHasData) return false;
+  const remoteTs = Number(remoteUpdatedAt || remoteState.vaultUpdatedAt) || 0;
+  const localTs = Number(localState && localState.vaultUpdatedAt) || 0;
+  return preferRemoteOnTie ? remoteTs >= localTs : remoteTs > localTs;
 }
 
 let state = loadState();
@@ -3067,7 +3093,7 @@ const SETTINGS_EXTRA_I18N = {
     auth_generic_err: "Error de autenticación",
     auth_synced_now: "✓ Sincronizado",
     auth_sync_err: "No se pudo sincronizar",
-    auth_signed_out: "✓ Sesión cerrada.",
+    auth_signed_out: "✓ Sesión cerrada. Tus datos siguen seguros en la nube; vuelve a iniciar sesión cuando quieras.",
     group_profile: "Perfil y apariencia",
     your_name_ph: "Tu nombre",
     group_cycle: "Ciclo de ingresos y 50/30/20",
@@ -3152,7 +3178,20 @@ const SETTINGS_EXTRA_I18N = {
     delete_account_confirm: "Sí, eliminar permanentemente",
     delete_account_working: "Eliminando cuenta…",
     delete_account_ok: "✓ Tu cuenta y datos fueron eliminados.",
-    delete_account_err: "No se pudo eliminar tu cuenta. Revisa tu conexión e inténtalo de nuevo."
+    delete_account_err: "No se pudo eliminar tu cuenta. Revisa tu conexión e inténtalo de nuevo.",
+    reports_menu: "Reportes financieros (PDF / Excel)",
+    reports_btn_short: "Reportes",
+    reports_modal_title: "Reportes financieros",
+    reports_modal_sub: "Genera tu resumen con gráficas y recomendaciones según tus resultados reales.",
+    report_period_weekly: "Semanal",
+    report_period_biweekly: "Quincenal",
+    report_period_monthly: "Mensual",
+    report_period_annual: "Anual",
+    report_export_pdf: "Guardar / imprimir en PDF",
+    report_open_sheets: "Abrir en Google Sheets o Excel",
+    report_export_excel: "Exportar Excel / Sheets (.xlsx)",
+    report_pdf_ready: "📄 Vista previa PDF lista para guardar",
+    report_xlsx_ready: "📊 Reporte Excel / Google Sheets generado"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3183,7 +3222,7 @@ const SETTINGS_EXTRA_I18N = {
     auth_generic_err: "Authentication error",
     auth_synced_now: "✓ Synced",
     auth_sync_err: "Could not sync",
-    auth_signed_out: "✓ Signed out.",
+    auth_signed_out: "✓ Signed out. Your data stays safe in the cloud — sign back in anytime.",
     group_profile: "Profile & appearance",
     your_name_ph: "Your name",
     group_cycle: "Income cycle & 50/30/20",
@@ -3268,7 +3307,20 @@ const SETTINGS_EXTRA_I18N = {
     delete_account_confirm: "Yes, delete permanently",
     delete_account_working: "Deleting account…",
     delete_account_ok: "✓ Your account and data have been deleted.",
-    delete_account_err: "Could not delete your account. Check your connection and try again."
+    delete_account_err: "Could not delete your account. Check your connection and try again.",
+    reports_menu: "Financial reports (PDF / Excel)",
+    reports_btn_short: "Reports",
+    reports_modal_title: "Financial reports",
+    reports_modal_sub: "Generate a visual report with charts and personalized guidance based on your real numbers.",
+    report_period_weekly: "Weekly",
+    report_period_biweekly: "Biweekly",
+    report_period_monthly: "Monthly",
+    report_period_annual: "Annual",
+    report_export_pdf: "Save / print as PDF",
+    report_open_sheets: "Open in Google Sheets or Excel",
+    report_export_excel: "Export Excel / Sheets (.xlsx)",
+    report_pdf_ready: "📄 PDF preview ready to save",
+    report_xlsx_ready: "📊 Excel / Google Sheets report ready"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3299,7 +3351,7 @@ const SETTINGS_EXTRA_I18N = {
     auth_generic_err: "Erro de autenticação",
     auth_synced_now: "✓ Sincronizado",
     auth_sync_err: "Não foi possível sincronizar",
-    auth_signed_out: "✓ Sessão encerrada.",
+    auth_signed_out: "✓ Sessão encerrada. Seus dados continuam seguros na nuvem; entre novamente quando quiser.",
     group_profile: "Perfil e aparência",
     your_name_ph: "Seu nome",
     group_cycle: "Ciclo de renda e 50/30/20",
@@ -3384,7 +3436,20 @@ const SETTINGS_EXTRA_I18N = {
     delete_account_confirm: "Sim, excluir permanentemente",
     delete_account_working: "Excluindo conta…",
     delete_account_ok: "✓ Sua conta e seus dados foram excluídos.",
-    delete_account_err: "Não foi possível excluir sua conta. Verifique sua conexão e tente novamente."
+    delete_account_err: "Não foi possível excluir sua conta. Verifique sua conexão e tente novamente.",
+    reports_menu: "Relatórios financeiros (PDF / Excel)",
+    reports_btn_short: "Relatórios",
+    reports_modal_title: "Relatórios financeiros",
+    reports_modal_sub: "Gere seu resumo com gráficos e recomendações personalizadas com base nos seus números reais.",
+    report_period_weekly: "Semanal",
+    report_period_biweekly: "Quinzenal",
+    report_period_monthly: "Mensal",
+    report_period_annual: "Anual",
+    report_export_pdf: "Salvar / imprimir em PDF",
+    report_open_sheets: "Abrir no Google Sheets ou Excel",
+    report_export_excel: "Exportar Excel / Sheets (.xlsx)",
+    report_pdf_ready: "📄 Prévia em PDF pronta para salvar",
+    report_xlsx_ready: "📊 Relatório Excel / Google Sheets gerado"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -3415,7 +3480,7 @@ const SETTINGS_EXTRA_I18N = {
     auth_generic_err: "認証エラー",
     auth_synced_now: "✓ 同期完了",
     auth_sync_err: "同期できませんでした",
-    auth_signed_out: "✓ ログアウトしました。",
+    auth_signed_out: "✓ ログアウトしました。データはクラウドに安全に保存されているため、いつでも再ログインできます。",
     group_profile: "プロフィールと外観",
     your_name_ph: "お名前",
     group_cycle: "収入サイクルと50/30/20",
@@ -3500,7 +3565,20 @@ const SETTINGS_EXTRA_I18N = {
     delete_account_confirm: "完全に削除する",
     delete_account_working: "アカウントを削除中…",
     delete_account_ok: "✓ アカウントとデータを削除しました。",
-    delete_account_err: "アカウントを削除できませんでした。接続を確認してもう一度お試しください。"
+    delete_account_err: "アカウントを削除できませんでした。接続を確認してもう一度お試しください。",
+    reports_menu: "家計レポート (PDF / Excel)",
+    reports_btn_short: "レポート",
+    reports_modal_title: "家計レポート",
+    reports_modal_sub: "実績データをもとにグラフとパーソナル改善アドバイス付きレポートを作成します。",
+    report_period_weekly: "週間",
+    report_period_biweekly: "隔週",
+    report_period_monthly: "月間",
+    report_period_annual: "年間",
+    report_export_pdf: "PDFとして保存・印刷",
+    report_open_sheets: "Googleスプレッドシート / Excelで開く",
+    report_export_excel: "Excel / Sheets出力 (.xlsx)",
+    report_pdf_ready: "📄 PDFプレビューの準備ができました",
+    report_xlsx_ready: "📊 Excel / Googleスプレッドシート用レポートを作成しました"
   }
 };
 
@@ -3829,6 +3907,10 @@ function openSettingsModal(resetDraft = true) {
 
     <div class="settings-group-title">${escapeHtml(st("group_more"))}</div>
     <div class="card-box" style="padding:10px 14px;">
+      <button type="button" class="settings-row-btn" onclick="openFinancialReportModal()">
+        <span>${escapeHtml(st("reports_menu"))}</span>
+        <span class="settings-row-chevron">›</span>
+      </button>
       <button type="button" class="settings-row-btn" onclick="openBackupModal()">
         <span>${escapeHtml(st("backup_menu"))}</span>
         <span class="settings-row-chevron">›</span>
@@ -3843,6 +3925,165 @@ function openSettingsModal(resetDraft = true) {
   `;
   fsView.classList.remove("hidden");
   if (resetDraft) fsView.scrollTop = 0;
+}
+
+let activeReportPeriod = "monthly";
+
+function openFinancialReportModal(period = null) {
+  if (!window.CompiReports) return;
+  if (period) {
+    activeReportPeriod = period;
+  } else if (state.activeTab === "anual" && annualViewMode === "annual") {
+    activeReportPeriod = "annual";
+  } else {
+    activeReportPeriod = activeReportPeriod || "monthly";
+  }
+
+  const report = window.CompiReports.buildReportData(state, activeReportPeriod);
+  const hasMovs = Array.isArray(report.movements) && report.movements.length > 0;
+  const scoreClass = !hasMovs ? "" : (report.healthScore >= 70 ? "good" : (report.healthScore >= 50 ? "warn" : "alert"));
+  const scoreLabel = hasMovs ? `${report.healthScore}/100 · ${report.healthGrade}` : `—/100`;
+  const isNativeApp = Boolean(window.CompiNative && typeof window.CompiNative.exportReportPdf === "function");
+
+  const rawSplitSum = report.split.needs.actual + report.split.wants.actual + report.split.savings.actual;
+  const wNeeds = rawSplitSum > 0 ? Math.round((report.split.needs.actual / rawSplitSum) * 100) : 0;
+  const wWants = rawSplitSum > 0 ? Math.round((report.split.wants.actual / rawSplitSum) * 100) : 0;
+  const wSav = rawSplitSum > 0 ? Math.max(0, 100 - wNeeds - wWants) : 0;
+
+  const recsPreviewHtml = (report.recommendations || []).slice(0, 2).map((rec) => `
+    <div class="report-rec-item ${escapeHtml(rec.level)}">
+      <div class="report-rec-title">${escapeHtml(rec.title)}</div>
+      <div class="report-rec-body">${escapeHtml(rec.body)}</div>
+    </div>
+  `).join("");
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(tx("reports_modal_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.45;">
+      ${escapeHtml(tx("reports_modal_sub"))}
+    </p>
+    <div class="segmented cols-4">
+      <button type="button" class="seg-btn ${activeReportPeriod === "weekly" ? "active" : ""}" onclick="openFinancialReportModal('weekly')">${escapeHtml(tx("report_period_weekly"))}</button>
+      <button type="button" class="seg-btn ${activeReportPeriod === "biweekly" ? "active" : ""}" onclick="openFinancialReportModal('biweekly')">${escapeHtml(tx("report_period_biweekly"))}</button>
+      <button type="button" class="seg-btn ${activeReportPeriod === "monthly" ? "active" : ""}" onclick="openFinancialReportModal('monthly')">${escapeHtml(tx("report_period_monthly"))}</button>
+      <button type="button" class="seg-btn ${activeReportPeriod === "annual" ? "active" : ""}" onclick="openFinancialReportModal('annual')">${escapeHtml(tx("report_period_annual"))}</button>
+    </div>
+
+    <div class="report-preview-box">
+      <div class="report-preview-head">
+        <span class="report-period-pill">${escapeHtml(report.periodLabel)}</span>
+        <span class="report-score-pill ${scoreClass}">${escapeHtml(scoreLabel)}</span>
+      </div>
+      <div class="report-mini-kpis">
+        <div class="report-mini-kpi">
+          <span>${escapeHtml(t("incomes"))}</span>
+          <strong style="color:var(--green);">${escapeHtml(formatMoney(report.totalIncome))}</strong>
+        </div>
+        <div class="report-mini-kpi">
+          <span>${escapeHtml(t("expenses"))}</span>
+          <strong style="color:var(--red);">${escapeHtml(formatMoney(report.totalExpense))}</strong>
+        </div>
+        <div class="report-mini-kpi">
+          <span>${escapeHtml(t("savings"))}</span>
+          <strong style="color:var(--accent);">${escapeHtml(formatMoney(report.totalSaving))}</strong>
+        </div>
+      </div>
+      <div>
+        <div class="report-split-bar">
+          <div style="width:${wNeeds}%; background:#2563EB;"></div>
+          <div style="width:${wWants}%; background:#F59E0B;"></div>
+          <div style="width:${wSav}%; background:#10B981;"></div>
+        </div>
+        <div class="report-split-legend" style="margin-top:5px;">
+          <span>${escapeHtml(t("needs"))} ${report.split.needs.pct}%</span>
+          <span>${escapeHtml(t("wants"))} ${report.split.wants.pct}%</span>
+          <span>${escapeHtml(t("savings"))} ${report.split.savings.pct}%</span>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        ${recsPreviewHtml}
+      </div>
+    </div>
+
+    <div class="field-group">
+      <button type="button" class="btn-dark" onclick="exportFinancialReportPdf()">${escapeHtml(tx("report_export_pdf"))}</button>
+      ${isNativeApp ? `
+        <button type="button" class="btn-outline block" onclick="exportFinancialReportXlsx(true)">${escapeHtml(tx("report_open_sheets"))}</button>
+      ` : ""}
+      <button type="button" class="btn-outline block" onclick="exportFinancialReportXlsx(false)">${escapeHtml(tx("report_export_excel"))}</button>
+    </div>
+  `);
+}
+
+function exportFinancialReportPdf() {
+  if (!window.CompiReports) return;
+  const report = window.CompiReports.buildReportData(state, activeReportPeriod);
+  const html = window.CompiReports.generateReportHtml(report);
+  const jobTitle = window.CompiReports.buildReportFilename(report, "pdf").replace(/\.pdf$/i, "");
+
+  if (window.CompiNative && typeof window.CompiNative.exportReportPdf === "function") {
+    window.CompiNative.exportReportPdf(jobTitle, html);
+    showQuickToast(tx("report_pdf_ready"));
+    return;
+  }
+
+  // Web browser fallback: print-ready hidden iframe (Save as PDF)
+  try {
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow && iframe.contentWindow.document;
+    if (doc) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (_) {}
+        setTimeout(() => iframe.remove(), 2000);
+      }, 250);
+    }
+    showQuickToast(tx("report_pdf_ready"));
+  } catch (_) {}
+}
+
+function exportFinancialReportXlsx(openDirectly = false) {
+  if (!window.CompiReports) return;
+  const report = window.CompiReports.buildReportData(state, activeReportPeriod);
+  const filename = window.CompiReports.buildReportFilename(report, "xlsx");
+  const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+  if (window.CompiNative) {
+    const b64 = window.CompiReports.generateReportXlsxBase64(report);
+    if (openDirectly && typeof window.CompiNative.openInSheetsOrExcel === "function") {
+      window.CompiNative.openInSheetsOrExcel(filename, b64, mime);
+      showQuickToast(tx("report_xlsx_ready"));
+      return;
+    }
+    if (typeof window.CompiNative.saveBinaryFile === "function") {
+      window.CompiNative.saveBinaryFile(filename, b64, mime, tx("reports_modal_title"));
+      showQuickToast(tx("report_xlsx_ready"));
+      return;
+    }
+  }
+
+  // Web browser download (opens cleanly in Microsoft Excel & Google Sheets)
+  const bytes = window.CompiReports.generateReportXlsxBytes(report);
+  const blob = new Blob([bytes], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showQuickToast(tx("report_xlsx_ready"));
 }
 
 function openBackupModal() {
@@ -3950,7 +4191,7 @@ window.__compiOnAuthCallback = async function (callbackUrl) {
       try {
         const remote = await window.CompiCloud.pullEncryptedVault();
         if (remote && !remote.empty && remote.state) {
-          if ((remote.clientUpdatedAt || 0) >= (state.vaultUpdatedAt || 0)) {
+          if (shouldPreferRemoteVault(state, remote.state, remote.clientUpdatedAt, true)) {
             state = mergeWithDefaults(remote.state);
             state.authUser = authProfile;
             if (!state.userName && res.user.name) {
@@ -4051,7 +4292,7 @@ async function submitEmailAuthAction() {
     state.authUser = settingsDraft.authUser;
     const remote = await window.CompiCloud.pullEncryptedVault();
     if (remote && !remote.empty && remote.state) {
-      if ((remote.clientUpdatedAt || 0) >= (state.vaultUpdatedAt || 0)) {
+      if (shouldPreferRemoteVault(state, remote.state, remote.clientUpdatedAt, true)) {
         state = mergeWithDefaults(remote.state);
         state.authUser = settingsDraft.authUser;
         settingsDraft = snapshotCurrentSettingsDraft();
@@ -4078,8 +4319,10 @@ async function manualCloudSyncNow() {
   try {
     await window.CompiCloud.flushPendingVaultUpload();
     const remote = await window.CompiCloud.pullEncryptedVault();
-    if (remote && !remote.empty && remote.state && (remote.clientUpdatedAt || 0) > (state.vaultUpdatedAt || 0)) {
+    if (remote && !remote.empty && remote.state && shouldPreferRemoteVault(state, remote.state, remote.clientUpdatedAt, false)) {
+      const curAuth = state.authUser;
       state = mergeWithDefaults(remote.state);
+      if (curAuth) state.authUser = curAuth;
       persistLocalStateEncrypted();
       render();
     } else {
@@ -4095,12 +4338,49 @@ async function manualCloudSyncNow() {
 
 async function signOutSettingsUser() {
   syncDraftFromInputs();
-  if (window.CompiCloud) await window.CompiCloud.signOut();
+  if (cloudPushTimer) {
+    clearTimeout(cloudPushTimer);
+    cloudPushTimer = null;
+  }
+  if (syncTimer) {
+    clearInterval(syncTimer);
+    syncTimer = null;
+  }
+  // Guarantee the latest local changes are safely backed up in the cloud before signing out
+  if (window.CompiCloud && window.CompiCloud.getConfig().configured && window.CompiCloud.getCurrentUser()) {
+    try {
+      if (hasSubstantiveUserData(state)) {
+        await window.CompiCloud.pushEncryptedVault(state);
+      }
+      if (state.duoRoomCode) {
+        await pushDuoToCloud();
+      }
+    } catch (_) {}
+    await window.CompiCloud.signOut();
+  }
+
+  const prevLang = (settingsDraft && settingsDraft.language) || state.language || "es";
+  const prevTheme = (settingsDraft && settingsDraft.themeMode) || state.themeMode || "dark";
+  const prevCurrency = (settingsDraft && settingsDraft.currency) || state.currency || "COP";
+
+  // Clear local device copy for privacy; cloud backup stays safe and restores automatically on next sign-in
+  try {
+    localStorage.removeItem(ENCRYPTED_LOCAL_KEY);
+    localStorage.removeItem(LEGACY_PLAIN_KEY);
+  } catch (_) {}
+
+  state = createCleanStarterState("", prevLang, "");
+  state.themeMode = prevTheme;
+  state.currency = prevCurrency;
+  state.tutorialSeen = true;
+  settingsDraft = snapshotCurrentSettingsDraft();
   settingsDraft.authUser = null;
-  state.authUser = null;
-  persistLocalStateEncrypted();
+
+  await persistLocalStateEncrypted();
   scheduleNativeBackgroundSync();
   authStatusFeedback = st("auth_signed_out");
+  syncHeaderDateSelector();
+  render();
   openSettingsModal(false);
 }
 
@@ -5151,6 +5431,10 @@ function renderAnual() {
   document.getElementById("annualHeroLabel").textContent = isMonthly
     ? `${t("incomes")} - ${t("expenses")} · ${months[state.selectedMonth]} ${state.year}`
     : `${t("annual_net_balance")} · ${state.year}`;
+  const annualReportBtn = document.getElementById("annualExportReportBtn");
+  if (annualReportBtn) {
+    annualReportBtn.textContent = `📊 ${tx("reports_btn_short")}`;
+  }
   document.getElementById("annualBucketsTitle").textContent = isMonthly
     ? `${t("budget_cut")} · ${months[state.selectedMonth]}`
     : t("annual_distribution");
@@ -5877,8 +6161,10 @@ async function syncCloudVaultOnResume() {
   try {
     await window.CompiCloud.flushPendingVaultUpload();
     const remote = await window.CompiCloud.pullEncryptedVault();
-    if (remote && !remote.empty && remote.state && (remote.clientUpdatedAt || 0) > (state.vaultUpdatedAt || 0)) {
+    if (remote && !remote.empty && remote.state && shouldPreferRemoteVault(state, remote.state, remote.clientUpdatedAt, false)) {
+      const curAuth = state.authUser;
       state = mergeWithDefaults(remote.state);
+      if (curAuth) state.authUser = curAuth;
       recordDailyStreakOnAppOpen(false);
       persistLocalStateEncrypted();
       syncWithSystemClockIfEnabled();

@@ -2,6 +2,7 @@ package com.compi.app
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Base64
 import android.webkit.JavascriptInterface
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -20,7 +21,7 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-2.4"
+    fun getPlatformInfo(): String = "android-native-2.5"
 
     @JavascriptInterface
     fun getNavigationMode(): String = activity.getNavigationMode()
@@ -131,6 +132,81 @@ class CompiBridge(private val activity: MainActivity) {
     fun setPrivacyScreen(enabled: Boolean) {
         activity.runOnUiThread {
             activity.applyPrivacyScreen(enabled)
+        }
+    }
+
+    @JavascriptInterface
+    fun exportReportPdf(jobTitle: String, htmlContent: String) {
+        activity.runOnUiThread {
+            activity.printHtmlReportAsPdf(jobTitle, htmlContent)
+        }
+    }
+
+    @JavascriptInterface
+    fun saveBinaryFile(filename: String, base64Data: String, mimeType: String, chooserTitle: String) {
+        activity.runOnUiThread {
+            try {
+                val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                val dir = File(activity.cacheDir, "reports").apply { mkdirs() }
+                val outFile = File(dir, safeName)
+                val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                outFile.writeBytes(bytes)
+
+                val uri = FileProvider.getUriForFile(
+                    activity,
+                    "${activity.packageName}.fileprovider",
+                    outFile
+                )
+                val safeMime = mimeType.ifBlank {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = safeMime
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, safeName)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                activity.startActivity(
+                    Intent.createChooser(shareIntent, chooserTitle.ifBlank { "Compartir reporte de Compi!" })
+                )
+            } catch (_: Exception) {}
+        }
+    }
+
+    @JavascriptInterface
+    fun openInSheetsOrExcel(filename: String, base64Data: String, mimeType: String) {
+        activity.runOnUiThread {
+            try {
+                val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                val dir = File(activity.cacheDir, "reports").apply { mkdirs() }
+                val outFile = File(dir, safeName)
+                val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                outFile.writeBytes(bytes)
+
+                val uri = FileProvider.getUriForFile(
+                    activity,
+                    "${activity.packageName}.fileprovider",
+                    outFile
+                )
+                val safeMime = mimeType.ifBlank {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+                val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, safeMime)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                try {
+                    activity.startActivity(Intent.createChooser(viewIntent, "Abrir reporte en Excel o Google Sheets"))
+                } catch (_: Exception) {
+                    val fallback = Intent(Intent.ACTION_SEND).apply {
+                        type = safeMime
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, safeName)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    activity.startActivity(Intent.createChooser(fallback, "Guardar o abrir reporte"))
+                }
+            } catch (_: Exception) {}
         }
     }
 

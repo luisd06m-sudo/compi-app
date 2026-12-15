@@ -2,12 +2,15 @@ package com.compi.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.view.ViewGroup
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -33,6 +36,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
+    private var activePrintWebView: WebView? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isWebPageReady: Boolean = false
     private var pendingAuthCallbackUrl: String? = null
@@ -304,7 +308,42 @@ class MainActivity : AppCompatActivity() {
         controller.isAppearanceLightNavigationBars = isLight
     }
 
+    fun printHtmlReportAsPdf(jobTitle: String, htmlContent: String) {
+        try {
+            activePrintWebView?.destroy()
+            val printView = WebView(this)
+            activePrintWebView = printView
+            printView.settings.apply {
+                javaScriptEnabled = false
+                allowFileAccess = false
+                allowContentAccess = false
+            }
+            printView.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String?) {
+                    val printManager = getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
+                    val safeTitle = jobTitle.ifBlank { "Compi_Reporte_Financiero" }
+                    val adapter = view.createPrintDocumentAdapter(safeTitle)
+                    val attrs = PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                        .build()
+                    printManager.print(safeTitle, adapter, attrs)
+                }
+            }
+            printView.loadDataWithBaseURL(
+                "https://appassets.androidplatform.net/",
+                htmlContent,
+                "text/html",
+                "UTF-8",
+                null
+            )
+        } catch (_: Exception) {}
+    }
+
     override fun onDestroy() {
+        activePrintWebView?.destroy()
+        activePrintWebView = null
         webView.destroy()
         super.onDestroy()
     }
