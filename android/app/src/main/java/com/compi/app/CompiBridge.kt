@@ -20,7 +20,10 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-2.3"
+    fun getPlatformInfo(): String = "android-native-2.4"
+
+    @JavascriptInterface
+    fun getNavigationMode(): String = activity.getNavigationMode()
 
     @JavascriptInterface
     fun getDeviceLanguage(): String {

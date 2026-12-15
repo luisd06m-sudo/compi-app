@@ -1538,6 +1538,28 @@ nav.bottom-nav {
   }
 }
 
+@keyframes tabSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tabSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes fsSlideIn {
   from {
     opacity: 0;
@@ -1565,10 +1587,23 @@ body.light-theme .app {
 main {
   padding: 8px 18px 28px;
   gap: 16px;
+  touch-action: pan-y;
 }
 
 .tab-view:not(.hidden) {
-  animation: tabReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tabReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tab-view.swipe-from-right:not(.hidden) {
+  animation: tabSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tab-view.swipe-from-left:not(.hidden) {
+  animation: tabSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tab-view.swiping {
+  animation: none !important;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Crisp SVG icon sizing across buttons and badges */
@@ -2254,4 +2289,26 @@ body.light-theme .btn-google {
 .wt-google-btn:active {
   transform: scale(0.97);
 }
+
+/* Adaptive system navigation spacing (Android Gesture Bar vs 3-Button Navigation) */
+body.nav-mode-gestures .app {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-gestures nav.bottom-nav {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-gestures .toast-bar {
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+}
+
+body.nav-mode-buttons .app {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-buttons nav.bottom-nav {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+body.nav-mode-buttons .toast-bar {
+  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+}
+
 

@@ -248,3 +248,71 @@ test("Cloud OAuth: PKCE verifier/challenge, Android & Web Google authorize URLs,
   assert.deepEqual(dec, vault);
 });
 
+test("Cloud Account Deletion: deletes via RPC and gracefully falls back to RLS wipe if RPC missing", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.localStorage.clear();
+    CompiConfig.setSupabaseConfig(
+      "https://demo-project.supabase.co",
+      "sb_publishable_abcdefghijklmnopqrstuvwxyz123456"
+    );
+
+    // 1. Unauthenticated call rejects cleanly
+    await assert.rejects(() => CompiCloud.deleteOwnAccount(), /NOT_AUTHENTICATED/);
+
+    const seedSession = () => {
+      const futureExp = Math.floor(Date.now() / 1000) + 3600;
+      globalThis.localStorage.setItem(
+        "compi_sb_session_v1",
+        JSON.stringify({
+          access_token: "test-jwt-token",
+          refresh_token: "test-refresh",
+          expires_at: futureExp,
+          user: { id: "user-del-1", email: "delete.me@example.com", provider: "google" }
+        })
+      );
+      CompiCloud.setVaultPassphrase("secret-vault-key", true);
+    };
+
+    // 2. Primary RPC path (/rest/v1/rpc/delete_own_account)
+    seedSession();
+    const rpcCalls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      rpcCalls.push({ url: String(url), method: init.method || "GET", auth: init.headers?.Authorization });
+      return new Response(null, { status: 204 });
+    };
+    const rpcRes = await CompiCloud.deleteOwnAccount();
+    assert.deepEqual(rpcRes, { ok: true, deletedAuthUser: true });
+    assert.equal(rpcCalls.length, 1);
+    assert.equal(rpcCalls[0].url, "https://demo-project.supabase.co/rest/v1/rpc/delete_own_account");
+    assert.equal(rpcCalls[0].method, "POST");
+    assert.equal(rpcCalls[0].auth, "Bearer test-jwt-token");
+    assert.equal(CompiCloud.getCurrentUser(), null);
+    assert.equal(CompiCloud.hasVaultPassphrase(), false);
+
+    // 3. Fallback path when RPC returns 404 PGRST202
+    seedSession();
+    const fallbackCalls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      fallbackCalls.push({ url: u, method: init.method || "GET" });
+      if (u.endsWith("/rest/v1/rpc/delete_own_account")) {
+        return new Response(JSON.stringify({ code: "PGRST202", message: "Could not find the function" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      return new Response(null, { status: 204 });
+    };
+    const fbRes = await CompiCloud.deleteOwnAccount();
+    assert.deepEqual(fbRes, { ok: true, deletedAuthUser: false });
+    assert.equal(fallbackCalls.some(c => c.method === "DELETE" && c.url.includes("/rest/v1/duo_members?user_id=eq.user-del-1")), true);
+    assert.equal(fallbackCalls.some(c => c.method === "DELETE" && c.url.includes("/rest/v1/user_vaults?user_id=eq.user-del-1")), true);
+    assert.equal(CompiCloud.getCurrentUser(), null);
+    assert.equal(CompiCloud.hasVaultPassphrase(), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+

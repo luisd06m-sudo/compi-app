@@ -414,6 +414,51 @@
     syncStatus = { state: "idle", lastSyncedAt: 0, error: "" };
   }
 
+  async function deleteOwnAccount() {
+    disconnectDuoRealtime();
+    const cfg = getCfg();
+    const active = await ensureValidSession();
+    if (!cfg.configured || !active || !active.user || !active.user.id) {
+      throw new Error("NOT_AUTHENTICATED");
+    }
+
+    const uid = active.user.id;
+    let deletedAuthUser = false;
+
+    try {
+      await sbFetch("/rest/v1/rpc/delete_own_account", {
+        method: "POST",
+        body: {}
+      });
+      deletedAuthUser = true;
+    } catch (err) {
+      const msg = String((err && err.message) || "");
+      const missingRpc =
+        (err && err.status === 404) ||
+        /PGRST202|delete_own_account|Could not find the function/i.test(msg);
+      if (!missingRpc) {
+        throw err;
+      }
+      // Graceful fallback if the SQL RPC has not been installed yet: wipe user cloud rows via RLS
+      await sbFetch(`/rest/v1/duo_members?user_id=eq.${encodeURIComponent(uid)}`, {
+        method: "DELETE"
+      });
+      await sbFetch(`/rest/v1/user_vaults?user_id=eq.${encodeURIComponent(uid)}`, {
+        method: "DELETE"
+      });
+      try {
+        await sbFetch("/auth/v1/logout", { method: "POST" });
+      } catch (_) {}
+    }
+
+    persistSession(null);
+    clearVaultPassphrase();
+    secureStoreDelete(PENDING_VAULT_KEY);
+    secureStoreDelete(OAUTH_PKCE_VERIFIER_KEY);
+    syncStatus = { state: "idle", lastSyncedAt: 0, error: "" };
+    return { ok: true, deletedAuthUser };
+  }
+
   /* ==================== E2EE PERSONAL VAULT ==================== */
   async function pushEncryptedVault(stateObj) {
     const active = await ensureValidSession();
@@ -671,6 +716,7 @@
     signInWithEmail,
     sendPasswordReset,
     signOut,
+    deleteOwnAccount,
     pushEncryptedVault,
     pullEncryptedVault,
     flushPendingVaultUpload,
