@@ -1419,7 +1419,7 @@ function getMonthlyChallengesList() {
 function getEffectiveChallengeProgress(periodMovs) {
   const prog = { ...(state.monthlyChallengeProgress || { payFirst: 0, noAntSpendDays: 0, homeCookDays: 0 }) };
   const hasSavingInCycle = periodMovs.some(m => m.type === "saving");
-  if (hasSavingInCycle) prog.payFirst = 1;
+  prog.payFirst = hasSavingInCycle ? 1 : 0;
   return prog;
 }
 
@@ -1984,6 +1984,21 @@ function syncLinkedRecordOnEditOrDelete(mov, newAmount = 0) {
     }
     touchedDuo = true;
   }
+  if (mov.pocketId && Array.isArray(state.savingsPockets)) {
+    const pocket = state.savingsPockets.find(p => p.id === mov.pocketId);
+    if (pocket) {
+      const diff = newAmount - (Number(mov.amount) || 0);
+      pocket.saved = Math.max(0, (Number(pocket.saved) || 0) + diff);
+    }
+  }
+  if (newAmount === 0 && mov.id && Array.isArray(state.categories)) {
+    for (const cat of state.categories) {
+      if (!cat || !cat.paidMonths) continue;
+      for (const k of Object.keys(cat.paidMonths)) {
+        if (cat.paidMonths[k] === mov.id) delete cat.paidMonths[k];
+      }
+    }
+  }
   return touchedDuo;
 }
 
@@ -2101,47 +2116,142 @@ function saveMovement(movId) {
 function deleteMovement(movId, skipSave = false) {
   let touchedDuo = false;
   const old = state.movements.find(m => m.id === movId);
+  let refundedAccName = "";
+  let refundedAmount = 0;
   if (old) {
-    applyAccountDelta(old.accountId, old.type === "income" ? -old.amount : old.amount);
+    const revertAmt = old.actualDeducted !== undefined ? Number(old.actualDeducted) : (Number(old.amount) || 0);
+    if (old.accountId) {
+      const acc = state.accounts.find(a => a.id === old.accountId);
+      if (acc) refundedAccName = acc.name;
+      applyAccountDelta(old.accountId, old.type === "income" ? -revertAmt : revertAmt);
+      if (old.type !== "income") refundedAmount = revertAmt;
+    }
     touchedDuo = syncLinkedRecordOnEditOrDelete(old, 0);
     state.movements = state.movements.filter(m => m.id !== movId);
+    if (old.type === "saving") {
+      const remainingCycleSavings = state.movements.filter(matchesCurrentPeriod).some(m => m.type === "saving");
+      if (!remainingCycleSavings && state.monthlyChallengeProgress) {
+        state.monthlyChallengeProgress.payFirst = 0;
+      }
+    }
   }
   closeModal();
-  if (!skipSave) saveState(touchedDuo);
+  if (!skipSave) {
+    saveState(touchedDuo);
+    if (old && refundedAccName && refundedAmount > 0) {
+      showQuickToast(
+        tx("mov_deleted_refund_toast")
+          .replace("{amt}", formatMoney(refundedAmount))
+          .replace("{acc}", refundedAccName)
+      );
+    }
+  }
+}
+
+function findPreferredPayrollSourceAccount(neededAmt) {
+  if (!Array.isArray(state.accounts) || !state.accounts.length) return null;
+  if (state.selectedAccountFilter) {
+    const sel = state.accounts.find(a => a.id === state.selectedAccountFilter);
+    if (sel) return sel;
+  }
+  const periodIncomes = state.movements.filter(m => matchesCurrentPeriod(m) && m.type === "income" && m.accountId);
+  if (periodIncomes.length) {
+    const incAcc = state.accounts.find(a => a.id === periodIncomes[0].accountId);
+    if (incAcc) return incAcc;
+  }
+  const funded = state.accounts.find(a => (Number(a.balance) || 0) >= neededAmt);
+  if (funded) return funded;
+  return state.accounts.find(a => a.type === "Nómina") || state.accounts[0];
 }
 
 function quickAllocatePayrollSavings(amountToSave) {
   const amt = Math.max(0, Math.round(Number(amountToSave) || 0));
   if (!amt) return;
+  const preferredAcc = findPreferredPayrollSourceAccount(amt);
+  const accOptions = (state.accounts || []).map((a) => `
+    <option value="${escapeHtml(a.id)}" ${preferredAcc && preferredAcc.id === a.id ? "selected" : ""}>${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
+  `).join("");
+  const pockets = Array.isArray(state.savingsPockets) ? state.savingsPockets : [];
+  const pocketOptions = `<option value="">${escapeHtml(tx("purpose_dest_general"))}</option>` + pockets.map((p) => `
+    <option value="${escapeHtml(p.id)}">${escapeHtml(p.icon || "🛡️")} ${escapeHtml(p.name)}</option>
+  `).join("");
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(t("purpose_save_btn"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <label class="row-sub">${escapeHtml(tx("pockets_amount_lbl"))}</label>
+      <input id="payrollSaveAmtInput" class="input" type="text" inputmode="decimal" value="${amt}" />
+      ${state.accounts.length ? `
+        <label class="row-sub">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
+        <select id="payrollSaveAccSelect" class="select">${accOptions}</select>
+      ` : ""}
+      ${pockets.length ? `
+        <label class="row-sub">${escapeHtml(tx("purpose_dest_lbl"))}</label>
+        <select id="payrollSavePocketSelect" class="select">${pocketOptions}</select>
+      ` : ""}
+      <button type="button" class="btn-dark" onclick="confirmQuickPayrollSaving()">${t("save_btn")}</button>
+    </div>
+  `);
+}
+
+function confirmQuickPayrollSaving() {
+  const amt = Math.max(0, Math.round(parseRawNumberInput(document.getElementById("payrollSaveAmtInput")?.value || "") || 0));
+  if (!amt) return;
+  const accSel = document.getElementById("payrollSaveAccSelect");
+  const accId = accSel ? accSel.value : "";
+  const acc = accId ? state.accounts.find(a => a.id === accId) : null;
+  const pocketSel = document.getElementById("payrollSavePocketSelect");
+  const pocketId = pocketSel ? pocketSel.value : "";
+  const pocket = pocketId && Array.isArray(state.savingsPockets)
+    ? state.savingsPockets.find(p => p.id === pocketId)
+    : null;
+
   let savCat = state.categories.find(c => c.bucket === "ahorros");
   if (!savCat) {
     savCat = { id: uid("cat"), bucket: "ahorros", name: t("savings"), budget: amt, isFixed: false, paidMonths: {} };
     state.categories.push(savCat);
   }
-  const primaryAcc = state.selectedAccountFilter
-    ? state.accounts.find(a => a.id === state.selectedAccountFilter)
-    : (state.accounts.find(a => a.type === "Nómina") || state.accounts[0]);
-  const accId = primaryAcc ? primaryAcc.id : "";
+
   const cycleLabel = state.periodFrequency === "monthly"
     ? t("months")[state.selectedMonth]
     : (state.period === "q1" ? t("payroll_1") : t("payroll_2"));
   const movId = uid("mov");
 
+  let actualDeducted = amt;
+  if (acc) {
+    const beforeBal = Number(acc.balance) || 0;
+    const afterBal = Math.max(0, beforeBal - amt);
+    actualDeducted = beforeBal - afterBal;
+    acc.balance = afterBal;
+  }
+  if (pocket) {
+    pocket.saved = (Number(pocket.saved) || 0) + amt;
+  }
+
   state.movements.unshift({
     id: movId,
     type: "saving",
-    title: `${t("savings")} (${cycleLabel})`,
+    title: pocket ? `${pocket.icon || "🛡️"} ${pocket.name}` : `${t("savings")} (${cycleLabel})`,
     amount: amt,
+    actualDeducted,
     year: state.year,
     month: state.selectedMonth,
-    period: state.period,
+    period: state.periodFrequency === "monthly" ? "q1" : state.period,
     day: new Date().getDate(),
-    accountId: accId,
-    categoryId: savCat.id
+    accountId: acc ? acc.id : "",
+    categoryId: savCat.id,
+    pocketId: pocket ? pocket.id : ""
   });
-  if (accId) applyAccountDelta(accId, -amt);
+  closeModal();
   saveState();
-  showQuickToast(`✓ ${formatMoney(amt)} · ${cycleLabel}`, () => openMovementModal("saving", movId));
+  showQuickToast(
+    `✓ ${formatMoney(amt)} · ${cycleLabel}`,
+    () => deleteMovement(movId),
+    tx("undo_btn")
+  );
 }
 
 /* Header & navigation */
@@ -3483,7 +3593,65 @@ const SETTINGS_EXTRA_I18N = {
     duo_goal_note_ph: "Nota o mensaje de ánimo (opcional)",
     duo_goal_withdraw_title: "Retirar / Usar meta",
     duo_goal_withdraw_err: "El monto supera lo ahorrado en esta meta.",
-    duo_goal_withdraw_toast: "✓ Retiro registrado en {name}"
+    duo_goal_withdraw_toast: "✓ Retiro registrado en {name}",
+    undo_btn: "Deshacer",
+    mov_deleted_refund_toast: "✓ Eliminado · {amt} devueltos a {acc}",
+    purpose_from_acc_lbl: "Sale de la cuenta",
+    purpose_dest_lbl: "Destino del ahorro",
+    purpose_dest_general: "Ahorro general",
+    saldo_libre_lbl: "Saldo libre",
+    saldo_libre_per_day: "{amt}/día",
+    saldo_libre_modal_title: "Tu Saldo libre",
+    saldo_libre_avail: "Disponible total",
+    saldo_libre_committed: "Comprometido próximo",
+    saldo_libre_days: "Días hasta tu próximo pago",
+    saldo_libre_daily_tip: "Margen diario sugerido",
+    saldo_libre_upcoming: "Pagos pendientes antes de cobrar",
+    saldo_libre_none: "No tienes pagos fijos ni cuotas pendientes en este ciclo.",
+    saldo_libre_kind_fixed: "Pago fijo",
+    saldo_libre_kind_debt: "Cuota deuda",
+    saldo_libre_kind_sub: "Suscripción",
+    mov_search_ph: "Buscar por comercio, cuenta o categoría...",
+    mov_search_summary: "{n} resultados · Total: {total}",
+    mov_search_empty: "No encontramos movimientos con esa búsqueda.",
+    split_btn_short: "Dividir",
+    split_title: "Dividir cuenta",
+    split_concept_ph: "Ej. Cena con amigos, Pizza, Regalo...",
+    split_total_ph: "Total de la cuenta",
+    split_people_lbl: "Total de personas (incluyéndote)",
+    split_tip_lbl: "Propina",
+    split_friends_ph: "Amigos separados por coma (opcional)",
+    split_your_share: "Tu parte (gasto)",
+    split_each_friend: "Cada amigo te debe",
+    split_save_btn: "Guardar y crear cobros",
+    split_saved_title: "✓ Cuenta dividida",
+    split_wa_msg: "Hola! La cuenta de {title} quedó en {total} ({each} cada uno). ¡Gracias! 🙌",
+    split_copy_wa: "Copiar mensaje para WhatsApp",
+    split_copied_toast: "✓ Mensaje copiado para WhatsApp",
+    comp_down: "👏 Gastaste {pct}% menos que el mes pasado ({amt} menos).",
+    comp_up: "📊 Llevas {pct}% más en gastos que el mes pasado (+{amt}).",
+    comp_best_cat: "Bajaste {pct}% en {cat}.",
+    debt_plan_title: "Plan para salir de deudas",
+    debt_plan_snowball: "Bola de nieve",
+    debt_plan_avalanche: "Cuota más alta",
+    debt_plan_extra_ph: "Abono extra mensual (ej. 50000)",
+    debt_plan_first: "Ataca primero",
+    debt_plan_time: "Tiempo estimado",
+    debt_plan_months: "{n} meses",
+    debt_plan_saved_months: "¡Ahorras {n} mes(es)!",
+    card_cut_good: "🟢 Buen día para comprar (más plazo)",
+    card_cut_ok: "🔵 Plazo normal · Corte en {n} d",
+    card_cut_wait: "🟠 Espera {n} d al corte para más plazo",
+    wrapped_btn: "Tu mes",
+    wrapped_title: "Tu mes en 1 tarjeta",
+    wrapped_score: "Puntaje {n}/100",
+    wrapped_hide_amounts: "Ocultar montos",
+    wrapped_save_img: "Guardar imagen",
+    wrapped_saved_lbl: "Ahorrado",
+    wrapped_rate_lbl: "Tasa de ahorro",
+    wrapped_streak_lbl: "Días activos",
+    wrapped_moves_lbl: "Movimientos",
+    wrapped_img_toast: "✓ Tarjeta lista para compartir"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3739,7 +3907,65 @@ const SETTINGS_EXTRA_I18N = {
     duo_goal_note_ph: "Short note or cheer (optional)",
     duo_goal_withdraw_title: "Withdraw / Use goal",
     duo_goal_withdraw_err: "Amount exceeds this goal's saved balance.",
-    duo_goal_withdraw_toast: "✓ Withdrawal logged in {name}"
+    duo_goal_withdraw_toast: "✓ Withdrawal logged in {name}",
+    undo_btn: "Undo",
+    mov_deleted_refund_toast: "✓ Deleted · {amt} returned to {acc}",
+    purpose_from_acc_lbl: "From account",
+    purpose_dest_lbl: "Savings destination",
+    purpose_dest_general: "General savings",
+    saldo_libre_lbl: "Free balance",
+    saldo_libre_per_day: "{amt}/day",
+    saldo_libre_modal_title: "Your Free balance",
+    saldo_libre_avail: "Total available",
+    saldo_libre_committed: "Upcoming commitments",
+    saldo_libre_days: "Days until next payday",
+    saldo_libre_daily_tip: "Suggested daily budget",
+    saldo_libre_upcoming: "Pending bills before payday",
+    saldo_libre_none: "No pending fixed bills or quotas left in this cycle.",
+    saldo_libre_kind_fixed: "Fixed bill",
+    saldo_libre_kind_debt: "Debt quota",
+    saldo_libre_kind_sub: "Subscription",
+    mov_search_ph: "Search by merchant, account, or category...",
+    mov_search_summary: "{n} matches · Total: {total}",
+    mov_search_empty: "No movements match that search.",
+    split_btn_short: "Split",
+    split_title: "Split bill",
+    split_concept_ph: "e.g. Dinner with friends, Pizza, Gift...",
+    split_total_ph: "Total bill amount",
+    split_people_lbl: "Total people (including you)",
+    split_tip_lbl: "Tip",
+    split_friends_ph: "Friends' names, comma-separated",
+    split_your_share: "Your share",
+    split_each_friend: "Each friend owes",
+    split_save_btn: "Save & create IOUs",
+    split_saved_title: "✓ Bill split",
+    split_wa_msg: "Hi! The bill for {title} came to {total} ({each} each). Thanks! 🙌",
+    split_copy_wa: "Copy message for WhatsApp",
+    split_copied_toast: "✓ WhatsApp message copied",
+    comp_down: "👏 You spent {pct}% less than last month ({amt} less).",
+    comp_up: "📊 Spending is {pct}% higher than last month (+{amt}).",
+    comp_best_cat: "Down {pct}% in {cat}.",
+    debt_plan_title: "Debt payoff plan",
+    debt_plan_snowball: "Snowball",
+    debt_plan_avalanche: "Highest quota",
+    debt_plan_extra_ph: "Extra monthly payment (e.g. 50000)",
+    debt_plan_first: "Focus first on",
+    debt_plan_time: "Estimated time",
+    debt_plan_months: "{n} months",
+    debt_plan_saved_months: "You save {n} month(s)!",
+    card_cut_good: "🟢 Great day to buy (longest grace period)",
+    card_cut_ok: "🔵 Normal window · Cutoff in {n} d",
+    card_cut_wait: "🟠 Wait {n} d for cutoff to get more time",
+    wrapped_btn: "Your month",
+    wrapped_title: "Your month in 1 card",
+    wrapped_score: "Score {n}/100",
+    wrapped_hide_amounts: "Hide amounts",
+    wrapped_save_img: "Save image",
+    wrapped_saved_lbl: "Saved",
+    wrapped_rate_lbl: "Savings rate",
+    wrapped_streak_lbl: "Active days",
+    wrapped_moves_lbl: "Transactions",
+    wrapped_img_toast: "✓ Card ready to share"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3995,7 +4221,65 @@ const SETTINGS_EXTRA_I18N = {
     duo_goal_note_ph: "Recado ou mensagem de incentivo (opcional)",
     duo_goal_withdraw_title: "Retirar / Usar meta",
     duo_goal_withdraw_err: "O valor excede o saldo guardado nesta meta.",
-    duo_goal_withdraw_toast: "✓ Retirada registrada em {name}"
+    duo_goal_withdraw_toast: "✓ Retirada registrada em {name}",
+    undo_btn: "Desfazer",
+    mov_deleted_refund_toast: "✓ Excluído · {amt} devolvidos para {acc}",
+    purpose_from_acc_lbl: "Sai da conta",
+    purpose_dest_lbl: "Destino da poupança",
+    purpose_dest_general: "Poupança geral",
+    saldo_libre_lbl: "Saldo livre",
+    saldo_libre_per_day: "{amt}/dia",
+    saldo_libre_modal_title: "Seu Saldo livre",
+    saldo_libre_avail: "Disponível total",
+    saldo_libre_committed: "Comprometido próximo",
+    saldo_libre_days: "Dias até o próximo pagamento",
+    saldo_libre_daily_tip: "Margem diária sugerida",
+    saldo_libre_upcoming: "Pagamentos pendentes antes de receber",
+    saldo_libre_none: "Você não tem contas fixas nem parcelas pendentes neste ciclo.",
+    saldo_libre_kind_fixed: "Conta fixa",
+    saldo_libre_kind_debt: "Parcela dívida",
+    saldo_libre_kind_sub: "Assinatura",
+    mov_search_ph: "Buscar por loja, conta ou categoria...",
+    mov_search_summary: "{n} resultados · Total: {total}",
+    mov_search_empty: "Não encontramos movimentos com essa busca.",
+    split_btn_short: "Dividir",
+    split_title: "Dividir conta",
+    split_concept_ph: "Ex. Jantar com amigos, Pizza, Presente...",
+    split_total_ph: "Valor total da conta",
+    split_people_lbl: "Total de pessoas (incluindo você)",
+    split_tip_lbl: "Gorjeta",
+    split_friends_ph: "Amigos separados por vírgula (opcional)",
+    split_your_share: "Sua parte (gasto)",
+    split_each_friend: "Cada amigo te deve",
+    split_save_btn: "Salvar e criar cobranças",
+    split_saved_title: "✓ Conta dividida",
+    split_wa_msg: "Oi! A conta de {title} ficou em {total} ({each} cada um). Obrigado! 🙌",
+    split_copy_wa: "Copiar mensagem para WhatsApp",
+    split_copied_toast: "✓ Mensagem copiada para WhatsApp",
+    comp_down: "👏 Você gastou {pct}% menos que no mês passado ({amt} a menos).",
+    comp_up: "📊 Seus gastos estão {pct}% maiores que no mês passado (+{amt}).",
+    comp_best_cat: "Você reduziu {pct}% em {cat}.",
+    debt_plan_title: "Plano para sair das dívidas",
+    debt_plan_snowball: "Bola de neve",
+    debt_plan_avalanche: "Parcela mais alta",
+    debt_plan_extra_ph: "Extra mensal (ex. 50000)",
+    debt_plan_first: "Foque primeiro em",
+    debt_plan_time: "Tempo estimado",
+    debt_plan_months: "{n} meses",
+    debt_plan_saved_months: "Você economiza {n} mês(es)!",
+    card_cut_good: "🟢 Bom dia para comprar (mais prazo)",
+    card_cut_ok: "🔵 Prazo normal · Fechamento em {n} d",
+    card_cut_wait: "🟠 Espere {n} d pelo fechamento para mais prazo",
+    wrapped_btn: "Seu mês",
+    wrapped_title: "Seu mês em 1 cartão",
+    wrapped_score: "Nota {n}/100",
+    wrapped_hide_amounts: "Ocultar valores",
+    wrapped_save_img: "Salvar imagem",
+    wrapped_saved_lbl: "Poupado",
+    wrapped_rate_lbl: "Taxa de poupança",
+    wrapped_streak_lbl: "Dias ativos",
+    wrapped_moves_lbl: "Movimentos",
+    wrapped_img_toast: "✓ Cartão pronto para compartilhar"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -4251,7 +4535,65 @@ const SETTINGS_EXTRA_I18N = {
     duo_goal_note_ph: "ひとことメモや応援（任意）",
     duo_goal_withdraw_title: "引き出す / 目標を使う",
     duo_goal_withdraw_err: "金額がこの目標の貯蓄額を超えています。",
-    duo_goal_withdraw_toast: "✓ {name}から引き出しを記録しました"
+    duo_goal_withdraw_toast: "✓ {name}から引き出しを記録しました",
+    undo_btn: "元に戻す",
+    mov_deleted_refund_toast: "✓ 削除しました · {amt}を{acc}に戻しました",
+    purpose_from_acc_lbl: "引き落とし口座",
+    purpose_dest_lbl: "貯金の移動先",
+    purpose_dest_general: "一般貯蓄",
+    saldo_libre_lbl: "自由残高",
+    saldo_libre_per_day: "{amt}/日",
+    saldo_libre_modal_title: "自由残高の内訳",
+    saldo_libre_avail: "利用可能合計",
+    saldo_libre_committed: "予定されている支払い",
+    saldo_libre_days: "次の収入日までの日数",
+    saldo_libre_daily_tip: "1日あたりの目安",
+    saldo_libre_upcoming: "次回収入までに予定されている支払い",
+    saldo_libre_none: "このサイクルに未払いの固定費や返済はありません。",
+    saldo_libre_kind_fixed: "固定費",
+    saldo_libre_kind_debt: "返済",
+    saldo_libre_kind_sub: "定期支払い",
+    mov_search_ph: "お店・口座・カテゴリで検索...",
+    mov_search_summary: "{n}件 · 合計: {total}",
+    mov_search_empty: "一致する履歴がありません。",
+    split_btn_short: "割り勘",
+    split_title: "割り勘計算",
+    split_concept_ph: "例: 食事会、ピザ、プレゼント...",
+    split_total_ph: "合計金額",
+    split_people_lbl: "人数（自分を含む）",
+    split_tip_lbl: "チップ",
+    split_friends_ph: "友達の名前をカンマ区切りで入力（任意）",
+    split_your_share: "あなたの負担（支出に記録）",
+    split_each_friend: "1人あたりの請求額（貸しに追加）",
+    split_save_btn: "保存して請求を作成",
+    split_saved_title: "✓ 割り勘を保存しました",
+    split_wa_msg: "{title}の合計は{total}（1人{each}）でした！よろしくお願いします 🙌",
+    split_copy_wa: "メッセージをコピー",
+    split_copied_toast: "✓ メッセージをコピーしました",
+    comp_down: "👏 先月より支出が{pct}%減少しました（{amt}節約）。",
+    comp_up: "📊 先月より支出が{pct}%増加しています（+{amt}）。",
+    comp_best_cat: "{cat}が{pct}%減少しました。",
+    debt_plan_title: "完済プラン",
+    debt_plan_snowball: "少額優先",
+    debt_plan_avalanche: "月額優先",
+    debt_plan_extra_ph: "毎月の追加返済（例: 10000）",
+    debt_plan_first: "優先返済",
+    debt_plan_time: "完済予定",
+    debt_plan_months: "{n}か月",
+    debt_plan_saved_months: "{n}か月短縮できます！",
+    card_cut_good: "🟢 買いどき（支払猶予が最長）",
+    card_cut_ok: "🔵 通常期間 · 締め日まで{n}日",
+    card_cut_wait: "🟠 締め日まであと{n}日待つとお得",
+    wrapped_btn: "今月まとめ",
+    wrapped_title: "今月のまとめカード",
+    wrapped_score: "スコア {n}/100",
+    wrapped_hide_amounts: "金額を隠す",
+    wrapped_save_img: "画像を保存",
+    wrapped_saved_lbl: "貯蓄額",
+    wrapped_rate_lbl: "貯蓄率",
+    wrapped_streak_lbl: "アクティブ日数",
+    wrapped_moves_lbl: "記録数",
+    wrapped_img_toast: "✓ シェア用カードを保存しました"
   }
 };
 
@@ -5487,19 +5829,25 @@ async function confirmDecryptBackupImport() {
 }
 
 let toastTimeout = null;
-function showQuickToast(message, editCallback) {
+function showQuickToast(message, editCallback, customBtnLabel = "") {
   const bar = document.getElementById("toastBar");
   const txt = document.getElementById("toastText");
   const btn = document.getElementById("toastEditBtn");
-  btn.textContent = t("edit_toast");
   txt.textContent = message;
-  btn.onclick = () => {
-    bar.classList.add("hidden");
-    if (editCallback) editCallback();
-  };
+  if (editCallback) {
+    btn.textContent = customBtnLabel || t("edit_toast");
+    btn.classList.remove("hidden");
+    btn.onclick = () => {
+      bar.classList.add("hidden");
+      editCallback();
+    };
+  } else {
+    btn.classList.add("hidden");
+    btn.onclick = null;
+  }
   bar.classList.remove("hidden");
   if (toastTimeout) clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => bar.classList.add("hidden"), 4500);
+  toastTimeout = setTimeout(() => bar.classList.add("hidden"), 4800);
 }
 
 let modalCloseTimer = null;
@@ -5690,6 +6038,7 @@ function renderResumen() {
   document.getElementById("heroIncome").textContent = `+${formatMoney(income + appliedRollover)}`;
   document.getElementById("heroExpense").textContent = `-${formatMoney(expense)}`;
   document.getElementById("heroSaved").textContent = formatMoney(savedCycle);
+  renderSaldoLibreLine();
   syncNativeHomeWidget(heroAvailable);
   renderResumenAntExpenseAlert();
 
@@ -5789,12 +6138,46 @@ function renderResumen() {
     document.getElementById("debtStripText").textContent = `${nextDue.name} · ${formatMoney(monthlyQuota)} · ${t("pay_day_lbl")} ${nextDue.dueDay}`;
   } else strip.classList.add("hidden");
 
-  // Clean minimal Movements list (no tag strip, no inline badge clutter, clean 2-line left + clean amount right)
-  const visibleMovs = state.selectedAccountFilter ? periodMovs.filter(m => m.accountId === state.selectedAccountFilter) : periodMovs;
+  // Clean minimal Movements list with optional instant search & Split Bill entry
+  const splitBtnEl = document.getElementById("splitBillEntryBtn");
+  if (splitBtnEl) splitBtnEl.textContent = `🧾 ${tx("split_btn_short")}`;
+  const searchInpEl = document.getElementById("movementsSearchInput");
+  if (searchInpEl) searchInpEl.placeholder = tx("mov_search_ph");
+  const searchToggleBtn = document.getElementById("movSearchToggleBtn");
+  if (searchToggleBtn) searchToggleBtn.classList.toggle("active", Boolean(movementsSearchOpen || movementsSearchQuery));
+
+  const queryNorm = (movementsSearchQuery || "").trim().toLowerCase();
+  let baseMovs = state.selectedAccountFilter ? periodMovs.filter(m => m.accountId === state.selectedAccountFilter) : periodMovs;
+  if (queryNorm) {
+    // Search across the whole selected year so users can look up any merchant/category quickly
+    const yearPool = state.movements.filter(m => (Number(m.year) || state.year) === state.year);
+    const accPool = state.selectedAccountFilter ? yearPool.filter(m => m.accountId === state.selectedAccountFilter) : yearPool;
+    baseMovs = accPool.filter(m => {
+      const acc = state.accounts.find(a => a.id === m.accountId);
+      const cat = state.categories.find(c => c.id === m.categoryId);
+      const hay = `${m.title || ""} ${acc ? acc.name : ""} ${cat ? cat.name : ""}`.toLowerCase();
+      return hay.includes(queryNorm);
+    });
+  }
+  const visibleMovs = baseMovs;
+  const searchSumEl = document.getElementById("movementsSearchSummary");
+  if (searchSumEl) {
+    if (queryNorm) {
+      const matchTotal = visibleMovs.reduce((s, m) => s + (Number(m.amount) || 0), 0);
+      searchSumEl.textContent = tx("mov_search_summary")
+        .replace("{n}", String(visibleMovs.length))
+        .replace("{total}", formatMoney(matchTotal));
+      searchSumEl.classList.remove("hidden");
+    } else {
+      searchSumEl.classList.add("hidden");
+    }
+  }
   document.getElementById("movementsCount").textContent = `${visibleMovs.length} ${t("records")}`;
   const movList = document.getElementById("movementsList");
   if (!visibleMovs.length) {
-    if (state.accounts.length === 0 && state.movements.length === 0) {
+    if (queryNorm) {
+      movList.innerHTML = `<div class="empty-state">${escapeHtml(tx("mov_search_empty"))}</div>`;
+    } else if (state.accounts.length === 0 && state.movements.length === 0) {
       movList.innerHTML = `
         <div class="onboarding-empty-card">
           <div class="onboarding-empty-ico">${UI_SVG.wallet}</div>
@@ -5817,10 +6200,11 @@ function renderResumen() {
         </div>`;
     }
   } else {
-    const monthShort = t("months")[state.selectedMonth].slice(0, 3).toLowerCase();
+    const monthsArr = t("months");
     movList.innerHTML = visibleMovs.map(m => {
       const acc = state.accounts.find(a => a.id === m.accountId);
-      const dateShort = m.day ? `${m.day} ${monthShort}` : "";
+      const mShort = (monthsArr[m.month] || monthsArr[state.selectedMonth] || "").slice(0, 3).toLowerCase();
+      const dateShort = m.day ? `${m.day} ${mShort}` : mShort;
       const secondDetail = m.type === "saving"
         ? (m.duoGoalId ? t("duo_goal_meta") : t("savings"))
         : (acc ? acc.name : "");
@@ -6234,6 +6618,8 @@ function renderDeudas() {
   document.getElementById("debtPaidMonth").textContent = formatMoney(owedDebts.reduce((s, d) => s + (d.paidHistory || []).filter(h => h.month === state.selectedMonth).reduce((a, b) => a + b.amount, 0), 0));
   document.getElementById("debtToCollectTotal").textContent = formatMoney(lentDebts.reduce((s, d) => s + d.balance, 0));
 
+  renderDebtStrategyCard();
+
   const filtered = state.debts.filter(d => {
     const dtype = d.debtType || "loan";
     if (state.debtFilter === "card") return dtype === "card";
@@ -6276,12 +6662,24 @@ function renderDeudas() {
       subParts.push(dtype === "lent" ? t("owe_you_badge") : t("you_owe_badge"));
     }
     const dateInfo = subParts.join(" · ");
+    let cutoffHtml = "";
+    if (dtype === "card" && window.CompiInsightsV3) {
+      const cutInfo = window.CompiInsightsV3.evaluateCardCutoff(d, new Date());
+      if (cutInfo) {
+        const cutTxt = cutInfo.status === "good"
+          ? tx("card_cut_good")
+          : (cutInfo.status === "wait"
+            ? tx("card_cut_wait").replace("{n}", String(cutInfo.daysUntilCut))
+            : tx("card_cut_ok").replace("{n}", String(cutInfo.daysUntilCut)));
+        cutoffHtml = `<div class="debt-cutoff-pill ${cutInfo.status}">${escapeHtml(cutTxt)}</div>`;
+      }
+    }
     const cardBuyBtn = dtype === "card"
       ? `<button class="status-pill" style="background:var(--surface-muted); color:var(--ink); border:1px solid var(--line);" onclick="event.stopPropagation(); openCardPurchaseModal('${d.id}')">${t("card_buy_btn")}</button>`
       : "";
     return `
       <div class="row-item" onclick="openDebtModal('${d.id}')">
-        <div class="row-main"><div class="row-title">${escapeHtml(d.name)}${badge}</div><div class="row-sub">${dateInfo}</div></div>
+        <div class="row-main"><div class="row-title">${escapeHtml(d.name)}${badge}</div><div class="row-sub">${dateInfo}</div>${cutoffHtml}</div>
         <div class="row-right" style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
           <div class="row-amt ${dtype === "lent" ? "pos" : ""}">${formatMoney(d.balance)}</div>
           <div class="debt-action-row">${cardBuyBtn}${btn}</div>
@@ -6583,6 +6981,11 @@ function renderAnual() {
   if (annualReportBtn) {
     annualReportBtn.textContent = `📊 ${tx("reports_btn_short")}`;
   }
+  const annualWrappedBtn = document.getElementById("annualWrappedBtn");
+  if (annualWrappedBtn) {
+    annualWrappedBtn.textContent = `✨ ${tx("wrapped_btn")}`;
+  }
+  renderMonthComparisonStrip();
   document.getElementById("annualBucketsTitle").textContent = isMonthly
     ? `${t("budget_cut")} · ${months[state.selectedMonth]}`
     : t("annual_distribution");
@@ -8535,6 +8938,491 @@ function confirmPocketTransfer(pocketId, mode) {
   showQuickToast(tx("pockets_deposit_toast").replace("{name}", p.name), () => openMovementModal("saving", movId));
 }
 
+/* =========================================================
+   v3.0 Boot Splash, Saldo Libre, Search, Split Bill,
+   Month Comparison, Debt Payoff Planner & Monthly Wrapped
+   ========================================================= */
+let movementsSearchOpen = false;
+let movementsSearchQuery = "";
+let debtPlanStrategy = "snowball";
+let debtPlanExtraMonthly = 0;
+let lastSplitWhatsAppMessage = "";
+let wrappedHideAmounts = false;
+
+function dismissBootSplash() {
+  const splash = document.getElementById("appBootSplash");
+  if (!splash) return;
+  requestAnimationFrame(() => {
+    splash.classList.add("fade-out");
+    setTimeout(() => {
+      if (splash && splash.parentNode) splash.style.display = "none";
+    }, 280);
+  });
+}
+setTimeout(dismissBootSplash, 1800);
+
+/* --- Point 1: Saldo libre (Option A integrated inside Resumen hero card) --- */
+function renderSaldoLibreLine() {
+  const el = document.getElementById("saldoLibreLine");
+  if (!el || !window.CompiInsightsV3) return;
+  const info = window.CompiInsightsV3.computeSaldoLibre(state, new Date());
+  if (info.availableTotal <= 0 && info.committedTotal <= 0) {
+    el.classList.add("hidden");
+    return;
+  }
+  el.classList.remove("hidden", "tight", "neg");
+  if (info.saldoLibre < 0) el.classList.add("neg");
+  else if (info.committedTotal > 0 && info.saldoLibre < info.availableTotal * 0.3) el.classList.add("tight");
+
+  const dailyPart = info.dailySafeBudget > 0
+    ? ` · ${tx("saldo_libre_per_day").replace("{amt}", formatMoney(info.dailySafeBudget))}`
+    : "";
+  const valText = info.saldoLibre < 0
+    ? `-${formatMoney(Math.abs(info.saldoLibre))}`
+    : formatMoney(info.saldoLibre);
+  el.innerHTML = `
+    <span>${escapeHtml(tx("saldo_libre_lbl"))}: <strong>${valText}</strong>${escapeHtml(dailyPart)}</span>
+    <span style="opacity:0.7;">›</span>
+  `;
+}
+
+function openSaldoLibreModal() {
+  if (!window.CompiInsightsV3) return;
+  const info = window.CompiInsightsV3.computeSaldoLibre(state, new Date());
+  const kindLabel = (k) => {
+    if (k === "fixed") return tx("saldo_libre_kind_fixed");
+    if (k === "debt") return tx("saldo_libre_kind_debt");
+    return tx("saldo_libre_kind_sub");
+  };
+  const itemsHtml = info.commitments.length
+    ? info.commitments.map((c) => `
+      <div class="ant-list-row">
+        <div class="row-main">
+          <div class="row-title">${escapeHtml(c.name)}</div>
+          <div class="row-sub">${escapeHtml(kindLabel(c.kind))}${c.dueDay ? ` · ${t("pay_day_lbl")} ${c.dueDay}` : ""}</div>
+        </div>
+        <div class="row-right"><strong style="color:var(--amber);">-${formatMoney(c.amount)}</strong></div>
+      </div>
+    `).join("")
+    : `<div class="row-sub" style="padding:6px 0;">${escapeHtml(tx("saldo_libre_none"))}</div>`;
+
+  const freeText = info.saldoLibre < 0
+    ? `-${formatMoney(Math.abs(info.saldoLibre))}`
+    : formatMoney(info.saldoLibre);
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">💵 ${escapeHtml(tx("saldo_libre_modal_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="ant-metrics-grid cols-2">
+        <div class="ant-metric-pill">
+          <span>${escapeHtml(tx("saldo_libre_avail"))}</span>
+          <strong>${formatMoney(info.availableTotal)}</strong>
+        </div>
+        <div class="ant-metric-pill amber">
+          <span>${escapeHtml(tx("saldo_libre_committed"))}</span>
+          <strong>-${formatMoney(info.committedTotal)}</strong>
+        </div>
+      </div>
+      <div class="ant-metrics-grid cols-2">
+        <div class="ant-metric-pill">
+          <span>${escapeHtml(tx("saldo_libre_lbl"))}</span>
+          <strong style="color:${info.saldoLibre < 0 ? "var(--red)" : "var(--green)"};">${freeText}</strong>
+        </div>
+        <div class="ant-metric-pill">
+          <span>${escapeHtml(tx("saldo_libre_daily_tip"))}</span>
+          <strong>${formatMoney(info.dailySafeBudget)}</strong>
+        </div>
+      </div>
+      <div class="row-sub">${escapeHtml(tx("saldo_libre_days"))}: <strong>${info.daysUntilNextPayday}</strong></div>
+      <div class="ant-block-label">${escapeHtml(tx("saldo_libre_upcoming"))}</div>
+      <div class="card-box" style="padding:8px 12px;">${itemsHtml}</div>
+    </div>
+  `);
+}
+
+/* --- Point 2: Movements Instant Search & Month-over-Month Comparison --- */
+function toggleMovementsSearch() {
+  movementsSearchOpen = !movementsSearchOpen;
+  const wrap = document.getElementById("movementsSearchWrap");
+  if (wrap) wrap.classList.toggle("hidden", !movementsSearchOpen);
+  const inp = document.getElementById("movementsSearchInput");
+  if (movementsSearchOpen && inp) {
+    setTimeout(() => inp.focus(), 50);
+  } else if (!movementsSearchOpen && movementsSearchQuery) {
+    movementsSearchQuery = "";
+    if (inp) inp.value = "";
+    renderResumen();
+  }
+}
+
+function onMovementsSearchInput(val) {
+  movementsSearchQuery = String(val || "");
+  renderResumen();
+}
+
+function clearMovementsSearch() {
+  movementsSearchQuery = "";
+  movementsSearchOpen = false;
+  const inp = document.getElementById("movementsSearchInput");
+  if (inp) inp.value = "";
+  const wrap = document.getElementById("movementsSearchWrap");
+  if (wrap) wrap.classList.add("hidden");
+  renderResumen();
+}
+
+function renderMonthComparisonStrip() {
+  const el = document.getElementById("monthComparisonStrip");
+  if (!el || !window.CompiInsightsV3) return;
+  const comp = window.CompiInsightsV3.computeMonthComparison(state);
+  if (!comp.hasPrev) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  el.classList.remove("hidden", "good", "warn");
+  const isDown = comp.totalDeltaPct <= 0;
+  el.classList.add(isDown ? "good" : "warn");
+  const diffAmt = Math.abs(comp.currentTotal - comp.prevTotal);
+  const mainLine = (isDown ? tx("comp_down") : tx("comp_up"))
+    .replace("{pct}", String(Math.abs(comp.totalDeltaPct)))
+    .replace("{amt}", formatMoney(diffAmt));
+  const extraCat = comp.bestSavingCategory
+    ? ` ${tx("comp_best_cat").replace("{pct}", String(comp.bestSavingCategory.pct)).replace("{cat}", comp.bestSavingCategory.name)}`
+    : "";
+  el.innerHTML = `<span>${escapeHtml(mainLine + extraCat)}</span>`;
+}
+
+/* --- Point 3: Dividir cuenta con amigos (Split Bill -> Expense + Me deben + WhatsApp) --- */
+function openSplitBillModal() {
+  const accOptions = (state.accounts || []).map((a) => `
+    <option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
+  `).join("");
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">🧾 ${escapeHtml(tx("split_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <input id="splitConceptInput" class="input" type="text" placeholder="${escapeHtml(tx("split_concept_ph"))}" />
+      <div class="row-2">
+        <input id="splitTotalInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("split_total_ph"))}" oninput="updateSplitBillPreview()" />
+        <select id="splitTipSelect" class="select" onchange="updateSplitBillPreview()">
+          <option value="0">${escapeHtml(tx("split_tip_lbl"))}: 0%</option>
+          <option value="10">${escapeHtml(tx("split_tip_lbl"))}: 10%</option>
+          <option value="15">${escapeHtml(tx("split_tip_lbl"))}: 15%</option>
+        </select>
+      </div>
+      <label class="row-sub">${escapeHtml(tx("split_people_lbl"))}</label>
+      <input id="splitPeopleInput" class="input" type="number" min="2" max="20" value="2" oninput="updateSplitBillPreview()" />
+      <input id="splitFriendsInput" class="input" type="text" placeholder="${escapeHtml(tx("split_friends_ph"))}" />
+      ${state.accounts.length ? `
+        <label class="row-sub">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
+        <select id="splitAccSelect" class="select">${accOptions}</select>
+      ` : ""}
+      <div id="splitPreviewBox" class="ant-metrics-grid cols-2">
+        <div class="ant-metric-pill">
+          <span>${escapeHtml(tx("split_your_share"))}</span>
+          <strong id="splitYourShareVal">$0</strong>
+        </div>
+        <div class="ant-metric-pill amber">
+          <span>${escapeHtml(tx("split_each_friend"))}</span>
+          <strong id="splitFriendShareVal">$0</strong>
+        </div>
+      </div>
+      <button type="button" class="btn-dark" onclick="saveSplitBill()">${escapeHtml(tx("split_save_btn"))}</button>
+    </div>
+  `);
+}
+
+function updateSplitBillPreview() {
+  const baseTotal = parseRawNumberInput(document.getElementById("splitTotalInput")?.value || "") || 0;
+  const tipPct = Number(document.getElementById("splitTipSelect")?.value) || 0;
+  const people = Math.max(2, Math.min(20, Number(document.getElementById("splitPeopleInput")?.value) || 2));
+  const grandTotal = Math.round(baseTotal * (1 + tipPct / 100));
+  const each = grandTotal > 0 ? Math.round(grandTotal / people) : 0;
+  const yEl = document.getElementById("splitYourShareVal");
+  const fEl = document.getElementById("splitFriendShareVal");
+  if (yEl) yEl.textContent = formatMoney(each);
+  if (fEl) fEl.textContent = formatMoney(each);
+}
+
+function saveSplitBill() {
+  const concept = (document.getElementById("splitConceptInput")?.value || "").trim() || tx("split_title");
+  const baseTotal = parseRawNumberInput(document.getElementById("splitTotalInput")?.value || "") || 0;
+  const tipPct = Number(document.getElementById("splitTipSelect")?.value) || 0;
+  const people = Math.max(2, Math.min(20, Number(document.getElementById("splitPeopleInput")?.value) || 2));
+  if (baseTotal <= 0) return;
+
+  const grandTotal = Math.round(baseTotal * (1 + tipPct / 100));
+  const eachShare = Math.round(grandTotal / people);
+  const friendsCount = people - 1;
+  const rawNames = (document.getElementById("splitFriendsInput")?.value || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const accSel = document.getElementById("splitAccSelect");
+  const accId = accSel ? accSel.value : (state.accounts[0] ? state.accounts[0].id : "");
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  // 1. Log ONLY user's own share as expense (deducting full paid bill or user's share cleanly: deduct user's share since friends' part is tracked as receivable)
+  state.movements.unshift({
+    id: uid("mov"),
+    type: "expense",
+    title: `${concept} (1/${people})`,
+    amount: eachShare,
+    year: state.year,
+    month: state.selectedMonth,
+    period: state.periodFrequency === "monthly" ? "q1" : state.period,
+    day: now.getDate(),
+    date: dateStr,
+    accountId: accId,
+    categoryId: ""
+  });
+  if (accId) applyAccountDelta(accId, -eachShare);
+
+  // 2. Create "Me deben" (lent) entries for each friend automatically
+  for (let i = 0; i < friendsCount; i += 1) {
+    const friendName = rawNames[i] || `Amigo ${i + 1}`;
+    state.debts.unshift({
+      id: uid("debt"),
+      debtType: "lent",
+      name: `${friendName} · ${concept}`,
+      totalAmount: eachShare,
+      installments: 1,
+      alreadyPaid: 0,
+      balance: eachShare,
+      quota: eachShare,
+      cutDay: 20,
+      dueDay: now.getDate(),
+      paidHistory: []
+    });
+  }
+
+  lastSplitWhatsAppMessage = tx("split_wa_msg")
+    .replace("{title}", concept)
+    .replace("{total}", formatMoney(grandTotal))
+    .replace("{each}", formatMoney(eachShare));
+
+  saveState();
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(tx("split_saved_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="card-box" style="font-size:12.5px; line-height:1.45; color:var(--ink-soft);">
+        ${escapeHtml(lastSplitWhatsAppMessage)}
+      </div>
+      <button type="button" class="btn-dark" onclick="copySplitWhatsAppMessage()">📋 ${escapeHtml(tx("split_copy_wa"))}</button>
+      <button type="button" class="btn-outline block" onclick="closeModal(); switchTab('deudas'); setDebtFilter('peer');">${escapeHtml(t("filter_peers"))}</button>
+    </div>
+  `);
+}
+
+function copySplitWhatsAppMessage() {
+  if (!lastSplitWhatsAppMessage) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastSplitWhatsAppMessage);
+    }
+  } catch (_) {}
+  showQuickToast(tx("split_copied_toast"));
+}
+
+/* --- Point 5: Smart Debt Payoff Planner --- */
+function setDebtPlanStrategy(strat) {
+  debtPlanStrategy = strat === "avalanche" ? "avalanche" : "snowball";
+  renderDebtStrategyCard();
+}
+
+function onDebtExtraInput(val) {
+  debtPlanExtraMonthly = Math.max(0, parseRawNumberInput(val) || 0);
+  renderDebtStrategyCard(true);
+}
+
+function renderDebtStrategyCard(skipInputValue = false) {
+  const el = document.getElementById("debtStrategyCard");
+  if (!el || !window.CompiInsightsV3) return;
+  const plan = window.CompiInsightsV3.computeDebtPayoffPlan(state, debtPlanExtraMonthly, debtPlanStrategy);
+  if (!plan.hasDebts) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  el.classList.remove("hidden");
+  const extraInputVal = debtPlanExtraMonthly > 0 ? debtPlanExtraMonthly : "";
+  const savedBadge = plan.monthsSaved > 0
+    ? `<span class="duo-milestone-pill">${escapeHtml(tx("debt_plan_saved_months").replace("{n}", String(plan.monthsSaved)))}</span>`
+    : "";
+
+  if (skipInputValue && el.querySelector("#debtPlanMetricsBox")) {
+    const metricsBox = el.querySelector("#debtPlanMetricsBox");
+    metricsBox.innerHTML = `
+      <div class="ant-metric-pill">
+        <span>${escapeHtml(tx("debt_plan_first"))}</span>
+        <strong>${escapeHtml(plan.priorityDebt ? plan.priorityDebt.name : "—")}</strong>
+      </div>
+      <div class="ant-metric-pill">
+        <span>${escapeHtml(tx("debt_plan_time"))}</span>
+        <strong>${escapeHtml(tx("debt_plan_months").replace("{n}", String(plan.newMonths)))}</strong>
+      </div>
+    `;
+    const badgeSlot = el.querySelector("#debtPlanSavedSlot");
+    if (badgeSlot) badgeSlot.innerHTML = savedBadge;
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="debt-plan-card">
+      <div class="debt-plan-head">
+        <span class="debt-plan-title">🧭 ${escapeHtml(tx("debt_plan_title"))}</span>
+        <div id="debtPlanSavedSlot">${savedBadge}</div>
+      </div>
+      <div class="segmented cols-2">
+        <button type="button" class="seg-btn ${debtPlanStrategy === "snowball" ? "active" : ""}" onclick="setDebtPlanStrategy('snowball')">${escapeHtml(tx("debt_plan_snowball"))}</button>
+        <button type="button" class="seg-btn ${debtPlanStrategy === "avalanche" ? "active" : ""}" onclick="setDebtPlanStrategy('avalanche')">${escapeHtml(tx("debt_plan_avalanche"))}</button>
+      </div>
+      <input id="debtExtraMonthlyInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("debt_plan_extra_ph"))}" value="${extraInputVal}" oninput="onDebtExtraInput(this.value)" />
+      <div id="debtPlanMetricsBox" class="debt-plan-metrics">
+        <div class="ant-metric-pill">
+          <span>${escapeHtml(tx("debt_plan_first"))}</span>
+          <strong>${escapeHtml(plan.priorityDebt ? plan.priorityDebt.name : "—")}</strong>
+        </div>
+        <div class="ant-metric-pill">
+          <span>${escapeHtml(tx("debt_plan_time"))}</span>
+          <strong>${escapeHtml(tx("debt_plan_months").replace("{n}", String(plan.newMonths)))}</strong>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- Point 6: Monthly Wrapped ("Tu mes en 1 tarjeta") --- */
+function openMonthlyWrappedModal(hideAmounts = wrappedHideAmounts) {
+  if (!window.CompiInsightsV3) return;
+  wrappedHideAmounts = Boolean(hideAmounts);
+  const w = window.CompiInsightsV3.computeMonthlyWrapped(state);
+  const monthName = t("months")[state.selectedMonth] || "";
+  const maskVal = (val) => (wrappedHideAmounts || state.discreetMode) ? "••••" : formatMoney(val);
+
+  const bestCatText = w.comparison && w.comparison.bestSavingCategory
+    ? `🏆 ${tx("comp_best_cat").replace("{pct}", String(w.comparison.bestSavingCategory.pct)).replace("{cat}", w.comparison.bestSavingCategory.name)}`
+    : `🔥 ${w.streakTotal} ${tx("wrapped_streak_lbl").toLowerCase()} · ${w.savingsRate}% ${tx("wrapped_rate_lbl").toLowerCase()}`;
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">✨ ${escapeHtml(tx("wrapped_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="wrapped-card" id="monthlyWrappedCardPreview">
+        <div class="wrapped-top">
+          <div>
+            <div style="font-size:12px; color:#93C5FD; font-weight:800;">Compi!</div>
+            <div style="font-size:16px; font-weight:800;">${escapeHtml(monthName)} ${state.year}</div>
+          </div>
+          <span class="wrapped-score">${escapeHtml(tx("wrapped_score").replace("{n}", String(w.score)))}</span>
+        </div>
+        <div class="wrapped-grid">
+          <div class="wrapped-stat">
+            <span>${escapeHtml(tx("wrapped_saved_lbl"))}</span>
+            <strong style="color:#34D399;">${maskVal(w.saved)}</strong>
+          </div>
+          <div class="wrapped-stat">
+            <span>${escapeHtml(tx("wrapped_rate_lbl"))}</span>
+            <strong>${w.savingsRate}%</strong>
+          </div>
+          <div class="wrapped-stat">
+            <span>${escapeHtml(tx("wrapped_streak_lbl"))}</span>
+            <strong>🔥 ${w.streakTotal}</strong>
+          </div>
+          <div class="wrapped-stat">
+            <span>${escapeHtml(tx("wrapped_moves_lbl"))}</span>
+            <strong>${w.movementsCount}</strong>
+          </div>
+        </div>
+        <div class="wrapped-badge-row">${escapeHtml(bestCatText)}</div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft); cursor:pointer;">
+        <input type="checkbox" ${wrappedHideAmounts ? "checked" : ""} onchange="openMonthlyWrappedModal(this.checked)" />
+        ${escapeHtml(tx("wrapped_hide_amounts"))}
+      </label>
+      <button type="button" class="btn-dark" onclick="downloadMonthlyWrappedPng()">📸 ${escapeHtml(tx("wrapped_save_img"))}</button>
+    </div>
+  `);
+}
+
+function downloadMonthlyWrappedPng() {
+  if (!window.CompiInsightsV3) return;
+  try {
+    const w = window.CompiInsightsV3.computeMonthlyWrapped(state);
+    const monthName = t("months")[state.selectedMonth] || "";
+    const maskVal = (val) => (wrappedHideAmounts || state.discreetMode) ? "••••" : formatMoney(val);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 900;
+    canvas.height = 1100;
+    const ctx = canvas.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 900, 1100);
+    grad.addColorStop(0, "#121A36");
+    grad.addColorStop(0.55, "#0B1020");
+    grad.addColorStop(1, "#0B2228");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 900, 1100);
+
+    ctx.fillStyle = "#60A5FA";
+    ctx.font = "bold 42px sans-serif";
+    ctx.fillText("Compi!", 64, 108);
+
+    ctx.fillStyle = "#F8FAFC";
+    ctx.font = "bold 54px sans-serif";
+    ctx.fillText(`${monthName} ${state.year}`, 64, 182);
+
+    ctx.fillStyle = "#34D399";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText(tx("wrapped_score").replace("{n}", String(w.score)), 64, 245);
+
+    const drawBox = (x, y, label, val, valColor = "#F8FAFC") => {
+      ctx.fillStyle = "rgba(255,255,255,0.07)";
+      ctx.fillRect(x, y, 365, 190);
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = "26px sans-serif";
+      ctx.fillText(label, x + 28, y + 60);
+      ctx.fillStyle = valColor;
+      ctx.font = "bold 46px sans-serif";
+      ctx.fillText(val, x + 28, y + 138);
+    };
+
+    drawBox(64, 320, tx("wrapped_saved_lbl"), maskVal(w.saved), "#34D399");
+    drawBox(471, 320, tx("wrapped_rate_lbl"), `${w.savingsRate}%`);
+    drawBox(64, 545, tx("wrapped_streak_lbl"), `🔥 ${w.streakTotal}`);
+    drawBox(471, 545, tx("wrapped_moves_lbl"), String(w.movementsCount));
+
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "26px sans-serif";
+    ctx.fillText("Compi! · 50/30/20", 64, 1015);
+
+    const dataUrl = canvas.toDataURL("image/png");
+    const base64 = dataUrl.split(",")[1] || "";
+    const fileName = `Compi_${monthName}_${state.year}.png`;
+
+    if (window.CompiNative && typeof window.CompiNative.saveBinaryFile === "function") {
+      window.CompiNative.saveBinaryFile(fileName, base64, "image/png", tx("wrapped_title"));
+    } else {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = fileName;
+      a.click();
+    }
+    showQuickToast(tx("wrapped_img_toast"));
+  } catch (_) {}
+}
+
 async function bootstrapCompiApp() {
   // 0. Adapt layout to device navigation system & enable tactile tab swipe
   initSystemNavigationAdaptation();
@@ -8567,6 +9455,7 @@ async function bootstrapCompiApp() {
   syncWithSystemClockIfEnabled();
   syncHeaderDateSelector();
   render();
+  dismissBootSplash();
   startSyncLoop();
 
   // 5. Handle Google OAuth callback (Web redirect or cold-started Android deep link)

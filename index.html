@@ -16,6 +16,10 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+  <div id="appBootSplash" class="app-boot-splash" aria-hidden="true">
+    <img class="app-boot-logo" src="./icons/icon-192.png" alt="Compi!" />
+    <span class="app-boot-brand">Compi!</span>
+  </div>
   <div class="app">
     <header>
       <div class="header-top-row">
@@ -70,6 +74,7 @@
             <span id="heroBalance">$0</span>
             <small id="heroCurrencyCode">COP</small>
           </div>
+          <button type="button" id="saldoLibreLine" class="saldo-libre-line hidden" onclick="openSaldoLibreModal()"></button>
           <div class="hero-metrics">
             <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('income')">
               <span data-i18n="incomes">Ingresos</span>
@@ -141,7 +146,18 @@
         <div>
           <div class="sec-head">
             <span class="sec-title" data-i18n="movements">Movimientos</span>
-            <span class="sec-meta" id="movementsCount">0 registros</span>
+            <div class="mov-head-tools">
+              <button type="button" class="mov-tool-chip" id="splitBillEntryBtn" onclick="openSplitBillModal()">🧾 Dividir</button>
+              <button type="button" class="mov-tool-chip" id="movSearchToggleBtn" onclick="toggleMovementsSearch()" aria-label="Buscar">🔍</button>
+              <span class="sec-meta" id="movementsCount">0 registros</span>
+            </div>
+          </div>
+          <div id="movementsSearchWrap" class="mov-search-wrap hidden">
+            <div class="mov-search-row">
+              <input id="movementsSearchInput" class="input" type="search" placeholder="Buscar por comercio, cuenta o categoría..." oninput="onMovementsSearchInput(this.value)" />
+              <button type="button" class="btn-outline" onclick="clearMovementsSearch()">✕</button>
+            </div>
+            <div id="movementsSearchSummary" class="mov-search-summary hidden"></div>
           </div>
           <div class="card-box" id="movementsList"></div>
         </div>
@@ -208,6 +224,8 @@
         </div>
 
         <div id="debtCalmNote" class="purpose-margin-card"></div>
+
+        <div id="debtStrategyCard" class="hidden"></div>
 
         <div class="card-box" id="debtsList"></div>
       </section>
@@ -287,7 +305,10 @@
         <div class="hero-card">
           <div class="hero-top">
             <span class="hero-label" id="annualHeroLabel" data-i18n="annual_net_balance">Balance neto anual</span>
-            <button type="button" class="hero-action-btn accent" id="annualExportReportBtn" onclick="openFinancialReportModal()">📊 Reportes</button>
+            <div class="hero-actions-wrap">
+              <button type="button" class="hero-action-btn" id="annualWrappedBtn" onclick="openMonthlyWrappedModal()">✨ Tu mes</button>
+              <button type="button" class="hero-action-btn accent" id="annualExportReportBtn" onclick="openFinancialReportModal()">📊 Reportes</button>
+            </div>
           </div>
           <div class="hero-amount">
             <span id="annualNetBalance">$0</span>
@@ -308,6 +329,8 @@
             </div>
           </div>
         </div>
+
+        <div id="monthComparisonStrip" class="month-comp-strip hidden"></div>
 
         <div id="annualChartCard" class="card-box">
           <div class="sec-head">
@@ -423,6 +446,7 @@
   <script src="./js/services/affordability.js"></script>
   <script src="./js/services/smartCapture.js"></script>
   <script src="./js/services/antExpenses.js"></script>
+  <script src="./js/services/insightsV3.js"></script>
   <script src="./data/daily-banks.js"></script>
   <script src="./js/app.js"></script>
 </body>
