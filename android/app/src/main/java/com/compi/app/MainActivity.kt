@@ -13,7 +13,9 @@ import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.Settings
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.view.ViewGroup
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -54,6 +56,8 @@ class MainActivity : AppCompatActivity() {
     private var lastBottomInsetDp: Int = 0
     private var pendingReceiptFile: File? = null
     private var pendingReceiptUri: Uri? = null
+    private var inlineSpeechRecognizer: SpeechRecognizer? = null
+    private var pendingVoiceLangTag: String = "es"
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -69,19 +73,14 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
 
-    private val voiceCaptureLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val transcript = matches?.firstOrNull()?.trim().orEmpty()
-            if (transcript.isNotBlank()) {
-                dispatchVoiceResultToJs(transcript)
-            } else {
-                dispatchVoiceErrorToJs("EMPTY")
-            }
+    private val audioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            beginInlineSpeechRecognition(pendingVoiceLangTag)
         } else {
-            dispatchVoiceErrorToJs("CANCELLED")
+            dispatchVoiceStateToJs("idle")
+            dispatchVoiceErrorToJs("MIC_DENIED")
         }
     }
 
@@ -126,6 +125,9 @@ class MainActivity : AppCompatActivity() {
 
         CompiNotificationListener.onNewBankPushCaptured = {
             notifyBankPushQueueUpdated()
+        }
+        QuickCaptureActivity.onQuickExpenseSaved = {
+            notifyWidgetQueueUpdated()
         }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -438,21 +440,107 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun startVoiceCapture(langTag: String) {
+        pendingVoiceLangTag = langTag.ifBlank { "es" }
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            beginInlineSpeechRecognition(pendingVoiceLangTag)
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun beginInlineSpeechRecognition(langTag: String) {
         try {
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                dispatchVoiceStateToJs("idle")
+                dispatchVoiceErrorToJs("UNAVAILABLE")
+                return
+            }
+            stopVoiceCapture(silent = true)
             val localeTag = when (langTag.lowercase()) {
                 "en" -> "en-US"
                 "pt" -> "pt-BR"
                 "ja" -> "ja-JP"
                 else -> "es-CO"
             }
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            inlineSpeechRecognizer = recognizer
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    dispatchVoiceStateToJs("listening")
+                }
+
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    dispatchVoiceStateToJs("processing")
+                }
+
+                override fun onError(error: Int) {
+                    dispatchVoiceStateToJs("idle")
+                    if (error != SpeechRecognizer.ERROR_CLIENT) {
+                        val code = if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                            "EMPTY"
+                        } else {
+                            "ERROR"
+                        }
+                        dispatchVoiceErrorToJs(code)
+                    }
+                    stopVoiceCapture(silent = true)
+                }
+
+                override fun onResults(results: Bundle?) {
+                    dispatchVoiceStateToJs("idle")
+                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val transcript = matches?.firstOrNull()?.trim().orEmpty()
+                    stopVoiceCapture(silent = true)
+                    if (transcript.isNotBlank()) {
+                        dispatchVoiceResultToJs(transcript)
+                    } else {
+                        dispatchVoiceErrorToJs("EMPTY")
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (partial.isNotBlank()) {
+                        dispatchVoicePartialToJs(partial)
+                    }
+                }
+
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }
-            voiceCaptureLauncher.launch(intent)
+            dispatchVoiceStateToJs("listening")
+            recognizer.startListening(intent)
         } catch (_: Exception) {
+            dispatchVoiceStateToJs("idle")
             dispatchVoiceErrorToJs("UNAVAILABLE")
+        }
+    }
+
+    fun stopVoiceCapture(silent: Boolean = false) {
+        try {
+            inlineSpeechRecognizer?.stopListening()
+            inlineSpeechRecognizer?.destroy()
+        } catch (_: Exception) {}
+        inlineSpeechRecognizer = null
+        if (!silent) {
+            dispatchVoiceStateToJs("idle")
         }
     }
 
@@ -514,6 +602,30 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             try { tempFileToDelete?.delete() } catch (_: Exception) {}
             dispatchReceiptOcrErrorToJs("OCR_FAILED")
+        }
+    }
+
+    private fun dispatchVoiceStateToJs(stateStr: String) {
+        val quoted = JSONObject.quote(stateStr)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnVoiceState && window.__compiOnVoiceState($quoted);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun dispatchVoicePartialToJs(partial: String) {
+        val quoted = JSONObject.quote(partial)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnVoicePartial && window.__compiOnVoicePartial($quoted);",
+                    null
+                )
+            }
         }
     }
 
@@ -594,8 +706,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun notifyWidgetQueueUpdated() {
+        runOnUiThread {
+            if (isWebPageReady && ::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnWidgetQueue && window.__compiOnWidgetQueue();",
+                    null
+                )
+            }
+        }
+    }
+
     override fun onDestroy() {
+        stopVoiceCapture(silent = true)
         CompiNotificationListener.onNewBankPushCaptured = null
+        QuickCaptureActivity.onQuickExpenseSaved = null
         activePrintWebView?.destroy()
         activePrintWebView = null
         webView.destroy()
