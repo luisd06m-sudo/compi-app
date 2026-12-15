@@ -9,6 +9,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
+import java.util.Locale
 
 /**
  * Native JavaScript bridge exposed to the WebView as `window.CompiNative`.
@@ -20,6 +21,15 @@ class CompiBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun getPlatformInfo(): String = "android-native-2.3"
+
+    @JavascriptInterface
+    fun getDeviceLanguage(): String {
+        return try {
+            Locale.getDefault().language ?: "es"
+        } catch (_: Exception) {
+            "es"
+        }
+    }
 
     @JavascriptInterface
     fun secureSet(key: String, value: String) {

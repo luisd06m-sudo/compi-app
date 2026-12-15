@@ -1113,6 +1113,12 @@ function t(key) {
 
 function detectDeviceLanguage() {
   const candidates = [];
+  try {
+    if (window.CompiNative && typeof window.CompiNative.getDeviceLanguage === "function") {
+      const nativeLang = window.CompiNative.getDeviceLanguage();
+      if (nativeLang) candidates.push(nativeLang);
+    }
+  } catch (_) {}
   if (Array.isArray(navigator.languages)) candidates.push(...navigator.languages);
   if (navigator.language) candidates.push(navigator.language);
   if (navigator.userLanguage) candidates.push(navigator.userLanguage);
@@ -1170,10 +1176,15 @@ async function hydrateEncryptedLocalState() {
       const decrypted = await window.CompiCrypto.decryptLocalState(env);
       if (decrypted && typeof decrypted === "object") {
         state = mergeWithDefaults(decrypted);
-        // Sync active Supabase session email if signed in
+        // Sync active Supabase session email/provider if signed in
         const sbUser = window.CompiCloud ? window.CompiCloud.getCurrentUser() : null;
         if (sbUser && sbUser.email) {
-          state.authUser = { provider: "email", email: sbUser.email, id: sbUser.id };
+          state.authUser = {
+            provider: sbUser.provider || (state.authUser && state.authUser.provider) || "email",
+            email: sbUser.email,
+            id: sbUser.id,
+            name: sbUser.name || (state.authUser && state.authUser.name) || ""
+          };
         }
         return true;
       }
@@ -3819,6 +3830,8 @@ function liveChangeSettingsLang(newLang) {
   window.__compiLang = newLang;
   document.documentElement.lang = newLang;
   persistLocalStateEncrypted();
+  scheduleCloudVaultPush();
+  scheduleNativeBackgroundSync();
   render();
   openSettingsModal(false);
 }
