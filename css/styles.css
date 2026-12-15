@@ -3496,6 +3496,111 @@ body.light-theme .debt-cutoff-pill.wait { color: #B45309; }
   color: #E2E8F0;
 }
 
+/* ===== v3.0.1 Hero 2-Face Flip & Prominent Search/Split Toolbar ===== */
+.hero-face {
+  animation: heroFaceReveal 0.22s ease;
+}
+@keyframes heroFaceReveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-flip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+}
+.hero-flip-chip {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #93C5FD;
+  white-space: nowrap;
+}
+body.light-theme .hero-flip-chip {
+  background: rgba(37, 99, 235, 0.10);
+  border-color: rgba(37, 99, 235, 0.25);
+  color: #2563EB;
+}
+.hero-amount-tappable {
+  cursor: pointer;
+  user-select: none;
+}
+.mov-quick-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mov-search-inline {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.mov-search-ico {
+  font-size: 13px;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+.mov-search-field {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.mov-search-field::placeholder {
+  color: var(--ink-faint);
+}
+.mov-search-clear {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.mov-split-cta {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(37, 99, 235, 0.14);
+  color: #93C5FD;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+body.light-theme .mov-split-cta {
+  background: rgba(37, 99, 235, 0.10);
+  color: #2563EB;
+}
+.debt-peer-split-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+
 
 
 

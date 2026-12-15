@@ -49,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private var activePrintWebView: WebView? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isWebPageReady: Boolean = false
+    private var hasPausedOnce: Boolean = false
     private var pendingAuthCallbackUrl: String? = null
     private var pendingWidgetAction: String? = null
     private var detectedNavMode: String = "buttons"
@@ -273,7 +274,6 @@ class MainActivity : AppCompatActivity() {
 
         // Serve bundled web app over HTTPS Secure Context so Web Crypto AES-256-GCM works natively
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
-        requestPostNotificationsPermission()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -331,9 +331,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        hasPausedOnce = true
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
-        if (::webView.isInitialized) {
+        if (hasPausedOnce && isWebPageReady && ::webView.isInitialized) {
             webView.evaluateJavascript(
                 "window.__compiOnAppResume && window.__compiOnAppResume();",
                 null

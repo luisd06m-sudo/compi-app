@@ -61,32 +61,69 @@
     <main>
       <!-- TAB 1: RESUMEN -->
       <section id="tab-resumen" class="tab-view">
-        <div class="hero-card">
-          <div class="hero-top">
-            <span class="hero-label" data-i18n="available_total">Disponible total</span>
-            <div class="hero-actions-wrap">
-              <button id="rolloverBtn" class="hero-action-btn hidden" onclick="openRolloverModal()"></button>
-              <button class="hero-action-btn" onclick="openMovementModal('saving')" data-i18n="btn_add_saving">+ Ahorro</button>
-              <button class="hero-action-btn accent" onclick="openMovementModal('income')" data-i18n="btn_add_income">+ Ingreso</button>
+        <div class="hero-card" id="resumenHeroCard">
+          <!-- Face 1: Disponible total -->
+          <div id="heroFaceAvailable" class="hero-face">
+            <div class="hero-top">
+              <button type="button" class="hero-flip-label" onclick="toggleResumenHeroFace()">
+                <span class="hero-label" data-i18n="available_total">Disponible total</span>
+                <span class="hero-flip-chip" id="heroToSaldoChip">⇄ Saldo libre</span>
+              </button>
+              <div class="hero-actions-wrap">
+                <button id="rolloverBtn" class="hero-action-btn hidden" onclick="event.stopPropagation(); openRolloverModal()"></button>
+                <button class="hero-action-btn" onclick="event.stopPropagation(); openMovementModal('saving')" data-i18n="btn_add_saving">+ Ahorro</button>
+                <button class="hero-action-btn accent" onclick="event.stopPropagation(); openMovementModal('income')" data-i18n="btn_add_income">+ Ingreso</button>
+              </div>
+            </div>
+            <div class="hero-amount hero-amount-tappable" onclick="toggleResumenHeroFace()">
+              <span id="heroBalance">$0</span>
+              <small id="heroCurrencyCode">COP</small>
+            </div>
+            <button type="button" id="saldoLibreLine" class="saldo-libre-line" onclick="toggleResumenHeroFace()"></button>
+            <div class="hero-metrics">
+              <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('income')">
+                <span data-i18n="incomes">Ingresos</span>
+                <strong id="heroIncome">+$0</strong>
+              </div>
+              <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('expense')">
+                <span data-i18n="expenses">Gastos</span>
+                <strong id="heroExpense">-$0</strong>
+              </div>
+              <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('saving')">
+                <span data-i18n="saved_metric">Ahorrado</span>
+                <strong id="heroSaved" style="color:#34D399;">$0</strong>
+              </div>
             </div>
           </div>
-          <div class="hero-amount">
-            <span id="heroBalance">$0</span>
-            <small id="heroCurrencyCode">COP</small>
-          </div>
-          <button type="button" id="saldoLibreLine" class="saldo-libre-line hidden" onclick="openSaldoLibreModal()"></button>
-          <div class="hero-metrics">
-            <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('income')">
-              <span data-i18n="incomes">Ingresos</span>
-              <strong id="heroIncome">+$0</strong>
+
+          <!-- Face 2: Saldo libre -->
+          <div id="heroFaceSaldoLibre" class="hero-face hidden">
+            <div class="hero-top">
+              <button type="button" class="hero-flip-label" onclick="toggleResumenHeroFace()">
+                <span class="hero-label" id="heroSaldoLibreTitle">Saldo libre</span>
+                <span class="hero-flip-chip" id="heroToAvailChip">⇄ Disponible</span>
+              </button>
+              <div class="hero-actions-wrap">
+                <button type="button" class="hero-action-btn accent" id="heroSaldoDetailBtn" onclick="event.stopPropagation(); openSaldoLibreModal()">Ver detalle</button>
+              </div>
             </div>
-            <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('expense')">
-              <span data-i18n="expenses">Gastos</span>
-              <strong id="heroExpense">-$0</strong>
+            <div class="hero-amount hero-amount-tappable" onclick="toggleResumenHeroFace()">
+              <span id="heroSaldoLibreVal">$0</span>
+              <small id="heroSaldoLibreCurrencyCode">COP</small>
             </div>
-            <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('saving')">
-              <span data-i18n="saved_metric">Ahorrado</span>
-              <strong id="heroSaved" style="color:#34D399;">$0</strong>
+            <div class="hero-metrics">
+              <div class="metric-item" style="cursor:pointer;" onclick="openSaldoLibreModal()">
+                <span id="heroCommittedLbl">Comprometido</span>
+                <strong id="heroCommittedVal" style="color:#FBBF24;">-$0</strong>
+              </div>
+              <div class="metric-item" style="cursor:pointer;" onclick="openSaldoLibreModal()">
+                <span id="heroDailySafeLbl">Por día</span>
+                <strong id="heroDailySafeVal" style="color:#34D399;">$0</strong>
+              </div>
+              <div class="metric-item" style="cursor:pointer;" onclick="openSaldoLibreModal()">
+                <span id="heroDaysPaydayLbl">Próximo pago</span>
+                <strong id="heroDaysPaydayVal">15 d</strong>
+              </div>
             </div>
           </div>
         </div>
@@ -146,19 +183,17 @@
         <div>
           <div class="sec-head">
             <span class="sec-title" data-i18n="movements">Movimientos</span>
-            <div class="mov-head-tools">
-              <button type="button" class="mov-tool-chip" id="splitBillEntryBtn" onclick="openSplitBillModal()">🧾 Dividir</button>
-              <button type="button" class="mov-tool-chip" id="movSearchToggleBtn" onclick="toggleMovementsSearch()" aria-label="Buscar">🔍</button>
-              <span class="sec-meta" id="movementsCount">0 registros</span>
-            </div>
+            <span class="sec-meta" id="movementsCount">0 registros</span>
           </div>
-          <div id="movementsSearchWrap" class="mov-search-wrap hidden">
-            <div class="mov-search-row">
-              <input id="movementsSearchInput" class="input" type="search" placeholder="Buscar por comercio, cuenta o categoría..." oninput="onMovementsSearchInput(this.value)" />
-              <button type="button" class="btn-outline" onclick="clearMovementsSearch()">✕</button>
+          <div class="mov-quick-toolbar">
+            <div class="mov-search-inline">
+              <span class="mov-search-ico" aria-hidden="true">🔍</span>
+              <input id="movementsSearchInput" class="mov-search-field" type="search" placeholder="Buscar por comercio, cuenta o categoría..." oninput="onMovementsSearchInput(this.value)" />
+              <button type="button" id="movSearchClearBtn" class="mov-search-clear hidden" onclick="clearMovementsSearch()" aria-label="Limpiar">✕</button>
             </div>
-            <div id="movementsSearchSummary" class="mov-search-summary hidden"></div>
+            <button type="button" class="mov-split-cta" id="splitBillEntryBtn" onclick="openSplitBillModal()">🧾 Dividir</button>
           </div>
+          <div id="movementsSearchSummary" class="mov-search-summary hidden"></div>
           <div class="card-box" id="movementsList"></div>
         </div>
       </section>
@@ -226,6 +261,8 @@
         <div id="debtCalmNote" class="purpose-margin-card"></div>
 
         <div id="debtStrategyCard" class="hidden"></div>
+
+        <div id="debtPeerSplitBar" class="debt-peer-split-bar hidden"></div>
 
         <div class="card-box" id="debtsList"></div>
       </section>
