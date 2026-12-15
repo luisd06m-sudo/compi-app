@@ -2,6 +2,7 @@ package com.compi.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,8 @@ import android.os.Build
 import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.view.ViewGroup
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -24,12 +27,17 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.json.JSONObject
+import java.io.File
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
@@ -43,6 +51,8 @@ class MainActivity : AppCompatActivity() {
     private var detectedNavMode: String = "buttons"
     private var lastTopInsetDp: Int = 0
     private var lastBottomInsetDp: Int = 0
+    private var pendingReceiptFile: File? = null
+    private var pendingReceiptUri: Uri? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -58,9 +68,64 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
 
+    private val voiceCaptureLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val transcript = matches?.firstOrNull()?.trim().orEmpty()
+            if (transcript.isNotBlank()) {
+                dispatchVoiceResultToJs(transcript)
+            } else {
+                dispatchVoiceErrorToJs("EMPTY")
+            }
+        } else {
+            dispatchVoiceErrorToJs("CANCELLED")
+        }
+    }
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            launchCameraReceiptIntent()
+        } else {
+            dispatchReceiptOcrErrorToJs("CAMERA_DENIED")
+        }
+    }
+
+    private val takeReceiptPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        val uri = pendingReceiptUri
+        val file = pendingReceiptFile
+        pendingReceiptUri = null
+        pendingReceiptFile = null
+        if (success && uri != null) {
+            runReceiptOcrOnUri(uri, file)
+        } else {
+            try { file?.delete() } catch (_: Exception) {}
+            dispatchReceiptOcrErrorToJs("CANCELLED")
+        }
+    }
+
+    private val pickReceiptImageLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            runReceiptOcrOnUri(uri, null)
+        } else {
+            dispatchReceiptOcrErrorToJs("CANCELLED")
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        CompiNotificationListener.onNewBankPushCaptured = {
+            notifyBankPushQueueUpdated()
+        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         NotificationHelper.ensureChannels(this)
@@ -341,7 +406,165 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
     }
 
+    fun startVoiceCapture(langTag: String) {
+        try {
+            val localeTag = when (langTag.lowercase()) {
+                "en" -> "en-US"
+                "pt" -> "pt-BR"
+                "ja" -> "ja-JP"
+                else -> "es-CO"
+            }
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            voiceCaptureLauncher.launch(intent)
+        } catch (_: Exception) {
+            dispatchVoiceErrorToJs("UNAVAILABLE")
+        }
+    }
+
+    fun startReceiptCapture(source: String) {
+        if (source == "gallery") {
+            try {
+                pickReceiptImageLauncher.launch("image/*")
+            } catch (_: Exception) {
+                dispatchReceiptOcrErrorToJs("UNAVAILABLE")
+            }
+            return
+        }
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            launchCameraReceiptIntent()
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchCameraReceiptIntent() {
+        try {
+            val dir = File(cacheDir, "receipts").apply { mkdirs() }
+            val tempFile = File(dir, "receipt_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", tempFile)
+            pendingReceiptFile = tempFile
+            pendingReceiptUri = uri
+            takeReceiptPhotoLauncher.launch(uri)
+        } catch (_: Exception) {
+            pendingReceiptFile = null
+            pendingReceiptUri = null
+            dispatchReceiptOcrErrorToJs("CAMERA_ERROR")
+        }
+    }
+
+    private fun runReceiptOcrOnUri(uri: Uri, tempFileToDelete: File?) {
+        try {
+            val image = InputImage.fromFilePath(this, uri)
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            recognizer.process(image)
+                .addOnSuccessListener { visionText ->
+                    val raw = visionText.text?.trim().orEmpty()
+                    try { tempFileToDelete?.delete() } catch (_: Exception) {}
+                    try { recognizer.close() } catch (_: Exception) {}
+                    if (raw.isNotBlank()) {
+                        dispatchReceiptOcrResultToJs(raw)
+                    } else {
+                        dispatchReceiptOcrErrorToJs("NO_TEXT")
+                    }
+                }
+                .addOnFailureListener {
+                    try { tempFileToDelete?.delete() } catch (_: Exception) {}
+                    try { recognizer.close() } catch (_: Exception) {}
+                    dispatchReceiptOcrErrorToJs("OCR_FAILED")
+                }
+        } catch (_: Exception) {
+            try { tempFileToDelete?.delete() } catch (_: Exception) {}
+            dispatchReceiptOcrErrorToJs("OCR_FAILED")
+        }
+    }
+
+    private fun dispatchVoiceResultToJs(transcript: String) {
+        val quoted = JSONObject.quote(transcript)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnVoiceResult && window.__compiOnVoiceResult($quoted);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun dispatchVoiceErrorToJs(code: String) {
+        val quoted = JSONObject.quote(code)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnVoiceError && window.__compiOnVoiceError($quoted);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun dispatchReceiptOcrResultToJs(rawText: String) {
+        val quoted = JSONObject.quote(rawText)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnReceiptOcrResult && window.__compiOnReceiptOcrResult($quoted);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun dispatchReceiptOcrErrorToJs(code: String) {
+        val quoted = JSONObject.quote(code)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnReceiptOcrError && window.__compiOnReceiptOcrError($quoted);",
+                    null
+                )
+            }
+        }
+    }
+
+    fun isNotificationListenerEnabled(): Boolean {
+        return try {
+            val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: ""
+            enabled.contains(packageName)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun openNotificationListenerSettings() {
+        try {
+            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {}
+    }
+
+    private fun notifyBankPushQueueUpdated() {
+        runOnUiThread {
+            if (isWebPageReady && ::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "window.__compiOnBankPushQueue && window.__compiOnBankPushQueue();",
+                    null
+                )
+            }
+        }
+    }
+
     override fun onDestroy() {
+        CompiNotificationListener.onNewBankPushCaptured = null
         activePrintWebView?.destroy()
         activePrintWebView = null
         webView.destroy()

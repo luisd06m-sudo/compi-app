@@ -21,10 +21,55 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-2.6"
+    fun getPlatformInfo(): String = "android-native-2.7"
 
     @JavascriptInterface
     fun getNavigationMode(): String = activity.getNavigationMode()
+
+    @JavascriptInterface
+    fun startVoiceCapture(langTag: String) {
+        activity.runOnUiThread {
+            activity.startVoiceCapture(langTag)
+        }
+    }
+
+    @JavascriptInterface
+    fun startReceiptCapture(source: String) {
+        activity.runOnUiThread {
+            activity.startReceiptCapture(source)
+        }
+    }
+
+    @JavascriptInterface
+    fun isNotificationListenerEnabled(): Boolean {
+        return activity.isNotificationListenerEnabled()
+    }
+
+    @JavascriptInterface
+    fun openNotificationListenerSettings() {
+        activity.runOnUiThread {
+            activity.openNotificationListenerSettings()
+        }
+    }
+
+    @JavascriptInterface
+    fun setBankNotificationCaptureEnabled(enabled: Boolean) {
+        SecureStore.putString(
+            activity,
+            CompiNotificationListener.KEY_ENABLED,
+            if (enabled) "1" else "0"
+        )
+    }
+
+    @JavascriptInterface
+    fun isBankNotificationCaptureEnabled(): Boolean {
+        return SecureStore.getString(activity, CompiNotificationListener.KEY_ENABLED) == "1"
+    }
+
+    @JavascriptInterface
+    fun consumePendingBankNotifications(): String {
+        return CompiNotificationListener.consumeQueueJson(activity)
+    }
 
     @JavascriptInterface
     fun getDeviceLanguage(): String {

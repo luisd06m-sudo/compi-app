@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="backups" path="backups/" />
     <cache-path name="reports" path="reports/" />
+    <cache-path name="receipts" path="receipts/" />
 </paths>
