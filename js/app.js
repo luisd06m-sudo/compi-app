@@ -1088,7 +1088,8 @@ const DEFAULT_STATE = {
   bgAutoSync: true,
   bankPushEnabled: false,
   bankPushAutoSave: false,
-  pendingBankExpenses: []
+  pendingBankExpenses: [],
+  merchantCategoryMap: {}
 };
 
 const ENCRYPTED_LOCAL_KEY = "compi_v5_vault_enc";
@@ -1999,6 +2000,10 @@ function saveMovement(movId) {
   const moodEl = document.getElementById("movDesireMood");
   const desireMood = type === "expense" && moodEl ? (moodEl.value || "") : "";
   if (!amount) return;
+
+  if (type === "expense" && categoryId && title && window.CompiSmartCapture && typeof window.CompiSmartCapture.learnMerchantCategory === "function") {
+    state.merchantCategoryMap = window.CompiSmartCapture.learnMerchantCategory(state.merchantCategoryMap, title, categoryId);
+  }
 
   let touchedDuo = false;
   if (movId) {
@@ -3261,12 +3266,18 @@ const SETTINGS_EXTRA_I18N = {
     bank_push_perm_ok: "Permiso de notificaciones activo",
     bank_push_perm_needed: "Falta activar el permiso de acceso a notificaciones en Android",
     bank_push_open_perm_btn: "Activar permiso en Android",
-    bank_push_note: "Solo detecta gastos (ignora ingresos, errores y duplicados) y asocia tus categorías automáticamente. Todo se procesa en tu teléfono.",
+    bank_push_note: "Solo detecta gastos (incluye Bre-B, aprende tus categorías e ignora ingresos, errores, duplicados y transferencias entre tus propias cuentas). Todo se procesa en tu teléfono.",
     bank_push_web_note: "La detección automática de notificaciones de bancos está disponible en la app de Android.",
-    bank_inbox_title: "Gastos detectados del banco",
+    bank_inbox_title: "Detectados del banco",
     bank_inbox_confirm: "Confirmar",
     bank_inbox_confirmed_toast: "✓ Gasto bancario registrado",
-    bank_inbox_autosaved_toast: "🔔 Gasto bancario guardado automáticamente"
+    bank_inbox_autosaved_toast: "🔔 Gasto bancario guardado automáticamente",
+    bank_badge_transfer: "Entre tus cuentas",
+    bank_badge_recurring: "↻ Recurrente",
+    bank_badge_hike: "↑ Subió +{pct}%",
+    bank_badge_double: "⚠️ Posible cobro doble",
+    bank_move_balance_btn: "Mover saldo",
+    bank_transfer_done_toast: "🔄 Saldo movido entre tus cuentas (sin contar como gasto)"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3442,12 +3453,18 @@ const SETTINGS_EXTRA_I18N = {
     bank_push_perm_ok: "Notification access active",
     bank_push_perm_needed: "Notification access permission is needed in Android",
     bank_push_open_perm_btn: "Enable permission in Android",
-    bank_push_note: "Detects expenses only (ignores income, failed charges & duplicates) and matches your categories automatically on-device.",
+    bank_push_note: "Detects expenses only (learns your categories and filters out income, failed charges, duplicates & transfers between your own accounts) 100% on-device.",
     bank_push_web_note: "Automatic bank push detection is available in the Android app.",
-    bank_inbox_title: "Detected bank expenses",
+    bank_inbox_title: "Detected from bank",
     bank_inbox_confirm: "Confirm",
     bank_inbox_confirmed_toast: "✓ Bank expense logged",
-    bank_inbox_autosaved_toast: "🔔 Bank expense auto-saved"
+    bank_inbox_autosaved_toast: "🔔 Bank expense auto-saved",
+    bank_badge_transfer: "Between your accounts",
+    bank_badge_recurring: "↻ Recurring",
+    bank_badge_hike: "↑ Up +{pct}%",
+    bank_badge_double: "⚠️ Possible double charge",
+    bank_move_balance_btn: "Move balance",
+    bank_transfer_done_toast: "🔄 Balance moved between your accounts (not counted as expense)"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3623,12 +3640,18 @@ const SETTINGS_EXTRA_I18N = {
     bank_push_perm_ok: "Permissão de notificações ativa",
     bank_push_perm_needed: "É necessário ativar o acesso às notificações no Android",
     bank_push_open_perm_btn: "Ativar permissão no Android",
-    bank_push_note: "Detecta apenas gastos (ignora receitas, erros e duplicados) e associa suas categorias automaticamente no aparelho.",
+    bank_push_note: "Detecta apenas gastos (aprende suas categorias e ignora receitas, erros, duplicados e transferências entre suas próprias contas). Tudo é processado no celular.",
     bank_push_web_note: "A detecção automática de notificações bancárias está disponível no app Android.",
-    bank_inbox_title: "Gastos detectados do banco",
+    bank_inbox_title: "Detectados do banco",
     bank_inbox_confirm: "Confirmar",
     bank_inbox_confirmed_toast: "✓ Gasto bancário registrado",
-    bank_inbox_autosaved_toast: "🔔 Gasto bancário salvo automaticamente"
+    bank_inbox_autosaved_toast: "🔔 Gasto bancário salvo automaticamente",
+    bank_badge_transfer: "Entre suas contas",
+    bank_badge_recurring: "↻ Recorrente",
+    bank_badge_hike: "↑ Subiu +{pct}%",
+    bank_badge_double: "⚠️ Possível cobrança dupla",
+    bank_move_balance_btn: "Mover saldo",
+    bank_transfer_done_toast: "🔄 Saldo movido entre suas contas (sem contar como gasto)"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -3804,12 +3827,18 @@ const SETTINGS_EXTRA_I18N = {
     bank_push_perm_ok: "通知アクセス許可が有効です",
     bank_push_perm_needed: "Androidの通知アクセス許可を有効にしてください",
     bank_push_open_perm_btn: "Androidで許可を有効にする",
-    bank_push_note: "支出のみを検出し（収入・エラー・重複を自動除外）、端末内でカテゴリを自動分類します。",
+    bank_push_note: "支出のみを検出し（カテゴリを学習し、収入・エラー・重複・自分の口座間移動を自動除外）、すべて端末内で処理します。",
     bank_push_web_note: "銀行通知の自動検出はAndroidアプリで利用できます。",
-    bank_inbox_title: "検出された銀行支出",
+    bank_inbox_title: "銀行通知の検出",
     bank_inbox_confirm: "確定",
     bank_inbox_confirmed_toast: "✓ 銀行支出を記録しました",
-    bank_inbox_autosaved_toast: "🔔 銀行支出を自動保存しました"
+    bank_inbox_autosaved_toast: "🔔 銀行支出を自動保存しました",
+    bank_badge_transfer: "自分の口座間移動",
+    bank_badge_recurring: "↻ 定期",
+    bank_badge_hike: "↑ +{pct}%値上がり",
+    bank_badge_double: "⚠️ 二重請求の可能性",
+    bank_move_balance_btn: "残高移動",
+    bank_transfer_done_toast: "🔄 口座間で残高を移動しました（支出には含まれません）"
   }
 };
 
@@ -6918,17 +6947,22 @@ function openAndroidBankNotifPermission() {
 function commitBankExpenseItem(item, silent = false) {
   const accId = item.accountId || (state.accounts[0] ? state.accounts[0].id : "");
   const dObj = new Date(Number(item.timestamp) || Date.now());
+  const title = item.title || item.bankName || "Gasto bancario";
+  const categoryId = item.categoryId || "";
+  if (categoryId && window.CompiSmartCapture && typeof window.CompiSmartCapture.learnMerchantCategory === "function") {
+    state.merchantCategoryMap = window.CompiSmartCapture.learnMerchantCategory(state.merchantCategoryMap, title, categoryId);
+  }
   state.movements.unshift({
     id: uid("mov"),
     type: "expense",
-    title: item.title || item.bankName || "Gasto bancario",
+    title,
     amount: Number(item.amount) || 0,
     year: dObj.getFullYear(),
     month: dObj.getMonth(),
     period: state.periodFrequency === "monthly" ? "q1" : (dObj.getDate() <= (state.payday1 || 15) ? "q1" : "q2"),
     day: dObj.getDate(),
     accountId: accId,
-    categoryId: item.categoryId || "",
+    categoryId,
     bankFingerprint: item.fingerprint || "",
     bankTimestamp: Number(item.timestamp) || Date.now()
   });
@@ -6959,17 +6993,20 @@ function ingestNativeBankPushNotifications() {
   if (!Array.isArray(items) || !items.length) return 0;
 
   if (!Array.isArray(state.pendingBankExpenses)) state.pendingBankExpenses = [];
-  let added = 0;
+  const batch = window.CompiSmartCapture.processBankPushBatch(items, state, state.pendingBankExpenses);
+  state.pendingBankExpenses = batch.updatedExistingPending;
+
+  let added = batch.reconciledExisting || 0;
   let autoSaved = 0;
 
-  for (const notif of items) {
-    const res = window.CompiSmartCapture.parseBankPushNotification(notif, state, state.pendingBankExpenses);
-    if (!res.accepted || !res.expense) continue;
-    if (state.bankPushAutoSave) {
-      commitBankExpenseItem(res.expense, true);
+  for (const exp of batch.acceptedItems) {
+    // Never auto-save self-transfers or possible POS double-charges: keep them in the quick inbox for 1-tap review!
+    const safeToAutoSave = state.bankPushAutoSave && exp.kind !== "self_transfer" && !exp.possibleDoubleCharge;
+    if (safeToAutoSave) {
+      commitBankExpenseItem(exp, true);
       autoSaved++;
     } else {
-      state.pendingBankExpenses.unshift(res.expense);
+      state.pendingBankExpenses.unshift(exp);
       added++;
     }
   }
@@ -7013,19 +7050,44 @@ function renderBankPushInbox() {
     </div>
     <div>
       ${list.slice(0, 6).map((item) => {
-        const catName = (item.categoryId && catById.get(item.categoryId)) || item.categoryName || "";
+        const isSelfTransfer = item.kind === "self_transfer";
+        const catName = !isSelfTransfer ? ((item.categoryId && catById.get(item.categoryId)) || item.categoryName || "") : "";
+        const badges = [];
+        if (isSelfTransfer) {
+          badges.push(`<span class="bank-transfer-pill">🔄 ${escapeHtml(tx("bank_badge_transfer"))}</span>`);
+        } else {
+          badges.push(`<span class="bank-chip">${escapeHtml(item.bankName || "Banco")}</span>`);
+        }
+        if (item.isBreB) {
+          badges.push(`<span class="bank-chip">Bre-B</span>`);
+        }
+        if (catName) {
+          badges.push(`<span class="bank-cat-pill">${escapeHtml(catName)}</span>`);
+        }
+        if (item.isRecurring) {
+          badges.push(`<span class="bank-rec-pill">${escapeHtml(tx("bank_badge_recurring"))}</span>`);
+        }
+        if (item.priceIncreasePct > 0) {
+          badges.push(`<span class="bank-warn-pill">${escapeHtml(tx("bank_badge_hike").replace("{pct}", String(item.priceIncreasePct)))}</span>`);
+        }
+        if (item.possibleDoubleCharge) {
+          badges.push(`<span class="bank-warn-pill">${escapeHtml(tx("bank_badge_double"))}</span>`);
+        }
+
         return `
           <div class="bank-inbox-item">
-            <div style="min-width:0; flex:1;" onclick="editPendingBankExpense('${escapeHtml(item.id)}')">
+            <div style="min-width:0; flex:1;" onclick="${isSelfTransfer ? `confirmBankSelfTransfer('${escapeHtml(item.id)}')` : `editPendingBankExpense('${escapeHtml(item.id)}')`}">
               <div style="font-size:13.5px; font-weight:700; color:var(--ink);">${escapeHtml(item.title)}</div>
               <div class="bank-inbox-meta">
-                <strong style="font-size:12.5px; color:var(--red);">-${escapeHtml(formatMoney(item.amount))}</strong>
-                <span class="bank-chip">${escapeHtml(item.bankName || "Banco")}</span>
-                ${catName ? `<span class="bank-cat-pill">${escapeHtml(catName)}</span>` : ""}
+                <strong style="font-size:12.5px; color:${isSelfTransfer ? "var(--accent)" : "var(--red)"};">${isSelfTransfer ? "" : "-"}${escapeHtml(formatMoney(item.amount))}</strong>
+                ${badges.join("")}
               </div>
             </div>
             <div class="wish-actions">
-              <button type="button" class="bank-confirm-btn" onclick="confirmPendingBankExpense('${escapeHtml(item.id)}')">✓ ${escapeHtml(tx("bank_inbox_confirm"))}</button>
+              ${isSelfTransfer
+                ? `<button type="button" class="bank-move-btn" onclick="confirmBankSelfTransfer('${escapeHtml(item.id)}')">🔄 ${escapeHtml(tx("bank_move_balance_btn"))}</button>`
+                : `<button type="button" class="bank-confirm-btn" onclick="confirmPendingBankExpense('${escapeHtml(item.id)}')">✓ ${escapeHtml(tx("bank_inbox_confirm"))}</button>`
+              }
               <button type="button" class="wish-del-btn" aria-label="Descartar" onclick="dismissPendingBankExpense('${escapeHtml(item.id)}')">✕</button>
             </div>
           </div>
@@ -7033,6 +7095,20 @@ function renderBankPushInbox() {
       }).join("")}
     </div>
   `;
+}
+
+function confirmBankSelfTransfer(itemId) {
+  if (!Array.isArray(state.pendingBankExpenses)) return;
+  const item = state.pendingBankExpenses.find((x) => x.id === itemId);
+  if (!item) return;
+  state.pendingBankExpenses = state.pendingBankExpenses.filter((x) => x.id !== itemId);
+  const amt = Number(item.amount) || 0;
+  if (amt > 0) {
+    if (item.accountId) applyAccountDelta(item.accountId, -amt);
+    if (item.toAccountId) applyAccountDelta(item.toAccountId, amt);
+  }
+  saveState();
+  showQuickToast(tx("bank_transfer_done_toast"));
 }
 
 function confirmPendingBankExpense(itemId) {

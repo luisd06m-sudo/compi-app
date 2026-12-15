@@ -53,12 +53,12 @@ class CompiNotificationListener : NotificationListenerService() {
         )
 
         private val INCOME_RE = Regex(
-            """\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|deposito\s+recibido|ingreso\s+a\s+tu|has\s+recibido|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|recebeu|pix\s+recebido)\b""",
+            """\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|deposito\s+recibido|ingreso\s+a\s+tu|ingreso\s+bre-?b|has\s+recibido|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|recebeu|pix\s+recebido)\b""",
             RegexOption.IGNORE_CASE
         )
 
         private val EXPENSE_ACTION_RE = Regex(
-            """\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|enviaste|transferiste|transferencia\s+exitosa|transferencia\s+realizada|debito\s+por|cargo\s+por|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|comprou|pagou|compra\s+aprovada|pix\s+enviado)\b""",
+            """\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+bre-?b|pago\s+con\s+llave|pago\s+por\s+llave|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|sacaste|enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|con\s+llave|por\s+llave)|transferiste|transferencia\s+(?:exitosa|realizada|bre-?b|por\s+llave|con\s+llave|inmediata|por)|bre-?b|transfiya|debito\s+por|cargo\s+por|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|comprou|pagou|compra\s+aprovada|pix\s+enviado)\b""",
             RegexOption.IGNORE_CASE
         )
 
@@ -106,10 +106,12 @@ class CompiNotificationListener : NotificationListenerService() {
         val combinedRaw = "$title $text".trim()
         val combinedNorm = normalize(combinedRaw)
 
-        // Strict native filter: reject declines/errors/OTPs and incoming transfers; keep expenses with amounts only
+        // Strict native filter: reject declines/errors/OTPs
         if (ERROR_OR_IGNORE_RE.containsMatchIn(combinedNorm)) return
-        if (INCOME_RE.containsMatchIn(combinedNorm)) return
-        if (!EXPENSE_ACTION_RE.containsMatchIn(combinedNorm)) return
+
+        val isIncomeHint = INCOME_RE.containsMatchIn(combinedNorm)
+        val isExpenseAction = !isIncomeHint && EXPENSE_ACTION_RE.containsMatchIn(combinedNorm)
+        if (!isIncomeHint && !isExpenseAction) return
 
         val moneyMatch = MONEY_RE.find(combinedRaw) ?: return
         val amountKey = moneyMatch.value.replace(Regex("[^0-9]"), "")
@@ -119,7 +121,8 @@ class CompiNotificationListener : NotificationListenerService() {
         val appName = resolveAppLabel(pkg)
 
         synchronized(Companion) {
-            if (isDuplicateRecently(amountKey, combinedNorm, nowMs)) return
+            // Only dedupe outgoing expenses; incoming hints must pass through so they can pair with outgoing transfers!
+            if (isExpenseAction && isDuplicateRecently(amountKey, combinedNorm, nowMs)) return
 
             val arr = try {
                 val existing = SecureStore.getString(this, KEY_QUEUE)
@@ -130,6 +133,7 @@ class CompiNotificationListener : NotificationListenerService() {
 
             val obj = JSONObject().apply {
                 put("id", "bnk_${nowMs}_${pkg.hashCode().and(0xffff)}")
+                put("kind", if (isIncomeHint) "income_hint" else "expense")
                 put("pkg", pkg)
                 put("appName", appName)
                 put("title", title.take(120))

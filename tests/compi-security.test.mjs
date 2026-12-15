@@ -550,6 +550,106 @@ test("Smart Capture: voice dictation, receipt OCR, and Colombia bank push (expen
   assert.equal(nequiCoffee.expense.categoryId, "c_com");
 });
 
+test("Smart Intelligence v2.8: Bre-B, self-transfer pairing, merchant learning, recurring hikes & double-charge alert", () => {
+  const t0 = new Date(2026, 11, 15, 14, 0, 0).getTime();
+  const state = {
+    userName: "Luis",
+    currency: "COP",
+    accounts: [
+      { id: "acc_bc", name: "Bancolombia", balance: 1500000 },
+      { id: "acc_nq", name: "Nequi", balance: 300000 }
+    ],
+    categories: [
+      { id: "c_mer", name: "Mercado", bucket: "necesidades", budget: 600000 },
+      { id: "c_com", name: "Comida", bucket: "deseos", budget: 300000 },
+      { id: "c_srv", name: "Servicios", bucket: "necesidades", budget: 300000 }
+    ],
+    movements: [
+      { id: "prev1", type: "expense", title: "Netflix", amount: 44900, year: 2026, month: 10, day: 15 }
+    ],
+    merchantCategoryMap: {}
+  };
+
+  // 1. Bre-B payment to third-party merchant -> accepted as expense with isBreB = true
+  const brebMeal = CompiSmartCapture.parseBankPushNotification({
+    pkg: "co.com.bancolombia.personas.superapp",
+    appName: "Bancolombia",
+    title: "Bancolombia Bre-B",
+    text: "Envío Bre-B exitoso por $38.000 a Panadería El Trigo",
+    timestamp: t0
+  }, state, []);
+  assert.equal(brebMeal.accepted, true);
+  assert.equal(brebMeal.expense.kind, "expense");
+  assert.equal(brebMeal.expense.isBreB, true);
+  assert.equal(brebMeal.expense.amount, 38000);
+  assert.equal(brebMeal.expense.categoryId, "c_com");
+
+  // 2. Cross-bank Bre-B self-transfer (Bancolombia -> Nequi within 15s) -> detected as self_transfer (NOT expense!)
+  const batchRes = CompiSmartCapture.processBankPushBatch([
+    {
+      pkg: "co.com.bancolombia.personas.superapp",
+      appName: "Bancolombia",
+      title: "Bancolombia",
+      text: "Envío Bre-B por $200.000 a llave 3001234567",
+      timestamp: t0 + 10000
+    },
+    {
+      kind: "income_hint",
+      pkg: "com.nequi.MobileApp",
+      appName: "Nequi",
+      title: "Nequi",
+      text: "Recibiste $200.000 por Bre-B",
+      timestamp: t0 + 22000
+    }
+  ], state, []);
+  assert.equal(batchRes.acceptedItems.length, 1);
+  assert.equal(batchRes.acceptedItems[0].kind, "self_transfer");
+  assert.equal(batchRes.acceptedItems[0].title, "Bancolombia → Nequi");
+  assert.equal(batchRes.acceptedItems[0].accountId, "acc_bc");
+  assert.equal(batchRes.acceptedItems[0].toAccountId, "acc_nq");
+
+  // 3. Merchant category learning remembers custom local stores automatically
+  state.merchantCategoryMap = CompiSmartCapture.learnMerchantCategory(
+    state.merchantCategoryMap,
+    "Tienda Don Pedro",
+    "c_mer"
+  );
+  const learnedPush = CompiSmartCapture.parseBankPushNotification({
+    pkg: "com.nequi.MobileApp",
+    appName: "Nequi",
+    title: "Nequi",
+    text: "Pagaste $24.000 en TIENDA DON PEDRO NORTE",
+    timestamp: t0 + 30000
+  }, state, []);
+  assert.equal(learnedPush.accepted, true);
+  assert.equal(learnedPush.expense.categoryId, "c_mer");
+  assert.equal(learnedPush.expense.learnedCategory, true);
+
+  // 4. Recurring subscription + price hike detection (+11% on Netflix)
+  const netflixPush = CompiSmartCapture.parseBankPushNotification({
+    pkg: "com.nu.colombia",
+    appName: "Nu",
+    title: "Compra aprobada",
+    text: "Compraste $49.900 en NETFLIX.COM",
+    timestamp: t0 + 40000
+  }, state, []);
+  assert.equal(netflixPush.accepted, true);
+  assert.equal(netflixPush.expense.isRecurring, true);
+  assert.equal(netflixPush.expense.priceIncreasePct, 11);
+
+  // 5. Possible real POS double charge (same bank + merchant + amount 4 minutes later) -> flagged, NOT silently dropped
+  const doubleCharge = CompiSmartCapture.parseBankPushNotification({
+    pkg: "com.nequi.MobileApp",
+    appName: "Nequi",
+    title: "Nequi",
+    text: "Pagaste $24.000 en TIENDA DON PEDRO NORTE",
+    timestamp: t0 + 30000 + 240000 // 4 minutes later
+  }, state, [learnedPush.expense]);
+  assert.equal(doubleCharge.accepted, true);
+  assert.equal(doubleCharge.expense.possibleDoubleCharge, true);
+});
+
+
 
 
 
