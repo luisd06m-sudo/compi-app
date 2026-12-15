@@ -1962,76 +1962,108 @@ body.light-theme nav.bottom-nav {
 
 /* ==================== COMPI! v2.3 ELEVATED INSIGHT CARDS & GOOGLE SIGN-IN ==================== */
 .greeting-sub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 13.5px;
-  color: var(--ink);
-  opacity: 0.88;
-  line-height: 1.45;
-  padding-left: 10px;
-  border-left: 2.5px solid var(--accent);
-  margin-top: 4px;
+  font-weight: 500;
+  color: #F8FAFC;
+  line-height: 1.48;
+  padding: 11px 14px;
+  border-radius: 16px;
+  margin-top: 8px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.22) 0%, rgba(22, 30, 52, 0.92) 78%);
+  border: 1px solid rgba(96, 165, 250, 0.34);
+  border-left: 4px solid #60A5FA;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24), var(--glass-highlight);
+}
+body.light-theme .greeting-sub {
+  color: #0F172A;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.12) 0%, #FFFFFF 80%);
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  border-left: 4px solid #2563EB;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+.greeting-sub-ico {
+  font-size: 17px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .purpose-margin-card {
   --insight-accent: #60A5FA;
-  --insight-bg-tint: rgba(59, 130, 246, 0.14);
-  --insight-border: rgba(59, 130, 246, 0.30);
-  --insight-ico-bg: rgba(59, 130, 246, 0.20);
+  --insight-bg-tint: rgba(59, 130, 246, 0.24);
+  --insight-bg-mid: rgba(30, 58, 138, 0.18);
+  --insight-border: rgba(96, 165, 250, 0.38);
+  --insight-ico-bg: rgba(59, 130, 246, 0.24);
+  --insight-glow: rgba(59, 130, 246, 0.14);
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  padding: 15px 16px;
+  padding: 16px 17px;
   gap: 10px;
   background:
-    linear-gradient(135deg, var(--insight-bg-tint) 0%, rgba(20, 24, 38, 0.94) 68%);
+    linear-gradient(135deg, var(--insight-bg-tint) 0%, var(--insight-bg-mid) 48%, rgba(17, 22, 38, 0.96) 100%);
   border: 1px solid var(--insight-border);
-  border-left: 3.5px solid var(--insight-accent);
+  border-left: 4px solid var(--insight-accent);
   box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.24),
+    0 12px 28px rgba(0, 0, 0, 0.28),
+    0 0 0 1px var(--insight-glow),
     var(--glass-highlight);
 }
 
 body.light-theme .purpose-margin-card {
   --insight-accent: #2563EB;
-  --insight-bg-tint: rgba(37, 99, 235, 0.08);
-  --insight-border: rgba(37, 99, 235, 0.22);
-  --insight-ico-bg: rgba(37, 99, 235, 0.12);
+  --insight-bg-tint: rgba(37, 99, 235, 0.13);
+  --insight-bg-mid: rgba(219, 234, 254, 0.45);
+  --insight-border: rgba(37, 99, 235, 0.28);
+  --insight-ico-bg: rgba(37, 99, 235, 0.14);
+  --insight-glow: rgba(37, 99, 235, 0.06);
   background:
-    linear-gradient(135deg, var(--insight-bg-tint) 0%, #FFFFFF 72%);
+    linear-gradient(135deg, var(--insight-bg-tint) 0%, var(--insight-bg-mid) 46%, #FFFFFF 100%);
   box-shadow:
-    0 8px 22px rgba(15, 23, 42, 0.06),
+    0 10px 24px rgba(15, 23, 42, 0.08),
     0 1px 0 rgba(255, 255, 255, 0.95) inset;
 }
 
 .purpose-margin-card.insight-emerald {
   --insight-accent: #34D399;
-  --insight-bg-tint: rgba(16, 185, 129, 0.14);
-  --insight-border: rgba(52, 211, 153, 0.30);
-  --insight-ico-bg: rgba(16, 185, 129, 0.20);
+  --insight-bg-tint: rgba(16, 185, 129, 0.24);
+  --insight-bg-mid: rgba(6, 95, 70, 0.20);
+  --insight-border: rgba(52, 211, 153, 0.38);
+  --insight-ico-bg: rgba(16, 185, 129, 0.24);
+  --insight-glow: rgba(16, 185, 129, 0.12);
 }
 body.light-theme .purpose-margin-card.insight-emerald {
   --insight-accent: #059669;
-  --insight-bg-tint: rgba(5, 150, 105, 0.08);
-  --insight-border: rgba(5, 150, 105, 0.22);
-  --insight-ico-bg: rgba(5, 150, 105, 0.12);
+  --insight-bg-tint: rgba(5, 150, 105, 0.13);
+  --insight-bg-mid: rgba(209, 250, 229, 0.48);
+  --insight-border: rgba(5, 150, 105, 0.28);
+  --insight-ico-bg: rgba(5, 150, 105, 0.14);
+  --insight-glow: rgba(5, 150, 105, 0.06);
 }
 
 .purpose-margin-card.insight-amber {
   --insight-accent: #FBBF24;
-  --insight-bg-tint: rgba(245, 158, 11, 0.14);
-  --insight-border: rgba(251, 191, 36, 0.30);
-  --insight-ico-bg: rgba(245, 158, 11, 0.20);
+  --insight-bg-tint: rgba(245, 158, 11, 0.24);
+  --insight-bg-mid: rgba(146, 64, 14, 0.20);
+  --insight-border: rgba(251, 191, 36, 0.40);
+  --insight-ico-bg: rgba(245, 158, 11, 0.24);
+  --insight-glow: rgba(245, 158, 11, 0.12);
 }
 body.light-theme .purpose-margin-card.insight-amber {
   --insight-accent: #D97706;
-  --insight-bg-tint: rgba(217, 119, 6, 0.08);
-  --insight-border: rgba(217, 119, 6, 0.24);
-  --insight-ico-bg: rgba(217, 119, 6, 0.13);
+  --insight-bg-tint: rgba(217, 119, 6, 0.13);
+  --insight-bg-mid: rgba(254, 243, 199, 0.55);
+  --insight-border: rgba(217, 119, 6, 0.30);
+  --insight-ico-bg: rgba(217, 119, 6, 0.15);
+  --insight-glow: rgba(217, 119, 6, 0.06);
 }
 
 .insight-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 13px;
 }
 
 .insight-row.note-only {
@@ -2039,9 +2071,9 @@ body.light-theme .purpose-margin-card.insight-amber {
 }
 
 .insight-ico {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   background: var(--insight-ico-bg);
   color: var(--insight-accent);
   display: inline-flex;
@@ -2049,10 +2081,11 @@ body.light-theme .purpose-margin-card.insight-amber {
   justify-content: center;
   flex-shrink: 0;
   border: 1px solid var(--insight-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
 .insight-ico.emoji {
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -2073,10 +2106,13 @@ body.light-theme .purpose-margin-card.insight-amber {
 }
 
 .insight-text {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.5;
-  color: var(--ink);
+  line-height: 1.52;
+  color: #F8FAFC;
+}
+body.light-theme .insight-text {
+  color: #0F172A;
 }
 
 .purpose-margin-title {
