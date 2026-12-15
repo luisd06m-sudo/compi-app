@@ -1113,6 +1113,12 @@ function t(key) {
 
 function detectDeviceLanguage() {
   const candidates = [];
+  try {
+    if (window.CompiNative && typeof window.CompiNative.getDeviceLanguage === "function") {
+      const nativeLang = window.CompiNative.getDeviceLanguage();
+      if (nativeLang) candidates.push(nativeLang);
+    }
+  } catch (_) {}
   if (Array.isArray(navigator.languages)) candidates.push(...navigator.languages);
   if (navigator.language) candidates.push(navigator.language);
   if (navigator.userLanguage) candidates.push(navigator.userLanguage);
@@ -1170,10 +1176,15 @@ async function hydrateEncryptedLocalState() {
       const decrypted = await window.CompiCrypto.decryptLocalState(env);
       if (decrypted && typeof decrypted === "object") {
         state = mergeWithDefaults(decrypted);
-        // Sync active Supabase session email if signed in
+        // Sync active Supabase session email/provider if signed in
         const sbUser = window.CompiCloud ? window.CompiCloud.getCurrentUser() : null;
         if (sbUser && sbUser.email) {
-          state.authUser = { provider: "email", email: sbUser.email, id: sbUser.id };
+          state.authUser = {
+            provider: sbUser.provider || (state.authUser && state.authUser.provider) || "email",
+            email: sbUser.email,
+            id: sbUser.id,
+            name: sbUser.name || (state.authUser && state.authUser.name) || ""
+          };
         }
         return true;
       }
@@ -1239,11 +1250,16 @@ const UI_SVG = {
   eyeOff: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a21.8 21.8 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a21.8 21.8 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`,
   flame: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>`,
   shield: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
+  shieldCheck: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>`,
   lock: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`,
+  compass: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>`,
+  sparkles: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path><path d="M19 3v4"></path><path d="M21 5h-4"></path><path d="M5 17v4"></path><path d="M7 19H3"></path></svg>`,
+  heartTarget: `<svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
   wallet: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"></path></svg>`,
   chart: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>`,
   checkCircle: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
-  list: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>`
+  list: `<svg class="ui-svg lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>`,
+  googleG: `<svg class="google-g-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`
 };
 
 function applyThemeClass() {
@@ -1333,34 +1349,32 @@ function openStreakDetailModal() {
   const best = Math.max(count, getBestStreakCount());
   const total = new Set(state.streakDays || []).size;
   const shields = state.streakShields ?? 1;
-  const isEn = state.language === "en";
-  const title = isEn ? "🔥 Daily streak" : "🔥 Tu racha diaria";
-  const desc = isEn
-    ? "Your streak updates automatically every day you open Compi!. Shields protect your streak if you miss 1 day."
-    : "Tu racha se completa automáticamente cada día que abres Compi!. Los escudos protegen tu racha si olvidas abrirla 1 día.";
+  const title = tx("streak_modal_title");
+  const desc = tx("streak_modal_desc");
+  const todayPill = tx("streak_today_pill").replace("{n}", String(total));
 
   showModalHtml(`
     <div class="modal-head">
-      <span class="modal-title">${title}</span>
+      <span class="modal-title">${escapeHtml(title)}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
-    <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${desc}</p>
+    <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${escapeHtml(desc)}</p>
     <div class="streak-stat-grid">
       <div class="streak-stat-box">
         <div class="streak-stat-val">🔥 ${count}</div>
-        <div class="streak-stat-lbl">${isEn ? "Current" : "Actual"}</div>
+        <div class="streak-stat-lbl">${escapeHtml(tx("streak_current"))}</div>
       </div>
       <div class="streak-stat-box">
         <div class="streak-stat-val">🏆 ${best}</div>
-        <div class="streak-stat-lbl">${isEn ? "Best" : "Mejor"}</div>
+        <div class="streak-stat-lbl">${escapeHtml(tx("streak_best"))}</div>
       </div>
       <div class="streak-stat-box">
         <div class="streak-stat-val">🛡️ ${shields}</div>
-        <div class="streak-stat-lbl">${isEn ? "Shields" : "Escudos"}</div>
+        <div class="streak-stat-lbl">${escapeHtml(tx("streak_shields"))}</div>
       </div>
     </div>
-    <div class="security-pill ok">✓ ${isEn ? `Today completed · ${total} total active days` : `Día de hoy completado · ${total} días activos en total`}</div>
-    <button type="button" class="btn-dark" onclick="closeModal()">${isEn ? "Got it" : "Entendido"}</button>
+    <div class="security-pill ok">✓ ${escapeHtml(todayPill)}</div>
+    <button type="button" class="btn-dark" onclick="closeModal()">${escapeHtml(tx("got_it_btn"))}</button>
   `);
 }
 
@@ -2261,10 +2275,10 @@ function openAccountModal(accId = null) {
       <input id="accName" class="input" type="text" placeholder="${t("acc_name_ph")}" value="${acc ? acc.name : ""}" />
       <div class="row-2">
         <select id="accType" class="select">
-          <option value="Nómina" ${acc && acc.type === "Nómina" ? "selected" : ""}>Nómina</option>
-          <option value="Débito" ${acc && acc.type === "Débito" ? "selected" : ""}>Débito</option>
-          <option value="Efectivo" ${acc && acc.type === "Efectivo" ? "selected" : ""}>Efectivo</option>
-          <option value="Ahorros" ${acc && acc.type === "Ahorros" ? "selected" : ""}>Ahorros</option>
+          <option value="Nómina" ${acc && acc.type === "Nómina" ? "selected" : ""}>${escapeHtml(translateAccountType("Nómina"))}</option>
+          <option value="Débito" ${acc && acc.type === "Débito" ? "selected" : ""}>${escapeHtml(translateAccountType("Débito"))}</option>
+          <option value="Efectivo" ${acc && acc.type === "Efectivo" ? "selected" : ""}>${escapeHtml(translateAccountType("Efectivo"))}</option>
+          <option value="Ahorros" ${acc && acc.type === "Ahorros" ? "selected" : ""}>${escapeHtml(translateAccountType("Ahorros"))}</option>
         </select>
         <input id="accBalance" class="input" type="text" inputmode="decimal" placeholder="${t("acc_bal_ph")}" value="${acc ? acc.balance : ""}" />
       </div>
@@ -2933,14 +2947,7 @@ function openDuoSyncModal() {
   const cloudCfg = window.CompiCloud ? window.CompiCloud.getConfig() : { configured: false };
   const sbUser = window.CompiCloud ? window.CompiCloud.getCurrentUser() : null;
   const readyForCloud = cloudCfg.configured && Boolean(sbUser);
-  const lang = state.language || "es";
-  const e2eeNote = lang === "en"
-    ? (readyForCloud
-        ? "🔒 Private synced room. Only people with this secret code can view or edit it."
-        : "🔒 Sign in with your email in Settings to sync Duo privately.")
-    : (readyForCloud
-        ? "🔒 Sala privada y protegida. Solo quienes tengan este código pueden verla o editarla."
-        : "🔒 Inicia sesión con tu correo en Ajustes para sincronizar Dúo en privado.");
+  const e2eeNote = readyForCloud ? tx("duo_note_connected") : tx("duo_note_need_login");
 
   showModalHtml(`
     <div class="modal-head">
@@ -3025,36 +3032,108 @@ const SETTINGS_EXTRA_I18N = {
     auth_reset_btn: "¿Olvidaste tu contraseña?",
     auth_email_ph: "tu@correo.com",
     auth_pass_ph: "Contraseña (mín. 8 caracteres)",
-    auth_vault_ph: "Clave E2EE opcional (si la dejas vacía usa tu contraseña)",
+    auth_vault_ph: "Clave opcional (si la dejas vacía usa tu contraseña)",
     auth_signin_btn: "Entrar con correo",
     auth_signup_btn: "Crear cuenta privada",
     auth_reset_send: "Enviar enlace de recuperación",
     auth_sync_now: "Sincronizar ahora",
-    auth_e2ee_badge: "Cifrado E2EE AES-256-GCM activo",
-    cloud_cfg_title: "Servidor privado (Supabase)",
-    cloud_cfg_ready: "Conectado a Supabase",
-    cloud_cfg_missing: "Configura tu proyecto gratuito de Supabase para activar cuentas en la nube y Dúo privado.",
-    cloud_cfg_save: "Guardar servidor",
-    sec_title: "Privacidad y bloqueo local",
+    auth_google_btn: "Continuar con Google",
+    auth_or_email: "o con tu correo",
+    auth_google_active: "Cuenta de Google · Respaldo privado activo",
+    auth_private_active: "Respaldo privado activo",
+    auth_google_unavailable: "El inicio de sesión con Google no está disponible todavía en esta versión.",
+    auth_google_open_err: "No se pudo abrir el acceso con Google. Revisa tu conexión e inténtalo de nuevo.",
+    auth_google_ok: "✓ Sesión iniciada con Google. Tu respaldo privado ya está activo.",
+    auth_google_ok_toast: "✓ Sesión iniciada con Google",
+    auth_google_disabled: "Falta activar el acceso con Google en la configuración del proyecto.",
+    auth_google_fail: "No se pudo completar el inicio con Google. Inténtalo de nuevo.",
+    auth_cloud_unavailable: "⚠️ El servicio de cuentas no está disponible en esta versión. Verifica tu conexión o actualiza la app.",
+    auth_reset_sent: "✓ Revisa tu correo para restablecer tu contraseña.",
+    auth_signup_confirm: "✓ Cuenta creada. Confirma tu correo y luego inicia sesión.",
+    auth_signup_ok: "✓ Cuenta creada y respaldo privado activado.",
+    auth_signin_ok: "✓ Sesión iniciada y datos sincronizados.",
+    auth_generic_err: "Error de autenticación",
+    auth_synced_now: "✓ Sincronizado",
+    auth_sync_err: "No se pudo sincronizar",
+    auth_signed_out: "✓ Sesión cerrada.",
+    group_profile: "Perfil y apariencia",
+    your_name_ph: "Tu nombre",
+    group_cycle: "Ciclo de ingresos y 50/30/20",
+    group_privacy: "Privacidad y bloqueo",
+    privacy_sub: "Tus datos financieros siempre se guardan en privado.",
+    group_reminders: "Recordatorios",
+    group_more: "Más",
+    backup_menu: "Copia de seguridad",
+    backup_desc: "Guarda una copia protegida con contraseña en tu dispositivo o restaura una copia anterior.",
+    backup_save_btn: "Guardar copia protegida",
+    backup_restore_btn: "Restaurar copia",
+    backup_export_desc: "Tu copia quedará protegida con contraseña antes de guardarse. Guárdala en un lugar seguro para poder restaurarla.",
+    backup_pass_ph: "Contraseña de la copia (mín. 6 caracteres)",
+    backup_export_confirm: "Guardar copia",
+    backup_pass_short: "Usa al menos 6 caracteres para proteger tu copia.",
+    backup_decrypt_title: "🔓 Abrir copia protegida",
+    backup_decrypt_ph: "Contraseña de la copia",
+    backup_decrypt_btn: "Restaurar",
+    backup_invalid_file: "⚠️ Archivo de copia inválido",
+    backup_restored_ok: "✓ Copia restaurada",
+    backup_wrong_pass: "⚠️ Contraseña incorrecta o archivo dañado",
     pin_status_on: "Bloqueo con PIN activo",
     pin_status_off: "Sin bloqueo de pantalla",
     pin_enable_btn: "Activar PIN (4-6 dígitos)",
     pin_disable_btn: "Desactivar PIN",
+    pin_change_btn: "Cambiar PIN",
     pin_lock_now: "Bloquear ahora",
-    bio_toggle_lbl: "Desbloqueo con huella / rostro (Android)",
-    bio_unavailable: "Disponible en la app Android (APK)",
+    pin_bio_lbl: "Desbloquear con huella o rostro",
+    pin_instant: "Al salir",
+    pin_start_discreet: "Ocultar saldos al abrir",
+    pin_privacy_screen: "Ocultar vista previa en apps recientes",
+    pin_new_ph: "PIN (4 a 6 dígitos)",
+    pin_confirm_ph: "Confirmar PIN",
+    pin_save_btn: "Guardar PIN",
+    pin_invalid_toast: "El PIN debe tener entre 4 y 6 dígitos numéricos.",
+    pin_mismatch_toast: "Los PIN no coinciden.",
+    pin_enabled_toast: "🔐 PIN activado",
+    pin_current_ph: "Ingresa tu PIN actual",
+    pin_disable_confirm: "Desactivar bloqueo",
+    pin_wrong_toast: "PIN incorrecto",
+    pin_disabled_toast: "🔓 Bloqueo desactivado",
+    pin_new_change_ph: "Nuevo PIN (4 a 6 dígitos)",
+    pin_confirm_change_ph: "Confirmar nuevo PIN",
+    pin_update_btn: "Actualizar PIN",
+    pin_updated_toast: "🔐 PIN actualizado",
+    bio_toggle_lbl: "Desbloqueo con huella o rostro",
     autolock_lbl: "Bloquear al salir de la app",
-    bg_title: "Segundo plano y notificaciones",
     bg_payday_lbl: "Recordatorios de quincena / inicio de mes",
     bg_debt_lbl: "Alertas de fecha de corte y vencimiento de deudas",
     bg_streak_lbl: "Recordatorio diario de racha y gastos",
     bg_streak_time_lbl: "Hora del recordatorio diario",
-    bg_sync_lbl: "Sincronización automática en segundo plano (Nube y Dúo)",
-    bg_perm_btn: "Activar permisos de notificación",
-    backup_enc_btn: "Exportar cifrado (.enc)",
-    backup_plain_btn: "Exportar JSON",
-    backup_import_btn: "Importar respaldo",
-    clean_start_btn: "Empezar cuenta desde cero (limpiar ejemplo)"
+    notif_enabled_toast: "🔔 Notificaciones activadas",
+    notif_check_toast: "🔔 Revisa permisos del sistema",
+    clean_start_btn: "Empezar cuenta desde cero",
+    clean_start_desc: "Se limpiarán las cuentas, movimientos y deudas para empezar con tus datos desde cero.",
+    clean_start_confirm: "Sí, empezar limpio",
+    clean_start_ok: "✓ Cuenta limpia lista",
+    cancel_btn: "Cancelar",
+    empty_resumen_title: "¡Tu Compi! está listo desde cero",
+    empty_resumen_sub: "Agrega tu primera cuenta o registra tu primer ingreso para activar tu plan 50/30/20.",
+    empty_add_account: "Crear cuenta",
+    empty_budget_title: "Aún no tienes categorías aquí",
+    empty_budget_sub: "Crea tus categorías con tope y Compi! te avisará al llegar al 80%.",
+    empty_debt_sub: "Registra tarjetas, préstamos o dinero prestado y Compi! te recordará antes de cada vencimiento.",
+    empty_add_debt: "Registrar tarjeta o deuda",
+    author_me: "Yo",
+    duo_note_connected: "🔒 Sala privada y protegida. Solo quienes tengan este código pueden verla o editarla.",
+    duo_note_need_login: "🔒 Inicia sesión con tu cuenta en Ajustes para sincronizar Dúo en privado.",
+    streak_modal_title: "🔥 Tu racha diaria",
+    streak_modal_desc: "Tu racha se completa automáticamente cada día que abres Compi!. Los escudos protegen tu racha si olvidas abrirla 1 día.",
+    streak_current: "Actual",
+    streak_best: "Mejor",
+    streak_shields: "Escudos",
+    streak_today_pill: "Día de hoy completado · {n} días activos en total",
+    got_it_btn: "Entendido",
+    streak_shield_toast: "🛡️ ¡Escudo protegió tu racha! {n} días seguidos",
+    streak_updated_one: "🔥 ¡Racha completada! 1 día seguido",
+    streak_updated_many: "🔥 ¡Racha completada! {n} días seguidos"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3062,36 +3141,108 @@ const SETTINGS_EXTRA_I18N = {
     auth_reset_btn: "Forgot password?",
     auth_email_ph: "you@email.com",
     auth_pass_ph: "Password (min. 8 chars)",
-    auth_vault_ph: "Optional E2EE vault key (defaults to password)",
+    auth_vault_ph: "Optional vault key (defaults to password)",
     auth_signin_btn: "Sign in with email",
     auth_signup_btn: "Create private account",
     auth_reset_send: "Send recovery link",
     auth_sync_now: "Sync now",
-    auth_e2ee_badge: "AES-256-GCM E2EE active",
-    cloud_cfg_title: "Private Server (Supabase)",
-    cloud_cfg_ready: "Connected to Supabase",
-    cloud_cfg_missing: "Connect your free Supabase project to enable cloud accounts and private Duo.",
-    cloud_cfg_save: "Save server",
-    sec_title: "Privacy & local app lock",
+    auth_google_btn: "Continue with Google",
+    auth_or_email: "or with email",
+    auth_google_active: "Google account · Private backup active",
+    auth_private_active: "Private backup active",
+    auth_google_unavailable: "Google sign-in is not available in this build yet.",
+    auth_google_open_err: "Could not open Google sign-in. Check your connection and try again.",
+    auth_google_ok: "✓ Signed in with Google. Private backup is active.",
+    auth_google_ok_toast: "✓ Signed in with Google",
+    auth_google_disabled: "Google sign-in needs to be enabled in your project settings.",
+    auth_google_fail: "Could not finish Google sign-in. Please try again.",
+    auth_cloud_unavailable: "⚠️ Cloud accounts are not available in this build. Check your connection or update the app.",
+    auth_reset_sent: "✓ Check your email to reset your password.",
+    auth_signup_confirm: "✓ Account created. Confirm your email and then sign in.",
+    auth_signup_ok: "✓ Account created and private backup enabled.",
+    auth_signin_ok: "✓ Signed in and data synced.",
+    auth_generic_err: "Authentication error",
+    auth_synced_now: "✓ Synced",
+    auth_sync_err: "Could not sync",
+    auth_signed_out: "✓ Signed out.",
+    group_profile: "Profile & appearance",
+    your_name_ph: "Your name",
+    group_cycle: "Income cycle & 50/30/20",
+    group_privacy: "Privacy & lock",
+    privacy_sub: "Your financial data is always kept private.",
+    group_reminders: "Reminders",
+    group_more: "More",
+    backup_menu: "Backup & restore",
+    backup_desc: "Save a password-protected backup file on your device or restore a previous copy.",
+    backup_save_btn: "Save protected backup",
+    backup_restore_btn: "Restore backup file",
+    backup_export_desc: "Your backup will be password-protected before saving. Keep it in a safe place so you can restore it later.",
+    backup_pass_ph: "Backup password (min. 6 chars)",
+    backup_export_confirm: "Save backup",
+    backup_pass_short: "Use at least 6 characters to protect your backup.",
+    backup_decrypt_title: "🔓 Open protected backup",
+    backup_decrypt_ph: "Backup password",
+    backup_decrypt_btn: "Restore",
+    backup_invalid_file: "⚠️ Invalid backup file",
+    backup_restored_ok: "✓ Backup restored",
+    backup_wrong_pass: "⚠️ Incorrect password or damaged file",
     pin_status_on: "PIN lock enabled",
     pin_status_off: "No screen lock",
     pin_enable_btn: "Enable PIN (4-6 digits)",
     pin_disable_btn: "Disable PIN",
+    pin_change_btn: "Change PIN",
     pin_lock_now: "Lock now",
-    bio_toggle_lbl: "Fingerprint / Face unlock (Android)",
-    bio_unavailable: "Available on Android APK",
+    pin_bio_lbl: "Unlock with fingerprint or face",
+    pin_instant: "Instant",
+    pin_start_discreet: "Hide amounts when opening",
+    pin_privacy_screen: "Hide preview in recent apps",
+    pin_new_ph: "PIN (4 to 6 digits)",
+    pin_confirm_ph: "Confirm PIN",
+    pin_save_btn: "Save PIN",
+    pin_invalid_toast: "PIN must be 4 to 6 numeric digits.",
+    pin_mismatch_toast: "PINs do not match.",
+    pin_enabled_toast: "🔐 PIN enabled",
+    pin_current_ph: "Enter your current PIN",
+    pin_disable_confirm: "Disable lock",
+    pin_wrong_toast: "Incorrect PIN",
+    pin_disabled_toast: "🔓 Lock disabled",
+    pin_new_change_ph: "New PIN (4 to 6 digits)",
+    pin_confirm_change_ph: "Confirm new PIN",
+    pin_update_btn: "Update PIN",
+    pin_updated_toast: "🔐 PIN updated",
+    bio_toggle_lbl: "Unlock with fingerprint or face",
     autolock_lbl: "Auto-lock when leaving app",
-    bg_title: "Background & notifications",
     bg_payday_lbl: "Payday / monthly cycle reminders",
     bg_debt_lbl: "Debt closing & due date alerts",
     bg_streak_lbl: "Daily streak & expense reminder",
     bg_streak_time_lbl: "Daily reminder time",
-    bg_sync_lbl: "Automatic background sync (Cloud & Duo)",
-    bg_perm_btn: "Enable notification permissions",
-    backup_enc_btn: "Encrypted export (.enc)",
-    backup_plain_btn: "Export JSON",
-    backup_import_btn: "Import backup",
-    clean_start_btn: "Start fresh (clear sample data)"
+    notif_enabled_toast: "🔔 Notifications enabled",
+    notif_check_toast: "🔔 Check system notification permissions",
+    clean_start_btn: "Start fresh",
+    clean_start_desc: "Existing accounts, movements and debts will be cleared so you can start fresh.",
+    clean_start_confirm: "Yes, start clean",
+    clean_start_ok: "✓ Clean account ready",
+    cancel_btn: "Cancel",
+    empty_resumen_title: "Your Compi! is ready from scratch",
+    empty_resumen_sub: "Add your first account or log your first income to unlock your 50/30/20 plan.",
+    empty_add_account: "Add account",
+    empty_budget_title: "No categories here yet",
+    empty_budget_sub: "Create your own categories with limits and Compi! will alert you at 80%.",
+    empty_debt_sub: "Add credit cards, loans, or money lent so Compi! reminds you before every due date.",
+    empty_add_debt: "Add card or debt",
+    author_me: "Me",
+    duo_note_connected: "🔒 Private protected room. Only people with this code can view or edit it.",
+    duo_note_need_login: "🔒 Sign in to your account in Settings to sync Duo privately.",
+    streak_modal_title: "🔥 Daily streak",
+    streak_modal_desc: "Your streak updates automatically every day you open Compi!. Shields protect your streak if you miss 1 day.",
+    streak_current: "Current",
+    streak_best: "Best",
+    streak_shields: "Shields",
+    streak_today_pill: "Today completed · {n} total active days",
+    got_it_btn: "Got it",
+    streak_shield_toast: "🛡️ Shield protected your streak! {n} days",
+    streak_updated_one: "🔥 Daily streak updated: 1 day",
+    streak_updated_many: "🔥 Daily streak updated: {n} days"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3099,36 +3250,108 @@ const SETTINGS_EXTRA_I18N = {
     auth_reset_btn: "Esqueceu a senha?",
     auth_email_ph: "voce@email.com",
     auth_pass_ph: "Senha (mín. 8 caracteres)",
-    auth_vault_ph: "Chave E2EE opcional (padrão: sua senha)",
+    auth_vault_ph: "Chave opcional (padrão: sua senha)",
     auth_signin_btn: "Entrar com e-mail",
     auth_signup_btn: "Criar conta privada",
     auth_reset_send: "Enviar link de recuperação",
     auth_sync_now: "Sincronizar agora",
-    auth_e2ee_badge: "Criptografia E2EE AES-256-GCM ativa",
-    cloud_cfg_title: "Servidor privado (Supabase)",
-    cloud_cfg_ready: "Conectado ao Supabase",
-    cloud_cfg_missing: "Configure seu projeto gratuito do Supabase para ativar contas na nuvem e Duo privado.",
-    cloud_cfg_save: "Salvar servidor",
-    sec_title: "Privacidade e bloqueio local",
+    auth_google_btn: "Continuar com o Google",
+    auth_or_email: "ou com seu e-mail",
+    auth_google_active: "Conta Google · Backup privado ativo",
+    auth_private_active: "Backup privado ativo",
+    auth_google_unavailable: "O login com Google ainda não está disponível nesta versão.",
+    auth_google_open_err: "Não foi possível abrir o login com Google. Verifique sua conexão e tente novamente.",
+    auth_google_ok: "✓ Sessão iniciada com Google. Seu backup privado está ativo.",
+    auth_google_ok_toast: "✓ Sessão iniciada com Google",
+    auth_google_disabled: "É necessário ativar o login com Google nas configurações do projeto.",
+    auth_google_fail: "Não foi possível concluir o login com Google. Tente novamente.",
+    auth_cloud_unavailable: "⚠️ O serviço de contas não está disponível nesta versão. Verifique sua conexão ou atualize o app.",
+    auth_reset_sent: "✓ Verifique seu e-mail para redefinir sua senha.",
+    auth_signup_confirm: "✓ Conta criada. Confirme seu e-mail e depois faça login.",
+    auth_signup_ok: "✓ Conta criada e backup privado ativado.",
+    auth_signin_ok: "✓ Sessão iniciada e dados sincronizados.",
+    auth_generic_err: "Erro de autenticação",
+    auth_synced_now: "✓ Sincronizado",
+    auth_sync_err: "Não foi possível sincronizar",
+    auth_signed_out: "✓ Sessão encerrada.",
+    group_profile: "Perfil e aparência",
+    your_name_ph: "Seu nome",
+    group_cycle: "Ciclo de renda e 50/30/20",
+    group_privacy: "Privacidade e bloqueio",
+    privacy_sub: "Seus dados financeiros ficam sempre guardados em privado.",
+    group_reminders: "Lembretes",
+    group_more: "Mais",
+    backup_menu: "Cópia de segurança",
+    backup_desc: "Salve uma cópia protegida por senha no seu dispositivo ou restaure uma cópia anterior.",
+    backup_save_btn: "Salvar cópia protegida",
+    backup_restore_btn: "Restaurar cópia",
+    backup_export_desc: "Sua cópia ficará protegida por senha antes de salvar. Guarde-a em local seguro para restaurar depois.",
+    backup_pass_ph: "Senha da cópia (mín. 6 caracteres)",
+    backup_export_confirm: "Salvar cópia",
+    backup_pass_short: "Use pelo menos 6 caracteres para proteger sua cópia.",
+    backup_decrypt_title: "🔓 Abrir cópia protegida",
+    backup_decrypt_ph: "Senha da cópia",
+    backup_decrypt_btn: "Restaurar",
+    backup_invalid_file: "⚠️ Arquivo de backup inválido",
+    backup_restored_ok: "✓ Cópia restaurada",
+    backup_wrong_pass: "⚠️ Senha incorreta ou arquivo danificado",
     pin_status_on: "Bloqueio por PIN ativo",
     pin_status_off: "Sem bloqueio de tela",
     pin_enable_btn: "Ativar PIN (4-6 dígitos)",
     pin_disable_btn: "Desativar PIN",
+    pin_change_btn: "Alterar PIN",
     pin_lock_now: "Bloquear agora",
-    bio_toggle_lbl: "Desbloqueio por digital / rosto (Android)",
-    bio_unavailable: "Disponível no app Android (APK)",
+    pin_bio_lbl: "Desbloquear com digital ou rosto",
+    pin_instant: "Ao sair",
+    pin_start_discreet: "Ocultar valores ao abrir",
+    pin_privacy_screen: "Ocultar prévia em apps recentes",
+    pin_new_ph: "PIN (4 a 6 dígitos)",
+    pin_confirm_ph: "Confirmar PIN",
+    pin_save_btn: "Salvar PIN",
+    pin_invalid_toast: "O PIN deve ter entre 4 e 6 dígitos numéricos.",
+    pin_mismatch_toast: "Os PINs não coincidem.",
+    pin_enabled_toast: "🔐 PIN ativado",
+    pin_current_ph: "Digite seu PIN atual",
+    pin_disable_confirm: "Desativar bloqueio",
+    pin_wrong_toast: "PIN incorreto",
+    pin_disabled_toast: "🔓 Bloqueio desativado",
+    pin_new_change_ph: "Novo PIN (4 a 6 dígitos)",
+    pin_confirm_change_ph: "Confirmar novo PIN",
+    pin_update_btn: "Atualizar PIN",
+    pin_updated_toast: "🔐 PIN atualizado",
+    bio_toggle_lbl: "Desbloquear com digital ou rosto",
     autolock_lbl: "Bloquear ao sair do app",
-    bg_title: "Segundo plano e notificações",
     bg_payday_lbl: "Lembretes de pagamento / início do mês",
     bg_debt_lbl: "Alertas de fechamento e vencimento de dívidas",
     bg_streak_lbl: "Lembrete diário de sequência e gastos",
     bg_streak_time_lbl: "Horário do lembrete diário",
-    bg_sync_lbl: "Sincronização automática em segundo plano (Nuvem e Duo)",
-    bg_perm_btn: "Ativar permissões de notificação",
-    backup_enc_btn: "Exportar cifrado (.enc)",
-    backup_plain_btn: "Exportar JSON",
-    backup_import_btn: "Importar backup",
-    clean_start_btn: "Começar do zero (limpar exemplo)"
+    notif_enabled_toast: "🔔 Notificações ativadas",
+    notif_check_toast: "🔔 Verifique as permissões do sistema",
+    clean_start_btn: "Começar do zero",
+    clean_start_desc: "As contas, lançamentos e dívidas serão limpos para começar com seus dados reais.",
+    clean_start_confirm: "Sim, começar limpo",
+    clean_start_ok: "✓ Conta limpa pronta",
+    cancel_btn: "Cancelar",
+    empty_resumen_title: "Seu Compi! está pronto do zero",
+    empty_resumen_sub: "Adicione sua primeira conta ou registre sua primeira entrada para ativar seu plano 50/30/20.",
+    empty_add_account: "Criar conta",
+    empty_budget_title: "Ainda não há categorias aqui",
+    empty_budget_sub: "Crie suas categorias com limite e o Compi! avisará ao chegar em 80%.",
+    empty_debt_sub: "Cadastre cartões, empréstimos ou valores emprestados para receber alertas antes do vencimento.",
+    empty_add_debt: "Cadastrar cartão ou dívida",
+    author_me: "Eu",
+    duo_note_connected: "🔒 Sala privada e protegida. Somente quem tiver este código pode ver ou editar.",
+    duo_note_need_login: "🔒 Faça login na sua conta em Ajustes para sincronizar o Duo em privado.",
+    streak_modal_title: "🔥 Sua sequência diária",
+    streak_modal_desc: "Sua sequência é registrada automaticamente todo dia que você abre o Compi!. Os escudos protegem sua sequência se esquecer 1 dia.",
+    streak_current: "Atual",
+    streak_best: "Melhor",
+    streak_shields: "Escudos",
+    streak_today_pill: "Hoje concluído · {n} dias ativos no total",
+    got_it_btn: "Entendi",
+    streak_shield_toast: "🛡️ O escudo protegeu sua sequência! {n} dias seguidos",
+    streak_updated_one: "🔥 Sequência atualizada! 1 dia seguido",
+    streak_updated_many: "🔥 Sequência atualizada! {n} dias seguidos"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -3136,41 +3359,119 @@ const SETTINGS_EXTRA_I18N = {
     auth_reset_btn: "パスワードを忘れた場合",
     auth_email_ph: "you@email.com",
     auth_pass_ph: "パスワード（8文字以上）",
-    auth_vault_ph: "任意のE2EEキー（空欄ならパスワードを使用）",
+    auth_vault_ph: "任意キー（空欄ならパスワードを使用）",
     auth_signin_btn: "メールでログイン",
     auth_signup_btn: "プライベートアカウント作成",
     auth_reset_send: "リセットメールを送信",
     auth_sync_now: "今すぐ同期",
-    auth_e2ee_badge: "AES-256-GCM エンドツーエンド暗号化有効",
-    cloud_cfg_title: "プライベートサーバー (Supabase)",
-    cloud_cfg_ready: "Supabase接続済み",
-    cloud_cfg_missing: "無料のSupabaseプロジェクトを設定するとクラウド同期とプライベートデュオが使えます。",
-    cloud_cfg_save: "サーバー設定を保存",
-    sec_title: "プライバシーと画面ロック",
+    auth_google_btn: "Googleで続ける",
+    auth_or_email: "またはメールで",
+    auth_google_active: "Googleアカウント · プライベートバックアップ有効",
+    auth_private_active: "プライベートバックアップ有効",
+    auth_google_unavailable: "このバージョンではGoogleログインはまだ利用できません。",
+    auth_google_open_err: "Googleログインを開けませんでした。接続を確認してもう一度お試しください。",
+    auth_google_ok: "✓ Googleでログインしました。プライベートバックアップが有効です。",
+    auth_google_ok_toast: "✓ Googleでログインしました",
+    auth_google_disabled: "プロジェクト設定でGoogleログインを有効にする必要があります。",
+    auth_google_fail: "Googleログインを完了できませんでした。もう一度お試しください。",
+    auth_cloud_unavailable: "⚠️ このバージョンではクラウドアカウントを利用できません。接続を確認するかアプリを更新してください。",
+    auth_reset_sent: "✓ パスワード再設定メールを確認してください。",
+    auth_signup_confirm: "✓ アカウントを作成しました。メール認証後にログインしてください。",
+    auth_signup_ok: "✓ アカウント作成とプライベートバックアップが完了しました。",
+    auth_signin_ok: "✓ ログインしてデータを同期しました。",
+    auth_generic_err: "認証エラー",
+    auth_synced_now: "✓ 同期完了",
+    auth_sync_err: "同期できませんでした",
+    auth_signed_out: "✓ ログアウトしました。",
+    group_profile: "プロフィールと外観",
+    your_name_ph: "お名前",
+    group_cycle: "収入サイクルと50/30/20",
+    group_privacy: "プライバシーとロック",
+    privacy_sub: "家計データは常にプライベートに保護されます。",
+    group_reminders: "リマインダー",
+    group_more: "その他",
+    backup_menu: "バックアップと復元",
+    backup_desc: "パスワード保護されたバックアップを保存するか、以前のコピーを復元します。",
+    backup_save_btn: "保護されたバックアップを保存",
+    backup_restore_btn: "バックアップを復元",
+    backup_export_desc: "保存前にパスワードで保護されます。後で復元できるよう安全な場所に保管してください。",
+    backup_pass_ph: "バックアップ用パスワード（6文字以上）",
+    backup_export_confirm: "バックアップを保存",
+    backup_pass_short: "バックアップ保護には6文字以上を入力してください。",
+    backup_decrypt_title: "🔓 保護されたバックアップを開く",
+    backup_decrypt_ph: "バックアップのパスワード",
+    backup_decrypt_btn: "復元する",
+    backup_invalid_file: "⚠️ 無効なバックアップファイルです",
+    backup_restored_ok: "✓ バックアップを復元しました",
+    backup_wrong_pass: "⚠️ パスワードが違うかファイルが破損しています",
     pin_status_on: "PINロック有効",
     pin_status_off: "画面ロックなし",
     pin_enable_btn: "PINを設定 (4〜6桁)",
     pin_disable_btn: "PINを解除",
+    pin_change_btn: "PINを変更",
     pin_lock_now: "今すぐロック",
-    bio_toggle_lbl: "指紋 / 顔認証ロック解除 (Android)",
-    bio_unavailable: "Android APKで利用可能",
+    pin_bio_lbl: "指紋・顔認証でロック解除",
+    pin_instant: "即時",
+    pin_start_discreet: "起動時に金額を隠す",
+    pin_privacy_screen: "アプリ一覧でプレビューを隠す",
+    pin_new_ph: "PIN（4〜6桁の数字）",
+    pin_confirm_ph: "PINを確認",
+    pin_save_btn: "PINを保存",
+    pin_invalid_toast: "PINは4〜6桁の数字で入力してください。",
+    pin_mismatch_toast: "PINが一致しません。",
+    pin_enabled_toast: "🔐 PINを有効にしました",
+    pin_current_ph: "現在のPINを入力",
+    pin_disable_confirm: "ロックを解除",
+    pin_wrong_toast: "PINが正しくありません",
+    pin_disabled_toast: "🔓 ロックを解除しました",
+    pin_new_change_ph: "新しいPIN（4〜6桁）",
+    pin_confirm_change_ph: "新しいPINを確認",
+    pin_update_btn: "PINを更新",
+    pin_updated_toast: "🔐 PINを更新しました",
+    bio_toggle_lbl: "指紋・顔認証でロック解除",
     autolock_lbl: "バックグラウンド移行時の自動ロック",
-    bg_title: "バックグラウンドと通知",
     bg_payday_lbl: "給料日・月初リマインダー",
     bg_debt_lbl: "締め日・支払日アラート",
     bg_streak_lbl: "毎日の連続記録・支出リマインダー",
     bg_streak_time_lbl: "毎日の通知時刻",
-    bg_sync_lbl: "バックグラウンド自動同期 (クラウド・デュオ)",
-    bg_perm_btn: "通知権限を有効にする",
-    backup_enc_btn: "暗号化エクスポート (.enc)",
-    backup_plain_btn: "JSONエクスポート",
-    backup_import_btn: "バックアップ読込",
-    clean_start_btn: "サンプルを削除して最初から始める"
+    notif_enabled_toast: "🔔 通知を有効にしました",
+    notif_check_toast: "🔔 端末の通知権限を確認してください",
+    clean_start_btn: "最初から始める",
+    clean_start_desc: "口座・取引・ローンデータを消去してゼロから始めます。",
+    clean_start_confirm: "はい、リセットする",
+    clean_start_ok: "✓ 初期化しました",
+    cancel_btn: "キャンセル",
+    empty_resumen_title: "Compi! の準備が整いました",
+    empty_resumen_sub: "最初の口座を追加するか収入を登録して、50/30/20プランを始めましょう。",
+    empty_add_account: "口座を追加",
+    empty_budget_title: "まだカテゴリがありません",
+    empty_budget_sub: "上限付きカテゴリを作成すると、80%到達時にCompi!がお知らせします。",
+    empty_debt_sub: "カードやローン、貸し借りを登録すると支払日前に通知が届きます。",
+    empty_add_debt: "カードやローンを追加",
+    author_me: "自分",
+    duo_note_connected: "🔒 プライベート保護ルームです。このコードを持つ人だけが閲覧・編集できます。",
+    duo_note_need_login: "🔒 デュオをプライベート同期するには、設定でアカウントにログインしてください。",
+    streak_modal_title: "🔥 毎日の連続記録",
+    streak_modal_desc: "Compi!を開くだけで毎日自動で記録されます。1日忘れてもシールドが連続記録を守ります。",
+    streak_current: "現在",
+    streak_best: "最長",
+    streak_shields: "シールド",
+    streak_today_pill: "本日達成 · 合計 {n} 日アクティブ",
+    got_it_btn: "了解",
+    streak_shield_toast: "🛡️ シールドが連続記録を守りました！ {n}日連続",
+    streak_updated_one: "🔥 連続記録を更新しました：1日",
+    streak_updated_many: "🔥 連続記録を更新しました：{n}日連続"
   }
 };
 
 function st(key) {
   const lang = (settingsDraft && settingsDraft.language) || state.language || "es";
+  const pack = SETTINGS_EXTRA_I18N[lang] || SETTINGS_EXTRA_I18N.es;
+  return pack[key] !== undefined ? pack[key] : (SETTINGS_EXTRA_I18N.es[key] || key);
+}
+
+function tx(key) {
+  const lang = state.language || "es";
   const pack = SETTINGS_EXTRA_I18N[lang] || SETTINGS_EXTRA_I18N.es;
   return pack[key] !== undefined ? pack[key] : (SETTINGS_EXTRA_I18N.es[key] || key);
 }
@@ -3274,24 +3575,35 @@ function openSettingsModal(resetDraft = true) {
 
   const sbCfg = window.CompiCloud ? window.CompiCloud.getConfig() : { configured: false, url: "", anonKey: "" };
   const sbUser = window.CompiCloud ? window.CompiCloud.getCurrentUser() : null;
-  const activeUser = sbUser ? { provider: "email", email: sbUser.email, id: sbUser.id } : d.authUser;
+  const activeUser = sbUser ? { provider: sbUser.provider || "email", email: sbUser.email, id: sbUser.id, name: sbUser.name || "" } : d.authUser;
   const syncSt = window.CompiCloud ? window.CompiCloud.getSyncStatus() : { state: "idle", lastSyncedAt: 0 };
 
   const lockCfg = window.CompiLock ? window.CompiLock.loadConfig() : { enabled: false, biometricEnabled: false, autoLockSeconds: 30 };
   const bioAvailable = window.CompiLock ? window.CompiLock.isNativeBiometricAvailable() : false;
 
+  const googleBtnLabel = st("auth_google_btn");
+  const orEmailLabel = st("auth_or_email");
+  const activeSubLabel = activeUser && activeUser.provider === "google"
+    ? st("auth_google_active")
+    : st("auth_private_active");
+
   const authBlock = activeUser
     ? `<div class="code-display-box" style="align-items:center; gap:10px;">
          <div style="min-width:0;">
            <div style="font-size:13.5px; font-weight:700; color:var(--ink); word-break:break-all;">${escapeHtml(activeUser.email)}</div>
-           <div class="status-dot-row"><span class="status-dot-green"></span>${isDraftLight || true ? (d.language === "en" ? "Private backup active" : "Respaldo privado activo") : ""}</div>
+           <div class="status-dot-row"><span class="status-dot-green"></span>${escapeHtml(activeSubLabel)}</div>
          </div>
          <div style="display:flex; gap:6px; flex-shrink:0;">
-           ${sbCfg.configured ? `<button type="button" class="btn-outline" onclick="manualCloudSyncNow()" title="Sincronizar">↻</button>` : ""}
+           ${sbCfg.configured ? `<button type="button" class="btn-outline" onclick="manualCloudSyncNow()" title="${escapeHtml(st("auth_sync_now"))}">↻</button>` : ""}
            <button type="button" class="btn-outline" onclick="signOutSettingsUser()">${dt("signout_btn")}</button>
          </div>
        </div>`
     : `<div class="field-group">
+         <button type="button" class="btn-google" onclick="startGoogleSignInAction()">
+           ${UI_SVG.googleG}
+           <span>${escapeHtml(googleBtnLabel)}</span>
+         </button>
+         <div class="auth-divider"><span>${escapeHtml(orEmailLabel)}</span></div>
          <div class="segmented cols-2">
            <button type="button" class="seg-btn ${authUiMode === "signin" ? "active" : ""}" onclick="setAuthUiMode('signin')">${escapeHtml(st("auth_signin_tab"))}</button>
            <button type="button" class="seg-btn ${authUiMode === "signup" ? "active" : ""}" onclick="setAuthUiMode('signup')">${escapeHtml(st("auth_signup_tab"))}</button>
@@ -3310,7 +3622,6 @@ function openSettingsModal(resetDraft = true) {
   const fsView = document.getElementById("settingsFullscreenView");
   fsView.classList.toggle("light-theme", isDraftLight);
   const isNativeApp = Boolean(window.CompiBackground && window.CompiBackground.isNativeAndroid());
-  const isEnUi = d.language === "en";
   fsView.innerHTML = `
     <div class="fs-header">
       <button type="button" class="fs-back-btn" onclick="closeSettingsFullscreen()">←</button>
@@ -3324,11 +3635,11 @@ function openSettingsModal(resetDraft = true) {
       ${authBlock}
     </div>
 
-    <div class="settings-group-title">${isEnUi ? "Profile & appearance" : "Perfil y apariencia"}</div>
+    <div class="settings-group-title">${escapeHtml(st("group_profile"))}</div>
     <div class="card-box field-group">
       <div>
         <label class="field-label">${dt("your_name")}</label>
-        <input id="setGlobalUserName" class="input" type="text" placeholder="${isEnUi ? "Your name" : "Tu nombre"}" value="${escapeHtml(d.userName)}" />
+        <input id="setGlobalUserName" class="input" type="text" placeholder="${escapeHtml(st("your_name_ph"))}" value="${escapeHtml(d.userName)}" />
       </div>
       <div class="row-2">
         <div>
@@ -3349,7 +3660,7 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </div>
 
-    <div class="settings-group-title">${isEnUi ? "Income cycle & 50/30/20" : "Ciclo de ingresos y 50/30/20"}</div>
+    <div class="settings-group-title">${escapeHtml(st("group_cycle"))}</div>
     <div class="card-box field-group">
       <div>
         <label class="field-label">${dt("period_freq_lbl")}</label>
@@ -3401,23 +3712,23 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </div>
 
-    <div class="settings-group-title">${isEnUi ? "Privacy & lock" : "Privacidad y bloqueo"}</div>
+    <div class="settings-group-title">${escapeHtml(st("group_privacy"))}</div>
     <div class="card-box field-group">
       <div class="privacy-hero-box ${lockCfg.enabled ? "protected" : ""}">
         <div class="privacy-shield-ico">${lockCfg.enabled ? UI_SVG.lock : UI_SVG.shield}</div>
         <div style="min-width:0; flex:1;">
           <div class="privacy-hero-title">${lockCfg.enabled ? escapeHtml(st("pin_status_on")) : escapeHtml(st("pin_status_off"))}</div>
-          <div class="privacy-hero-sub">${isEnUi ? "Your financial data is always kept private." : "Tus datos financieros siempre se guardan en privado."}</div>
+          <div class="privacy-hero-sub">${escapeHtml(st("privacy_sub"))}</div>
         </div>
       </div>
       ${lockCfg.enabled ? `
         <div class="privacy-actions-row">
-          <button type="button" class="btn-outline block" onclick="openChangePinModal()">${isEnUi ? "Change PIN" : "Cambiar PIN"}</button>
+          <button type="button" class="btn-outline block" onclick="openChangePinModal()">${escapeHtml(st("pin_change_btn"))}</button>
           <button type="button" class="btn-dark" onclick="lockAppImmediately()">${escapeHtml(st("pin_lock_now"))}</button>
         </div>
         ${bioAvailable ? `
           <div class="toggle-row">
-            <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Unlock with fingerprint or face" : "Desbloquear con huella o rostro"}</span>
+            <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("pin_bio_lbl"))}</span>
             <label class="switch">
               <input id="setLockBio" type="checkbox" ${lockCfg.biometricEnabled ? "checked" : ""} onchange="toggleLockBiometrics(this.checked)" />
               <span class="slider"></span>
@@ -3427,7 +3738,7 @@ function openSettingsModal(resetDraft = true) {
         <div>
           <label class="field-label">${escapeHtml(st("autolock_lbl"))}</label>
           <div class="segmented cols-4">
-            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 0 ? "active" : ""}" onclick="changeLockAutoTimeout(0)">${isEnUi ? "Instant" : "Al salir"}</button>
+            <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 0 ? "active" : ""}" onclick="changeLockAutoTimeout(0)">${escapeHtml(st("pin_instant"))}</button>
             <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 30 ? "active" : ""}" onclick="changeLockAutoTimeout(30)">30s</button>
             <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 120 ? "active" : ""}" onclick="changeLockAutoTimeout(120)">2m</button>
             <button type="button" class="seg-btn ${lockCfg.autoLockSeconds === 300 ? "active" : ""}" onclick="changeLockAutoTimeout(300)">5m</button>
@@ -3438,7 +3749,7 @@ function openSettingsModal(resetDraft = true) {
         <button type="button" class="btn-dark" onclick="openSetupPinModal()">${escapeHtml(st("pin_enable_btn"))}</button>
       `}
       <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Hide amounts when opening" : "Ocultar saldos al abrir"}</span>
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("pin_start_discreet"))}</span>
         <label class="switch">
           <input id="setStartDiscreet" type="checkbox" ${state.startInDiscreetMode ? "checked" : ""} onchange="toggleStartInDiscreetMode(this.checked)" />
           <span class="slider"></span>
@@ -3446,7 +3757,7 @@ function openSettingsModal(resetDraft = true) {
       </div>
       ${isNativeApp ? `
         <div class="toggle-row">
-          <span style="font-size:13px; color:var(--ink-soft);">${isEnUi ? "Hide preview in recent apps" : "Ocultar vista previa en apps recientes"}</span>
+          <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("pin_privacy_screen"))}</span>
           <label class="switch">
             <input id="setPrivacyScreen" type="checkbox" ${state.privacyScreenEnabled ? "checked" : ""} onchange="toggleAndroidPrivacyScreen(this.checked)" />
             <span class="slider"></span>
@@ -3455,7 +3766,7 @@ function openSettingsModal(resetDraft = true) {
       ` : ""}
     </div>
 
-    <div class="settings-group-title">${isEnUi ? "Reminders" : "Recordatorios"}</div>
+    <div class="settings-group-title">${escapeHtml(st("group_reminders"))}</div>
     <div class="card-box field-group">
       <div class="toggle-row">
         <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_payday_lbl"))}</span>
@@ -3475,10 +3786,10 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </div>
 
-    <div class="settings-group-title">${isEnUi ? "More" : "Más"}</div>
+    <div class="settings-group-title">${escapeHtml(st("group_more"))}</div>
     <div class="card-box" style="padding:10px 14px;">
       <button type="button" class="settings-row-btn" onclick="openBackupModal()">
-        <span>${isEnUi ? "Backup & restore" : "Copia de seguridad"}</span>
+        <span>${escapeHtml(st("backup_menu"))}</span>
         <span class="settings-row-chevron">›</span>
       </button>
       <button type="button" class="settings-row-btn" onclick="discardSettingsAndOpenTutorial()">
@@ -3494,19 +3805,18 @@ function openSettingsModal(resetDraft = true) {
 }
 
 function openBackupModal() {
-  const isEn = state.language === "en";
   showModalHtml(`
     <div class="modal-head">
-      <span class="modal-title">${isEn ? "Backup & restore" : "Copia de seguridad"}</span>
+      <span class="modal-title">${escapeHtml(st("backup_menu"))}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">
-      ${isEn ? "Save a password-protected backup file on your device or restore a previous copy." : "Guarda una copia protegida con contraseña en tu dispositivo o restaura una copia anterior."}
+      ${escapeHtml(st("backup_desc"))}
     </p>
     <div class="field-group">
-      <button type="button" class="btn-dark" onclick="exportEncryptedCompiBackup()">${isEn ? "Save protected backup" : "Guardar copia protegida"}</button>
+      <button type="button" class="btn-dark" onclick="exportEncryptedCompiBackup()">${escapeHtml(st("backup_save_btn"))}</button>
       <label class="btn-outline block" style="text-align:center; cursor:pointer;">
-        ${isEn ? "Restore backup file" : "Restaurar copia"}
+        ${escapeHtml(st("backup_restore_btn"))}
         <input type="file" accept="application/json,.json,.enc" style="display:none;" onchange="importCompiBackup(this)" />
       </label>
     </div>
@@ -3516,12 +3826,22 @@ function openBackupModal() {
 function liveChangeSettingsLang(newLang) {
   syncDraftFromInputs();
   settingsDraft.language = newLang;
+  state.language = newLang;
+  window.__compiLang = newLang;
+  document.documentElement.lang = newLang;
+  persistLocalStateEncrypted();
+  scheduleCloudVaultPush();
+  scheduleNativeBackgroundSync();
+  render();
   openSettingsModal(false);
 }
 
 function setThemeFromSettings(mode) {
   syncDraftFromInputs();
   settingsDraft.themeMode = mode;
+  state.themeMode = mode;
+  persistLocalStateEncrypted();
+  applyThemeClass();
   openSettingsModal(false);
 }
 
@@ -3538,6 +3858,106 @@ function setAuthUiMode(mode) {
   openSettingsModal(false);
 }
 
+async function startGoogleSignInAction() {
+  if (settingsDraft) syncDraftFromInputs();
+  if (!window.CompiCloud || !window.CompiCloud.getConfig().configured) {
+    const msg = st("auth_google_unavailable");
+    if (settingsDraft && !document.getElementById("settingsFullscreenView")?.classList.contains("hidden")) {
+      authStatusFeedback = msg;
+      openSettingsModal(false);
+    } else {
+      showQuickToast(msg);
+    }
+    return;
+  }
+  try {
+    await window.CompiCloud.startGoogleOAuth();
+  } catch (err) {
+    const msg = st("auth_google_open_err");
+    if (settingsDraft && !document.getElementById("settingsFullscreenView")?.classList.contains("hidden")) {
+      authStatusFeedback = msg;
+      openSettingsModal(false);
+    } else {
+      showQuickToast(msg);
+    }
+  }
+}
+
+async function startGoogleFromTutorial() {
+  completeWelcomeTutorial(false);
+  await startGoogleSignInAction();
+}
+
+let oauthCallbackInFlight = false;
+window.__compiOnAuthCallback = async function (callbackUrl) {
+  if (!callbackUrl || oauthCallbackInFlight || !window.CompiCloud) return;
+  oauthCallbackInFlight = true;
+  try {
+    const res = await window.CompiCloud.completeOAuthCallback(callbackUrl);
+    if (res && res.user) {
+      const authProfile = {
+        provider: res.user.provider || "google",
+        email: res.user.email,
+        id: res.user.id,
+        name: res.user.name || ""
+      };
+      state.authUser = authProfile;
+      if (!state.userName && res.user.name) {
+        state.userName = String(res.user.name).trim().split(/\s+/)[0] || "";
+      }
+
+      try {
+        const remote = await window.CompiCloud.pullEncryptedVault();
+        if (remote && !remote.empty && remote.state) {
+          if ((remote.clientUpdatedAt || 0) >= (state.vaultUpdatedAt || 0)) {
+            state = mergeWithDefaults(remote.state);
+            state.authUser = authProfile;
+            if (!state.userName && res.user.name) {
+              state.userName = String(res.user.name).trim().split(/\s+/)[0] || "";
+            }
+          } else {
+            await window.CompiCloud.pushEncryptedVault(state);
+          }
+        } else {
+          await window.CompiCloud.pushEncryptedVault(state);
+        }
+      } catch (_) {
+        // Cloud vault pull/push will retry automatically on next sync
+      }
+
+      if (settingsDraft) {
+        settingsDraft = snapshotCurrentSettingsDraft();
+        settingsDraft.authUser = authProfile;
+      }
+      persistLocalStateEncrypted();
+      startSyncLoop();
+      scheduleNativeBackgroundSync();
+      authStatusFeedback = tx("auth_google_ok");
+      const fsView = document.getElementById("settingsFullscreenView");
+      if (fsView && !fsView.classList.contains("hidden")) {
+        openSettingsModal(false);
+      }
+      syncHeaderDateSelector();
+      render();
+      showQuickToast(tx("auth_google_ok_toast"));
+    }
+  } catch (err) {
+    const rawMsg = (err && err.message) ? String(err.message) : "";
+    const friendly = /provider is not enabled|unsupported provider/i.test(rawMsg)
+      ? tx("auth_google_disabled")
+      : tx("auth_google_fail");
+    authStatusFeedback = friendly;
+    const fsView = document.getElementById("settingsFullscreenView");
+    if (fsView && !fsView.classList.contains("hidden")) {
+      openSettingsModal(false);
+    } else {
+      showQuickToast(friendly);
+    }
+  } finally {
+    oauthCallbackInFlight = false;
+  }
+};
+
 async function submitEmailAuthAction() {
   syncDraftFromInputs();
   const email = (document.getElementById("authEmailInput")?.value || "").trim();
@@ -3545,10 +3965,7 @@ async function submitEmailAuthAction() {
   const vaultKey = (document.getElementById("authVaultKeyInput")?.value || "").trim();
 
   if (!window.CompiCloud || !window.CompiCloud.getConfig().configured) {
-    const lang = (settingsDraft && settingsDraft.language) || state.language || "es";
-    authStatusFeedback = lang === "en"
-      ? "⚠️ Cloud sync is not available in this build. Please update the app."
-      : "⚠️ El servicio de cuentas en la nube no está disponible en esta versión. Verifica tu conexión o actualiza la app.";
+    authStatusFeedback = st("auth_cloud_unavailable");
     openSettingsModal(false);
     return;
   }
@@ -3556,7 +3973,7 @@ async function submitEmailAuthAction() {
   try {
     if (authUiMode === "reset") {
       await window.CompiCloud.sendPasswordReset(email);
-      authStatusFeedback = "✓ Revisa tu correo para restablecer tu contraseña.";
+      authStatusFeedback = st("auth_reset_sent");
       authUiMode = "signin";
       openSettingsModal(false);
       return;
@@ -3565,7 +3982,7 @@ async function submitEmailAuthAction() {
     if (authUiMode === "signup") {
       const res = await window.CompiCloud.signUpWithEmail(email, pass, vaultKey);
       if (res.needsEmailConfirmation) {
-        authStatusFeedback = "✓ Cuenta creada. Confirma tu correo y luego inicia sesión.";
+        authStatusFeedback = st("auth_signup_confirm");
         authUiMode = "signin";
         openSettingsModal(false);
         return;
@@ -3573,7 +3990,6 @@ async function submitEmailAuthAction() {
       if (res.session && res.session.user) {
         settingsDraft.authUser = { provider: "email", email: res.session.user.email, id: res.session.user.id };
         state.authUser = settingsDraft.authUser;
-        // Start clean if user still had sample Luis data, otherwise keep & encrypt current state
         if (state.userName === "Luis" && state.accounts.length === 2 && state.accounts[0]?.id === "acc_nomina") {
           state = createCleanStarterState(settingsDraft.userName !== "Luis" ? settingsDraft.userName : "", state.language, res.session.user.email);
           state.authUser = settingsDraft.authUser;
@@ -3582,7 +3998,7 @@ async function submitEmailAuthAction() {
         await window.CompiCloud.pushEncryptedVault(state);
         persistLocalStateEncrypted();
         scheduleNativeBackgroundSync();
-        authStatusFeedback = "✓ Cuenta creada y bóveda cifrada sincronizada.";
+        authStatusFeedback = st("auth_signup_ok");
         openSettingsModal(false);
       }
       return;
@@ -3607,11 +4023,11 @@ async function submitEmailAuthAction() {
     persistLocalStateEncrypted();
     startSyncLoop();
     scheduleNativeBackgroundSync();
-    authStatusFeedback = "✓ Sesión iniciada y datos cifrados sincronizados.";
+    authStatusFeedback = st("auth_signin_ok");
     openSettingsModal(false);
     render();
   } catch (err) {
-    authStatusFeedback = "⚠️ " + (err && err.message ? err.message : "Error de autenticación");
+    authStatusFeedback = "⚠️ " + (err && err.message ? err.message : st("auth_generic_err"));
     openSettingsModal(false);
   }
 }
@@ -3629,9 +4045,9 @@ async function manualCloudSyncNow() {
       await window.CompiCloud.pushEncryptedVault(state);
     }
     if (state.duoRoomCode) await pullDuoFromCloud();
-    authStatusFeedback = "✓ Sincronizado y cifrado (" + new Date().toLocaleTimeString() + ")";
+    authStatusFeedback = `${st("auth_synced_now")} (${new Date().toLocaleTimeString()})`;
   } catch (err) {
-    authStatusFeedback = "⚠️ " + (err && err.message ? err.message : "No se pudo sincronizar");
+    authStatusFeedback = "⚠️ " + (err && err.message ? err.message : st("auth_sync_err"));
   }
   openSettingsModal(false);
 }
@@ -3643,7 +4059,7 @@ async function signOutSettingsUser() {
   state.authUser = null;
   persistLocalStateEncrypted();
   scheduleNativeBackgroundSync();
-  authStatusFeedback = "✓ Sesión cerrada.";
+  authStatusFeedback = st("auth_signed_out");
   openSettingsModal(false);
 }
 
@@ -3656,15 +4072,15 @@ function openSetupPinModal() {
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="newPinInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="PIN (4 a 6 dígitos)" />
-      <input id="confirmPinInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="Confirmar PIN" />
+      <input id="newPinInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(st("pin_new_ph"))}" />
+      <input id="confirmPinInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(st("pin_confirm_ph"))}" />
       ${bioAvail ? `
         <div class="toggle-row">
           <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bio_toggle_lbl"))}</span>
           <label class="switch"><input id="setupPinBio" type="checkbox" checked /><span class="slider"></span></label>
         </div>
       ` : ""}
-      <button type="button" class="btn-dark" onclick="confirmSetupPin()">Guardar PIN</button>
+      <button type="button" class="btn-dark" onclick="confirmSetupPin()">${escapeHtml(st("pin_save_btn"))}</button>
     </div>
   `);
 }
@@ -3673,18 +4089,18 @@ async function confirmSetupPin() {
   const p1 = (document.getElementById("newPinInput")?.value || "").trim();
   const p2 = (document.getElementById("confirmPinInput")?.value || "").trim();
   if (!/^\d{4,6}$/.test(p1)) {
-    showQuickToast("El PIN debe tener entre 4 y 6 dígitos numéricos.");
+    showQuickToast(st("pin_invalid_toast"));
     return;
   }
   if (p1 !== p2) {
-    showQuickToast("Los PIN no coinciden.");
+    showQuickToast(st("pin_mismatch_toast"));
     return;
   }
   const bio = Boolean(document.getElementById("setupPinBio")?.checked);
   await window.CompiLock.enablePin(p1, { biometricEnabled: bio });
   closeModal();
   openSettingsModal(false);
-  showQuickToast("🔐 PIN activado");
+  showQuickToast(st("pin_enabled_toast"));
 }
 
 function openDisablePinModal() {
@@ -3694,8 +4110,8 @@ function openDisablePinModal() {
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="currentPinVerifyInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="Ingresa tu PIN actual" />
-      <button type="button" class="btn-danger" onclick="confirmDisablePin()">Desactivar bloqueo</button>
+      <input id="currentPinVerifyInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(st("pin_current_ph"))}" />
+      <button type="button" class="btn-danger" onclick="confirmDisablePin()">${escapeHtml(st("pin_disable_confirm"))}</button>
     </div>
   `);
 }
@@ -3704,12 +4120,12 @@ async function confirmDisablePin() {
   const pin = (document.getElementById("currentPinVerifyInput")?.value || "").trim();
   const ok = await window.CompiLock.disableLock(pin);
   if (!ok) {
-    showQuickToast("PIN incorrecto");
+    showQuickToast(st("pin_wrong_toast"));
     return;
   }
   closeModal();
   openSettingsModal(false);
-  showQuickToast("🔓 Bloqueo desactivado");
+  showQuickToast(st("pin_disabled_toast"));
 }
 
 function toggleLockBiometrics(enabled) {
@@ -3724,17 +4140,16 @@ function changeLockAutoTimeout(seconds) {
 }
 
 function openChangePinModal() {
-  const isEn = state.language === "en";
   showModalHtml(`
     <div class="modal-head">
-      <span class="modal-title">✏️ ${isEn ? "Change PIN" : "Cambiar PIN"}</span>
+      <span class="modal-title">✏️ ${escapeHtml(st("pin_change_btn"))}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="curPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${isEn ? "Current PIN" : "PIN actual"}" />
-      <input id="newPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${isEn ? "New PIN (4 to 6 digits)" : "Nuevo PIN (4 a 6 dígitos)"}" />
-      <input id="confirmPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${isEn ? "Confirm new PIN" : "Confirmar nuevo PIN"}" />
-      <button type="button" class="btn-dark" onclick="confirmChangePin()">${isEn ? "Update PIN" : "Actualizar PIN"}</button>
+      <input id="curPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(st("pin_current_ph"))}" />
+      <input id="newPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(st("pin_new_change_ph"))}" />
+      <input id="confirmPinChangeInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(st("pin_confirm_change_ph"))}" />
+      <button type="button" class="btn-dark" onclick="confirmChangePin()">${escapeHtml(st("pin_update_btn"))}</button>
     </div>
   `);
 }
@@ -3744,21 +4159,21 @@ async function confirmChangePin() {
   const n1 = (document.getElementById("newPinChangeInput")?.value || "").trim();
   const n2 = (document.getElementById("confirmPinChangeInput")?.value || "").trim();
   if (!/^\d{4,6}$/.test(n1)) {
-    showQuickToast("El nuevo PIN debe tener entre 4 y 6 dígitos.");
+    showQuickToast(st("pin_invalid_toast"));
     return;
   }
   if (n1 !== n2) {
-    showQuickToast("Los nuevos PIN no coinciden.");
+    showQuickToast(st("pin_mismatch_toast"));
     return;
   }
   const ok = await window.CompiLock.changePin(cur, n1);
   if (!ok) {
-    showQuickToast("PIN actual incorrecto");
+    showQuickToast(st("pin_wrong_toast"));
     return;
   }
   closeModal();
   openSettingsModal(false);
-  showQuickToast("🔐 PIN actualizado");
+  showQuickToast(st("pin_updated_toast"));
 }
 
 function toggleStartInDiscreetMode(enabled) {
@@ -3784,7 +4199,7 @@ async function requestAppNotificationPermissions() {
   if (!window.CompiBackground) return;
   const res = await window.CompiBackground.requestPermissions();
   await window.CompiBackground.syncWithNativeBackground(state);
-  showQuickToast(res === "granted" || res === "requested" ? "🔔 Notificaciones activadas" : "🔔 Revisa permisos del sistema");
+  showQuickToast(res === "granted" || res === "requested" ? st("notif_enabled_toast") : st("notif_check_toast"));
 }
 
 function resetToCleanAccountState() {
@@ -3793,10 +4208,10 @@ function resetToCleanAccountState() {
       <span class="modal-title">${escapeHtml(st("clean_start_btn"))}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
-    <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">Se limpiarán las cuentas, movimientos y deudas de ejemplo para empezar con tus datos reales.</p>
+    <p style="font-size:13px; color:var(--ink-soft); line-height:1.45;">${escapeHtml(st("clean_start_desc"))}</p>
     <div class="field-group">
-      <button type="button" class="btn-danger" onclick="confirmResetToCleanState()">Sí, empezar limpio</button>
-      <button type="button" class="btn-outline block" onclick="closeModal()">Cancelar</button>
+      <button type="button" class="btn-danger" onclick="confirmResetToCleanState()">${escapeHtml(st("clean_start_confirm"))}</button>
+      <button type="button" class="btn-outline block" onclick="closeModal()">${escapeHtml(st("cancel_btn"))}</button>
     </div>
   `);
 }
@@ -3811,7 +4226,7 @@ function confirmResetToCleanState() {
   closeModal();
   closeSettingsFullscreen();
   saveState(false);
-  showQuickToast("✓ Cuenta limpia lista");
+  showQuickToast(tx("clean_start_ok"));
 }
 
 function closeSettingsFullscreen() {
@@ -3891,13 +4306,13 @@ function exportCompiBackup() {
 function exportEncryptedCompiBackup() {
   showModalHtml(`
     <div class="modal-head">
-      <span class="modal-title">🔒 ${escapeHtml(st("backup_enc_btn"))}</span>
+      <span class="modal-title">🔒 ${escapeHtml(st("backup_save_btn"))}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
-    <p style="font-size:13px; color:var(--ink-soft);">Tu copia quedará protegida con contraseña antes de guardarse. Guárdala en un lugar seguro para poder restaurarla.</p>
+    <p style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("backup_export_desc"))}</p>
     <div class="field-group">
-      <input id="encBackupPass" class="input" type="password" placeholder="Clave de cifrado (mín. 6 caracteres)" />
-      <button type="button" class="btn-dark" onclick="confirmExportEncryptedBackup()">Exportar cifrado</button>
+      <input id="encBackupPass" class="input" type="password" placeholder="${escapeHtml(st("backup_pass_ph"))}" />
+      <button type="button" class="btn-dark" onclick="confirmExportEncryptedBackup()">${escapeHtml(st("backup_export_confirm"))}</button>
     </div>
   `);
 }
@@ -3905,7 +4320,7 @@ function exportEncryptedCompiBackup() {
 async function confirmExportEncryptedBackup() {
   const pass = document.getElementById("encBackupPass")?.value || "";
   if (pass.length < 6) {
-    showQuickToast("Usa al menos 6 caracteres para cifrar el respaldo.");
+    showQuickToast(st("backup_pass_short"));
     return;
   }
   const envelope = await window.CompiCrypto.encryptJSON(state, pass, {
@@ -3932,12 +4347,12 @@ function importCompiBackup(fileInput) {
         pendingEncryptedImportEnvelope = parsed;
         showModalHtml(`
           <div class="modal-head">
-            <span class="modal-title">🔓 Descifrar respaldo</span>
+            <span class="modal-title">${escapeHtml(st("backup_decrypt_title"))}</span>
             <button class="icon-btn" onclick="closeModal()">✕</button>
           </div>
           <div class="field-group">
-            <input id="decBackupPass" class="input" type="password" placeholder="Clave del respaldo cifrado" />
-            <button type="button" class="btn-dark" onclick="confirmDecryptBackupImport()">Restaurar</button>
+            <input id="decBackupPass" class="input" type="password" placeholder="${escapeHtml(st("backup_decrypt_ph"))}" />
+            <button type="button" class="btn-dark" onclick="confirmDecryptBackupImport()">${escapeHtml(st("backup_decrypt_btn"))}</button>
           </div>
         `);
         return;
@@ -3947,10 +4362,10 @@ function importCompiBackup(fileInput) {
         persistLocalStateEncrypted();
         closeSettingsFullscreen();
         saveState();
-        showQuickToast("✓ JSON");
+        showQuickToast(tx("backup_restored_ok"));
       }
     } catch (err) {
-      showQuickToast("⚠️ Archivo de respaldo inválido");
+      showQuickToast(tx("backup_invalid_file"));
     }
   };
   reader.readAsText(file);
@@ -3968,9 +4383,9 @@ async function confirmDecryptBackupImport() {
     closeModal();
     closeSettingsFullscreen();
     saveState();
-    showQuickToast("✓ Respaldo descifrado");
+    showQuickToast(tx("backup_restored_ok"));
   } catch (_) {
-    showQuickToast("⚠️ Clave incorrecta o archivo alterado");
+    showQuickToast(tx("backup_wrong_pass"));
   }
 }
 
@@ -4108,7 +4523,7 @@ function render() {
   document.getElementById("greetingTitle").textContent = cleanName ? `${greetLead}, ${cleanName}` : greetLead;
   const greetBankKey = hour < 12 ? "greetMorning" : (hour < 19 ? "greetAfternoon" : "greetEvening");
   const greetBankOffset = hour < 12 ? 3 : (hour < 19 ? 7 : 11);
-  document.getElementById("greetingSub").textContent = getDailyBankMessage(greetBankKey, greetBankOffset, now);
+  document.getElementById("greetingSub").innerHTML = `<span class="greeting-sub-ico" aria-hidden="true">💡</span><span>${escapeHtml(getDailyBankMessage(greetBankKey, greetBankOffset, now))}</span>`;
 
   // Independent Payroll 1 / Payroll 2 switcher row or Monthly indicator in Resumen
   const pRow = document.getElementById("payrollToggleRow");
@@ -4191,13 +4606,33 @@ function renderResumen() {
     const actionBtnHtml = missingSavings > 0 && basePool > 0
       ? `<button type="button" class="purpose-action-pill" onclick="quickAllocatePayrollSavings(${missingSavings})">${t("purpose_save_btn")} (${formatMoney(missingSavings)})</button>`
       : (savTargetAmt > 0 ? `<span class="challenge-pill done">${t("purpose_covered")}</span>` : "");
+    const marginCls = cycleMargin > 0 ? "pos" : (cycleMargin < 0 ? "neg" : "");
 
     purposeEl.innerHTML = `
-      <div class="purpose-margin-top">
-        <span class="purpose-margin-title">${t("purpose_title")} · ${cycleLabel}</span>
-        ${actionBtnHtml}
+      <div class="insight-row" style="align-items:center;">
+        <div class="insight-ico">${UI_SVG.compass}</div>
+        <div class="insight-body">
+          <div class="insight-eyebrow">${t("purpose_title")}</div>
+          <div class="purpose-margin-top">
+            <span class="purpose-margin-title">${cycleLabel}</span>
+            ${actionBtnHtml}
+          </div>
+        </div>
       </div>
-      <div class="purpose-margin-sub">${t("savings")} (${state.splitSavings || 0}%): <strong>${formatMoney(savTargetAmt)}</strong> · ${t("saved_metric")}: <strong>${formatMoney(savedCycle)}</strong> · ${t("margin_lbl")}: <strong>${cycleMargin >= 0 ? "+" : "-"}${formatMoney(Math.abs(cycleMargin))}</strong></div>
+      <div class="purpose-stats-grid">
+        <div class="purpose-stat-pill">
+          <span>${t("savings")} (${state.splitSavings || 0}%)</span>
+          <strong>${formatMoney(savTargetAmt)}</strong>
+        </div>
+        <div class="purpose-stat-pill">
+          <span>${t("saved_metric")}</span>
+          <strong class="${savedCycle > 0 ? "pos" : ""}">${formatMoney(savedCycle)}</strong>
+        </div>
+        <div class="purpose-stat-pill">
+          <span>${t("margin_lbl")}</span>
+          <strong class="${marginCls}">${cycleMargin >= 0 ? "+" : "-"}${formatMoney(Math.abs(cycleMargin))}</strong>
+        </div>
+      </div>
     `;
   }
 
@@ -4238,16 +4673,15 @@ function renderResumen() {
   const visibleMovs = state.selectedAccountFilter ? periodMovs.filter(m => m.accountId === state.selectedAccountFilter) : periodMovs;
   document.getElementById("movementsCount").textContent = `${visibleMovs.length} ${t("records")}`;
   const movList = document.getElementById("movementsList");
-  const isEnEmpty = state.language === "en";
   if (!visibleMovs.length) {
     if (state.accounts.length === 0 && state.movements.length === 0) {
       movList.innerHTML = `
         <div class="onboarding-empty-card">
           <div class="onboarding-empty-ico">${UI_SVG.wallet}</div>
-          <div class="onboarding-empty-title">${isEnEmpty ? "Your Compi! is ready from scratch" : "¡Tu Compi! está listo desde cero"}</div>
-          <div class="onboarding-empty-sub">${isEnEmpty ? "Add your first account or log your first income to unlock your 50/30/20 plan." : "Agrega tu primera cuenta o registra tu primer ingreso para activar tu plan 50/30/20."}</div>
+          <div class="onboarding-empty-title">${escapeHtml(tx("empty_resumen_title"))}</div>
+          <div class="onboarding-empty-sub">${escapeHtml(tx("empty_resumen_sub"))}</div>
           <div class="onboarding-empty-actions">
-            <button type="button" class="btn-dark" style="flex:1; min-width:140px;" onclick="openAccountModal()">+ ${isEnEmpty ? "Add account" : "Crear cuenta"}</button>
+            <button type="button" class="btn-dark" style="flex:1; min-width:140px;" onclick="openAccountModal()">+ ${escapeHtml(tx("empty_add_account"))}</button>
             <button type="button" class="btn-outline" style="flex:1; min-width:140px;" onclick="openMovementModal('income')">${t("btn_add_income")}</button>
           </div>
         </div>`;
@@ -4306,23 +4740,30 @@ function renderPresupuesto() {
   const bMicro = document.getElementById("budgetMicroPill");
   if (bMicro) {
     const bucketMap = {
-      necesidades: { key: "budgetNeeds", off: 13 },
-      deseos: { key: "budgetWants", off: 17 },
-      ahorros: { key: "budgetSavings", off: 19 }
+      necesidades: { key: "budgetNeeds", off: 13, tone: "" },
+      deseos: { key: "budgetWants", off: 17, tone: "insight-amber" },
+      ahorros: { key: "budgetSavings", off: 19, tone: "insight-emerald" }
     };
     const cfg = bucketMap[state.budgetBucket] || bucketMap.necesidades;
     const msg = getDailyBankMessage(cfg.key, cfg.off, new Date());
-    bMicro.innerHTML = `<div class="purpose-margin-sub">${msg}</div>`;
+    bMicro.className = `purpose-margin-card ${cfg.tone}`.trim();
+    bMicro.innerHTML = `
+      <div class="insight-row note-only">
+        <div class="insight-ico emoji" aria-hidden="true">💡</div>
+        <div class="insight-body">
+          <div class="insight-text">${escapeHtml(msg)}</div>
+        </div>
+      </div>
+    `;
   }
 
   const listEl = document.getElementById("budgetCategoriesList");
-  const isEnCat = state.language === "en";
   if (!cats.length) {
     listEl.innerHTML = `
       <div class="onboarding-empty-card">
         <div class="onboarding-empty-ico">${UI_SVG.chart}</div>
-        <div class="onboarding-empty-title">${isEnCat ? "No categories here yet" : "Aún no tienes categorías aquí"}</div>
-        <div class="onboarding-empty-sub">${isEnCat ? "Create your own categories with limits and Compi! will alert you at 80%." : "Crea tus categorías con tope y Compi! te avisará al llegar al 80%."}</div>
+        <div class="onboarding-empty-title">${escapeHtml(tx("empty_budget_title"))}</div>
+        <div class="onboarding-empty-sub">${escapeHtml(tx("empty_budget_sub"))}</div>
         <button type="button" class="btn-dark" onclick="openCategoryModal()">${t("add_category")}</button>
       </div>`;
     return;
@@ -4351,7 +4792,15 @@ function renderDeudas() {
   const dMicro = document.getElementById("debtCalmNote");
   if (dMicro) {
     const msg = getDailyBankMessage("debts", 23, new Date());
-    dMicro.innerHTML = `<div class="purpose-margin-sub">${msg}</div>`;
+    dMicro.className = "purpose-margin-card insight-emerald";
+    dMicro.innerHTML = `
+      <div class="insight-row note-only">
+        <div class="insight-ico emoji" aria-hidden="true">💡</div>
+        <div class="insight-body">
+          <div class="insight-text">${escapeHtml(msg)}</div>
+        </div>
+      </div>
+    `;
   }
   const owedDebts = state.debts.filter(d => d.debtType !== "lent");
   const lentDebts = state.debts.filter(d => d.debtType === "lent");
@@ -4368,14 +4817,13 @@ function renderDeudas() {
   });
 
   const listEl = document.getElementById("debtsList");
-  const isEnDebt = state.language === "en";
   if (!filtered.length) {
     listEl.innerHTML = `
       <div class="onboarding-empty-card">
         <div class="onboarding-empty-ico">${UI_SVG.checkCircle}</div>
         <div class="onboarding-empty-title">${t("no_debts")}</div>
-        <div class="onboarding-empty-sub">${isEnDebt ? "Add credit cards, loans, or money lent so Compi! reminds you before every due date." : "Registra tarjetas, préstamos o dinero prestado y Compi! te recordará antes de cada vencimiento."}</div>
-        <button type="button" class="btn-dark" onclick="openDebtModal()">+ ${isEnDebt ? "Add card or debt" : "Registrar tarjeta o deuda"}</button>
+        <div class="onboarding-empty-sub">${escapeHtml(tx("empty_debt_sub"))}</div>
+        <button type="button" class="btn-dark" onclick="openDebtModal()">+ ${escapeHtml(tx("empty_add_debt"))}</button>
       </div>`;
     return;
   }
@@ -4420,7 +4868,7 @@ function renderDeudas() {
 
 function renderDuo() {
   const basics = t("basics");
-  const authorLbl = (state.userName || "").trim() || (state.language === "en" ? "Me" : "Yo");
+  const authorLbl = (state.userName || "").trim() || tx("author_me");
   document.getElementById("quickMarketChips").innerHTML = basics.map(item => `<button class="chip" onclick="quickAddMarket('${item}')">+ ${item}</button>`).join("");
   document.getElementById("marketItemBy").innerHTML = `<option value="${escapeHtml(authorLbl)}">${escapeHtml(authorLbl)}</option>`;
   const doneCount = state.marketItems.filter(i => i.checked).length;
@@ -4443,7 +4891,15 @@ function renderDuo() {
   const duoNoteEl = document.getElementById("duoGoalsDailyNote");
   if (duoNoteEl) {
     const msg = getDailyBankMessage("duoGoals", 29, new Date());
-    duoNoteEl.innerHTML = `<div class="purpose-margin-sub">💡 ${msg}</div>`;
+    duoNoteEl.className = "purpose-margin-card insight-amber";
+    duoNoteEl.innerHTML = `
+      <div class="insight-row note-only">
+        <div class="insight-ico emoji" aria-hidden="true">💡</div>
+        <div class="insight-body">
+          <div class="insight-text">${escapeHtml(msg)}</div>
+        </div>
+      </div>
+    `;
   }
 
   const totalTarget = state.duoGoals.reduce((s, g) => s + g.target, 0);
@@ -5194,6 +5650,7 @@ function openWelcomeTutorial(slideIdx = 0) {
   const skipLbl = state.language === "en" ? "Skip" : (state.language === "pt" ? "Pular" : (state.language === "ja" ? "スキップ" : "Omitir"));
   const nextLbl = state.language === "en" ? "Next" : (state.language === "pt" ? "Seguinte" : (state.language === "ja" ? "次へ" : "Siguiente"));
   const startLbl = state.language === "en" ? "Get started" : (state.language === "pt" ? "Começar" : (state.language === "ja" ? "はじめる" : "Empezar"));
+  const googleLbl = state.language === "en" ? "Continue with Google" : (state.language === "pt" ? "Continuar com o Google" : (state.language === "ja" ? "Googleで続ける" : "Continuar con Google"));
   const authLbl = t("email_create_btn");
 
   const dotsHtml = slides.map((_, idx) =>
@@ -5223,8 +5680,9 @@ function openWelcomeTutorial(slideIdx = 0) {
     <div class="wt-bottom">
       <div class="wt-dots">${dotsHtml}</div>
       ${isLast ? `
-        <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false)">🚀 ${startLbl}</button>
-        <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true)">👤 ${authLbl}</button>
+        <button type="button" class="wt-google-btn" onclick="startGoogleFromTutorial()">${UI_SVG.googleG}<span>${googleLbl}</span></button>
+        <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false)">${startLbl}</button>
+        <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true)">${authLbl}</button>
       ` : `
         <button type="button" class="wt-primary-btn" onclick="openWelcomeTutorial(${currentTutorialSlide + 1})">→ ${nextLbl}</button>
       `}
@@ -5292,10 +5750,9 @@ function recordDailyStreakOnAppOpen(showToastOnNewDay = false) {
 
   if (showToastOnNewDay) {
     const count = getStreakCount();
-    const isEn = state.language === "en";
     const msg = usedShield
-      ? (isEn ? `🛡️ Shield protected your streak! ${count} days` : `🛡️ ¡Escudo protegió tu racha! ${count} días seguidos`)
-      : (isEn ? `🔥 Daily streak updated: ${count} ${count === 1 ? "day" : "days"}` : `🔥 ¡Racha completada! ${count} ${count === 1 ? "día" : "días"} seguidos`);
+      ? tx("streak_shield_toast").replace("{n}", String(count))
+      : (count === 1 ? tx("streak_updated_one") : tx("streak_updated_many").replace("{n}", String(count)));
     showQuickToast(msg);
   }
   return true;
@@ -5381,7 +5838,27 @@ async function bootstrapCompiApp() {
   render();
   startSyncLoop();
 
-  // 5. Sync with cloud & Android WorkManager background scheduler
+  // 5. Handle Google OAuth callback (Web redirect or cold-started Android deep link)
+  try {
+    const loc = window.location;
+    const hasWebOAuthParams = Boolean(
+      (loc && loc.search && /[?&](code|error)=/.test(loc.search)) ||
+      (loc && loc.hash && /(access_token|error)=/.test(loc.hash))
+    );
+    if (hasWebOAuthParams && typeof window.__compiOnAuthCallback === "function") {
+      const fullCallbackUrl = loc.href;
+      if (window.history && typeof window.history.replaceState === "function") {
+        window.history.replaceState(null, "", loc.pathname);
+      }
+      await window.__compiOnAuthCallback(fullCallbackUrl);
+    } else if (window.__compiPendingAuthCallback && typeof window.__compiOnAuthCallback === "function") {
+      const pendingUrl = window.__compiPendingAuthCallback;
+      window.__compiPendingAuthCallback = "";
+      await window.__compiOnAuthCallback(pendingUrl);
+    }
+  } catch (_) {}
+
+  // 6. Sync with cloud & Android WorkManager background scheduler
   syncCloudVaultOnResume();
   scheduleNativeBackgroundSync();
 

@@ -21,11 +21,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var isWebPageReady: Boolean = false
+    private var pendingAuthCallbackUrl: String? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -90,6 +93,16 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {}
                 return true
             }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                super.onPageFinished(view, url)
+                isWebPageReady = true
+                val pending = pendingAuthCallbackUrl
+                if (!pending.isNullOrBlank()) {
+                    pendingAuthCallbackUrl = null
+                    dispatchAuthCallbackToJs(pending)
+                }
+            }
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -134,9 +147,42 @@ class MainActivity : AppCompatActivity() {
             applyPrivacyScreen(true)
         }
 
+        captureAuthDeepLink(intent)
+
         // Serve bundled web app over HTTPS Secure Context so Web Crypto AES-256-GCM works natively
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
         requestPostNotificationsPermission()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureAuthDeepLink(intent)
+    }
+
+    private fun captureAuthDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "com.compi.app" && data.host == "auth-callback") {
+            val callbackUrl = data.toString()
+            intent.data = null
+            if (isWebPageReady && ::webView.isInitialized) {
+                dispatchAuthCallbackToJs(callbackUrl)
+            } else {
+                pendingAuthCallbackUrl = callbackUrl
+            }
+        }
+    }
+
+    private fun dispatchAuthCallbackToJs(callbackUrl: String) {
+        val quoted = JSONObject.quote(callbackUrl)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "if (window.__compiOnAuthCallback) { window.__compiOnAuthCallback($quoted); } else { window.__compiPendingAuthCallback = $quoted; }",
+                    null
+                )
+            }
+        }
     }
 
     override fun onResume() {

@@ -1,12 +1,15 @@
 package com.compi.app
 
 import android.content.Intent
+import android.net.Uri
 import android.webkit.JavascriptInterface
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
+import java.util.Locale
 
 /**
  * Native JavaScript bridge exposed to the WebView as `window.CompiNative`.
@@ -17,7 +20,16 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-2.0"
+    fun getPlatformInfo(): String = "android-native-2.3"
+
+    @JavascriptInterface
+    fun getDeviceLanguage(): String {
+        return try {
+            Locale.getDefault().language ?: "es"
+        } catch (_: Exception) {
+            "es"
+        }
+    }
 
     @JavascriptInterface
     fun secureSet(key: String, value: String) {
@@ -32,6 +44,24 @@ class CompiBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun secureDelete(key: String) {
         SecureStore.remove(activity, key)
+    }
+
+    @JavascriptInterface
+    fun openAuthTab(url: String) {
+        if (!url.startsWith("https://")) return
+        activity.runOnUiThread {
+            val uri = Uri.parse(url)
+            try {
+                val customTabs = CustomTabsIntent.Builder()
+                    .setShowTitle(true)
+                    .build()
+                customTabs.launchUrl(activity, uri)
+            } catch (_: Exception) {
+                try {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (_: Exception) {}
+            }
+        }
     }
 
     @JavascriptInterface
