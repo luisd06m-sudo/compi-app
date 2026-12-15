@@ -18,6 +18,7 @@ const CompiReports = require("../js/services/reports.js");
 const CompiAffordability = require("../js/services/affordability.js");
 const CompiSmartCapture = require("../js/services/smartCapture.js");
 const CompiAntExpenses = require("../js/services/antExpenses.js");
+const CompiInsightsV3 = require("../js/services/insightsV3.js");
 
 function createMemoryStorage() {
   const store = new Map();
@@ -707,6 +708,72 @@ test("CompiAntExpenses: adapts to biweekly/monthly cycles and keeps subscription
   assert.equal(monthlyReport.isBiweekly, false);
   assert.equal(monthlyReport.ant.annualProjection, 72000 * 12);
 });
+
+test("CompiInsightsV3: Saldo libre, month comparison, debt payoff simulator, card cutoff & Monthly Wrapped", () => {
+  const sampleState = {
+    year: 2026,
+    selectedMonth: 11,
+    periodFrequency: "biweekly",
+    period: "q1",
+    payday1: 15,
+    payday2: 30,
+    splitSavings: 20,
+    streakDays: ["2026-11-10", "2026-11-11", "2026-11-12"],
+    accounts: [{ id: "acc1", name: "Nequi", type: "Billetera", balance: 1200000 }],
+    categories: [
+      { id: "c_arr", name: "Arriendo", bucket: "necesidades", budget: 400000, isFixed: true, paidMonths: {} },
+      { id: "c_food", name: "Comida", bucket: "necesidades", budget: 300000, isFixed: false }
+    ],
+    debts: [
+      { id: "d1", debtType: "card", name: "Tarjeta Nu", balance: 600000, quota: 100000, cutDay: 12, dueDay: 28, paidHistory: [] },
+      { id: "d2", debtType: "loan", name: "Préstamo Moto", balance: 1800000, quota: 150000, dueDay: 25, paidHistory: [] },
+      { id: "d3", debtType: "lent", name: "Carlos · Cena", balance: 50000, quota: 50000, paidHistory: [] }
+    ],
+    movements: [
+      { id: "m0", type: "expense", title: "Mercado", amount: 500000, categoryId: "c_food", year: 2026, month: 10, period: "q1" },
+      { id: "m1", type: "income", title: "Nómina 1", amount: 1500000, year: 2026, month: 11, period: "q1" },
+      { id: "m2", type: "expense", title: "Mercado", amount: 350000, categoryId: "c_food", year: 2026, month: 11, period: "q1" },
+      { id: "m3", type: "saving", title: "Ahorro", amount: 300000, year: 2026, month: 11, period: "q1" }
+    ]
+  };
+
+  // 1. Saldo libre (1,200,000 - 400,000 rent - 100,000 card - 150,000 loan = 550,000)
+  const saldo = CompiInsightsV3.computeSaldoLibre(sampleState, new Date(2026, 11, 15));
+  assert.equal(saldo.availableTotal, 1200000);
+  assert.equal(saldo.committedTotal, 650000);
+  assert.equal(saldo.saldoLibre, 550000);
+  assert.equal(saldo.daysUntilNextPayday, 15);
+  assert.equal(saldo.dailySafeBudget, Math.floor(550000 / 15));
+
+  // 2. Month-over-month comparison (350,000 vs 500,000 => -30%)
+  const comp = CompiInsightsV3.computeMonthComparison(sampleState);
+  assert.equal(comp.hasPrev, true);
+  assert.equal(comp.totalDeltaPct, -30);
+  assert.equal(comp.bestSavingCategory.name, "Comida");
+  assert.equal(comp.bestSavingCategory.pct, 30);
+
+  // 3. Debt payoff planner (Snowball targets smaller balance Tarjeta Nu first, extra saves months)
+  const plan = CompiInsightsV3.computeDebtPayoffPlan(sampleState, 150000, "snowball");
+  assert.equal(plan.hasDebts, true);
+  assert.equal(plan.priorityDebt.name, "Tarjeta Nu");
+  assert.ok(plan.newMonths < plan.baseMonths);
+  assert.ok(plan.monthsSaved >= 3);
+
+  // 4. Credit card cutoff advisor (cutDay 12: Dec 15 -> "good"; Dec 10 -> "wait")
+  const goodCut = CompiInsightsV3.evaluateCardCutoff(sampleState.debts[0], new Date(2026, 11, 15));
+  assert.equal(goodCut.status, "good");
+  const waitCut = CompiInsightsV3.evaluateCardCutoff(sampleState.debts[0], new Date(2026, 11, 10));
+  assert.equal(waitCut.status, "wait");
+  assert.equal(waitCut.daysUntilCut, 2);
+
+  // 5. Monthly Wrapped summary
+  const wrapped = CompiInsightsV3.computeMonthlyWrapped(sampleState);
+  assert.equal(wrapped.saved, 300000);
+  assert.equal(wrapped.savingsRate, 20);
+  assert.equal(wrapped.streakTotal, 3);
+  assert.ok(wrapped.score >= 70);
+});
+
 
 
 
