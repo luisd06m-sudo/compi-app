@@ -1078,6 +1078,7 @@ const DEFAULT_STATE = {
   duoGoals: [],
   duoContributions: [],
   wishItems: [],
+  savingsPockets: [],
   rollovers: {},
   vaultUpdatedAt: 0,
   bgPaydayReminders: true,
@@ -1115,6 +1116,7 @@ function hasSubstantiveUserData(stObj) {
     (Array.isArray(stObj.duoGoals) && stObj.duoGoals.length > 0) ||
     (Array.isArray(stObj.marketItems) && stObj.marketItems.length > 0) ||
     (Array.isArray(stObj.wishItems) && stObj.wishItems.length > 0) ||
+    (Array.isArray(stObj.savingsPockets) && stObj.savingsPockets.length > 0) ||
     (Array.isArray(stObj.streakDays) && stObj.streakDays.length > 1)
   );
 }
@@ -3277,7 +3279,52 @@ const SETTINGS_EXTRA_I18N = {
     bank_badge_hike: "↑ Subió +{pct}%",
     bank_badge_double: "⚠️ Posible cobro doble",
     bank_move_balance_btn: "Mover saldo",
-    bank_transfer_done_toast: "🔄 Saldo movido entre tus cuentas (sin contar como gasto)"
+    bank_transfer_done_toast: "🔄 Saldo movido entre tus cuentas (sin contar como gasto)",
+    widget_balance_lbl: "Disponible",
+    widget_streak_short: "🔥 {n} d",
+    widget_voice_lbl: "🎙 Voz",
+    widget_photo_lbl: "📷 Foto",
+    widget_expense_lbl: "+ Gasto",
+    ant_title: "Gastos hormigas",
+    ant_sub_biweekly: "Esta quincena",
+    ant_sub_monthly: "Este mes",
+    ant_alert_line: "Llevas {total} en gastos hormigas ({count} pagos) · Al año: {annual}",
+    ant_alert_cta: "Ver detalle",
+    ant_cycle_lbl: "Este ciclo",
+    ant_monthly_est_lbl: "Al mes",
+    ant_annual_est_lbl: "Al año",
+    ant_top_title: "Lo que más se repite",
+    ant_times_short: "{n} veces",
+    ant_subs_title: "Suscripciones detectadas",
+    ant_subs_summary: "{monthly}/mes · {annual}/año",
+    ant_subs_hike: "↑ Subió +{pct}%",
+    ant_subs_payroll_tag: "Cobrada en {payroll}",
+    ant_empty_msg: "¡Todo tranquilo! Aún no detectamos gastos hormigas ni suscripciones activas en este período.",
+    pockets_title: "Bolsillos de ahorro",
+    pockets_sub: "Separa tu ahorro por metas personales y lleva el control sin mezclarlo.",
+    pockets_new_btn: "+ Nuevo bolsillo",
+    pockets_total_saved: "Guardado en bolsillos",
+    pockets_deposit_btn: "+ Abonar",
+    pockets_withdraw_btn: "Retirar",
+    pockets_modal_new: "Nuevo bolsillo de ahorro",
+    pockets_modal_edit: "Editar bolsillo",
+    pockets_name_ph: "Ej. Fondo de emergencia, SOAT, Viaje...",
+    pockets_target_lbl: "Meta de ahorro",
+    pockets_date_lbl: "Fecha objetivo (opcional)",
+    pockets_icon_lbl: "Ícono",
+    pockets_plan_biweekly: "Ritmo sugerido: {amt} por quincena ({n} quincenas)",
+    pockets_plan_monthly: "Ritmo sugerido: {amt} al mes ({n} meses)",
+    pockets_done_badge: "¡Meta lograda!",
+    pockets_deposit_toast: "✓ Abonado a {name}",
+    pockets_withdraw_toast: "✓ Retirado de {name}",
+    pockets_transfer_acc_lbl: "Cuenta vinculada",
+    pockets_amount_lbl: "Monto",
+    pockets_presets_lbl: "Ideas rápidas",
+    pockets_preset_emergency: "Fondo de emergencia",
+    pockets_preset_vehicle: "SOAT / Vehículo",
+    pockets_preset_trip: "Vacaciones",
+    pockets_preset_edu: "Educación",
+    pockets_insufficient: "El monto supera lo guardado en este bolsillo."
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3464,7 +3511,52 @@ const SETTINGS_EXTRA_I18N = {
     bank_badge_hike: "↑ Up +{pct}%",
     bank_badge_double: "⚠️ Possible double charge",
     bank_move_balance_btn: "Move balance",
-    bank_transfer_done_toast: "🔄 Balance moved between your accounts (not counted as expense)"
+    bank_transfer_done_toast: "🔄 Balance moved between your accounts (not counted as expense)",
+    widget_balance_lbl: "Available",
+    widget_streak_short: "🔥 {n} d",
+    widget_voice_lbl: "🎙 Voice",
+    widget_photo_lbl: "📷 Photo",
+    widget_expense_lbl: "+ Expense",
+    ant_title: "Small daily leaks",
+    ant_sub_biweekly: "This payday cycle",
+    ant_sub_monthly: "This month",
+    ant_alert_line: "{total} in small leaks ({count} payments) · Yearly pace: {annual}",
+    ant_alert_cta: "View details",
+    ant_cycle_lbl: "This cycle",
+    ant_monthly_est_lbl: "Monthly",
+    ant_annual_est_lbl: "Yearly",
+    ant_top_title: "Most repeated",
+    ant_times_short: "{n}x",
+    ant_subs_title: "Detected subscriptions",
+    ant_subs_summary: "{monthly}/mo · {annual}/yr",
+    ant_subs_hike: "↑ Up +{pct}%",
+    ant_subs_payroll_tag: "Charged in {payroll}",
+    ant_empty_msg: "All clear! No small leaks or active subscriptions detected in this period yet.",
+    pockets_title: "Savings pockets",
+    pockets_sub: "Set aside savings for personal goals and track every deposit cleanly.",
+    pockets_new_btn: "+ New pocket",
+    pockets_total_saved: "Saved in pockets",
+    pockets_deposit_btn: "+ Deposit",
+    pockets_withdraw_btn: "Withdraw",
+    pockets_modal_new: "New savings pocket",
+    pockets_modal_edit: "Edit pocket",
+    pockets_name_ph: "e.g. Emergency fund, Car, Trip...",
+    pockets_target_lbl: "Savings target",
+    pockets_date_lbl: "Target date (optional)",
+    pockets_icon_lbl: "Icon",
+    pockets_plan_biweekly: "Suggested pace: {amt} per payday ({n} cycles)",
+    pockets_plan_monthly: "Suggested pace: {amt} per month ({n} months)",
+    pockets_done_badge: "Goal reached!",
+    pockets_deposit_toast: "✓ Deposited to {name}",
+    pockets_withdraw_toast: "✓ Withdrawn from {name}",
+    pockets_transfer_acc_lbl: "Linked account",
+    pockets_amount_lbl: "Amount",
+    pockets_presets_lbl: "Quick ideas",
+    pockets_preset_emergency: "Emergency fund",
+    pockets_preset_vehicle: "Car & insurance",
+    pockets_preset_trip: "Vacation",
+    pockets_preset_edu: "Education",
+    pockets_insufficient: "Amount exceeds the balance in this pocket."
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3651,7 +3743,52 @@ const SETTINGS_EXTRA_I18N = {
     bank_badge_hike: "↑ Subiu +{pct}%",
     bank_badge_double: "⚠️ Possível cobrança dupla",
     bank_move_balance_btn: "Mover saldo",
-    bank_transfer_done_toast: "🔄 Saldo movido entre suas contas (sem contar como gasto)"
+    bank_transfer_done_toast: "🔄 Saldo movido entre suas contas (sem contar como gasto)",
+    widget_balance_lbl: "Disponível",
+    widget_streak_short: "🔥 {n} d",
+    widget_voice_lbl: "🎙 Voz",
+    widget_photo_lbl: "📷 Foto",
+    widget_expense_lbl: "+ Gasto",
+    ant_title: "Gastos formiga",
+    ant_sub_biweekly: "Esta quinzena",
+    ant_sub_monthly: "Este mês",
+    ant_alert_line: "Você soma {total} em gastos formiga ({count} compras) · Ao ano: {annual}",
+    ant_alert_cta: "Ver detalhe",
+    ant_cycle_lbl: "Neste ciclo",
+    ant_monthly_est_lbl: "Ao mês",
+    ant_annual_est_lbl: "Ao ano",
+    ant_top_title: "O que mais se repete",
+    ant_times_short: "{n} vezes",
+    ant_subs_title: "Assinaturas detectadas",
+    ant_subs_summary: "{monthly}/mês · {annual}/ano",
+    ant_subs_hike: "↑ Subiu +{pct}%",
+    ant_subs_payroll_tag: "Cobrada na {payroll}",
+    ant_empty_msg: "Tudo tranquilo! Ainda não detectamos gastos formiga nem assinaturas neste período.",
+    pockets_title: "Bolsos de poupança",
+    pockets_sub: "Separe sua poupança por objetivos pessoais e acompanhe tudo sem misturar.",
+    pockets_new_btn: "+ Novo bolso",
+    pockets_total_saved: "Guardado nos bolsos",
+    pockets_deposit_btn: "+ Depositar",
+    pockets_withdraw_btn: "Retirar",
+    pockets_modal_new: "Novo bolso de poupança",
+    pockets_modal_edit: "Editar bolso",
+    pockets_name_ph: "Ex. Reserva de emergência, Carro, Viagem...",
+    pockets_target_lbl: "Meta de poupança",
+    pockets_date_lbl: "Data objetivo (opcional)",
+    pockets_icon_lbl: "Ícone",
+    pockets_plan_biweekly: "Ritmo sugerido: {amt} por quinzena ({n} quinzenas)",
+    pockets_plan_monthly: "Ritmo sugerido: {amt} por mês ({n} meses)",
+    pockets_done_badge: "Meta alcançada!",
+    pockets_deposit_toast: "✓ Depositado em {name}",
+    pockets_withdraw_toast: "✓ Retirado de {name}",
+    pockets_transfer_acc_lbl: "Conta vinculada",
+    pockets_amount_lbl: "Valor",
+    pockets_presets_lbl: "Ideias rápidas",
+    pockets_preset_emergency: "Reserva de emergência",
+    pockets_preset_vehicle: "Carro / Seguro",
+    pockets_preset_trip: "Férias",
+    pockets_preset_edu: "Educação",
+    pockets_insufficient: "O valor excede o saldo deste bolso."
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -3838,7 +3975,52 @@ const SETTINGS_EXTRA_I18N = {
     bank_badge_hike: "↑ +{pct}%値上がり",
     bank_badge_double: "⚠️ 二重請求の可能性",
     bank_move_balance_btn: "残高移動",
-    bank_transfer_done_toast: "🔄 口座間で残高を移動しました（支出には含まれません）"
+    bank_transfer_done_toast: "🔄 口座間で残高を移動しました（支出には含まれません）",
+    widget_balance_lbl: "利用可能残高",
+    widget_streak_short: "🔥 {n}日",
+    widget_voice_lbl: "🎙 音声",
+    widget_photo_lbl: "📷 写真",
+    widget_expense_lbl: "+ 支出",
+    ant_title: "小さな出費",
+    ant_sub_biweekly: "今サイクル",
+    ant_sub_monthly: "今月",
+    ant_alert_line: "小さな出費が{total}（{count}回）· 年間換算: {annual}",
+    ant_alert_cta: "詳細を見る",
+    ant_cycle_lbl: "今サイクル",
+    ant_monthly_est_lbl: "月間換算",
+    ant_annual_est_lbl: "年間換算",
+    ant_top_title: "よくある小さな出費",
+    ant_times_short: "{n}回",
+    ant_subs_title: "検出された定期支払い",
+    ant_subs_summary: "{monthly}/月 · {annual}/年",
+    ant_subs_hike: "↑ +{pct}%値上がり",
+    ant_subs_payroll_tag: "{payroll}に請求",
+    ant_empty_msg: "この期間では小さな出費や定期支払いはまだ検出されていません。",
+    pockets_title: "貯金ポケット",
+    pockets_sub: "目的別に貯金を分けて、目標達成までわかりやすく管理しましょう。",
+    pockets_new_btn: "+ 新しいポケット",
+    pockets_total_saved: "ポケット合計",
+    pockets_deposit_btn: "+ 入金",
+    pockets_withdraw_btn: "引き出す",
+    pockets_modal_new: "新しい貯金ポケット",
+    pockets_modal_edit: "ポケットを編集",
+    pockets_name_ph: "例: 緊急資金、旅行、車検...",
+    pockets_target_lbl: "目標金額",
+    pockets_date_lbl: "目標日（任意）",
+    pockets_icon_lbl: "アイコン",
+    pockets_plan_biweekly: "目安: サイクルあたり {amt}（残り{n}回）",
+    pockets_plan_monthly: "目安: 毎月 {amt}（残り{n}か月）",
+    pockets_done_badge: "目標達成！",
+    pockets_deposit_toast: "✓ {name}に入金しました",
+    pockets_withdraw_toast: "✓ {name}から引き出しました",
+    pockets_transfer_acc_lbl: "連携口座",
+    pockets_amount_lbl: "金額",
+    pockets_presets_lbl: "おすすめ",
+    pockets_preset_emergency: "緊急資金",
+    pockets_preset_vehicle: "車・保険",
+    pockets_preset_trip: "旅行",
+    pockets_preset_edu: "学び・教育",
+    pockets_insufficient: "金額がこのポケットの残高を超えています。"
   }
 };
 
@@ -5273,6 +5455,8 @@ function renderResumen() {
   document.getElementById("heroIncome").textContent = `+${formatMoney(income + appliedRollover)}`;
   document.getElementById("heroExpense").textContent = `-${formatMoney(expense)}`;
   document.getElementById("heroSaved").textContent = formatMoney(savedCycle);
+  syncNativeHomeWidget(heroAvailable);
+  renderResumenAntExpenseAlert();
 
   document.getElementById("accountsRow").innerHTML = state.accounts.map(a => `
     <div class="acc-pill ${state.selectedAccountFilter === a.id ? "selected" : ""}" onclick="toggleAccountFilter('${a.id}')" ondblclick="openAccountModal('${a.id}')">
@@ -5518,6 +5702,8 @@ function renderPresupuesto() {
       affordWrap.innerHTML = "";
     }
   }
+
+  renderSavingsPockets();
 
   const listEl = document.getElementById("budgetCategoriesList");
   if (!cats.length) {
@@ -6170,6 +6356,8 @@ function renderAnual() {
       </div>
     `;
   }).join("");
+
+  renderAntExpensesCard();
 
   const expenseMovs = scopedMovs.filter(m => m.type === "expense");
   const byConcept = {};
@@ -7406,6 +7594,467 @@ function initTouchTabSwipeNavigation() {
   mainEl.addEventListener("touchcancel", () => finishTouchSwipe(true), { passive: true });
 }
 
+/* =========================================================
+   v2.9 Android Home Screen Widget Sync & Deep Actions
+   ========================================================= */
+function syncNativeHomeWidget(availableAmount) {
+  if (!window.CompiNative || typeof window.CompiNative.updateHomeWidget !== "function") return;
+  try {
+    const streak = typeof getStreakCount === "function" ? getStreakCount() : 0;
+    const payload = {
+      balanceLabel: tx("widget_balance_lbl"),
+      balanceText: state.discreetMode ? "••••••" : formatMoney(availableAmount),
+      discreet: Boolean(state.discreetMode),
+      streakText: tx("widget_streak_short").replace("{n}", String(streak)),
+      voiceLabel: tx("widget_voice_lbl"),
+      photoLabel: tx("widget_photo_lbl"),
+      expenseLabel: tx("widget_expense_lbl")
+    };
+    window.CompiNative.updateHomeWidget(JSON.stringify(payload));
+  } catch (_) {}
+}
+
+window.__compiOnWidgetAction = function (action) {
+  const act = String(action || "").trim().toLowerCase();
+  if (!act) return;
+  // Delay slightly if app lock is currently covering the screen so user unlocks first
+  const runAction = () => {
+    const lockEl = document.getElementById("appLockOverlay");
+    if (lockEl && !lockEl.classList.contains("hidden")) {
+      setTimeout(runAction, 450);
+      return;
+    }
+    switchTab("resumen");
+    if (act === "voice") {
+      if (typeof startVoiceMovementCapture === "function") startVoiceMovementCapture();
+    } else if (act === "photo") {
+      if (typeof openReceiptCaptureModal === "function") openReceiptCaptureModal();
+    } else if (act === "expense") {
+      if (typeof openMovementModal === "function") openMovementModal("expense");
+    }
+  };
+  setTimeout(runAction, 120);
+};
+
+/* =========================================================
+   v2.9 Gastos hormigas & Suscripciones (Resumen + Anual)
+   ========================================================= */
+function openAntExpensesFromSummary() {
+  switchTab("anual");
+  setTimeout(() => {
+    const sec = document.getElementById("antExpensesSection");
+    if (sec && typeof sec.scrollIntoView === "function") {
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, 160);
+}
+
+function renderResumenAntExpenseAlert() {
+  const el = document.getElementById("antExpenseAlertStrip");
+  if (!el || !window.CompiAntExpenses) return;
+  const report = window.CompiAntExpenses.analyzeAll(state);
+  const ant = report.ant;
+  if (!ant.shouldShowSummaryAlert) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  el.classList.remove("hidden");
+  el.classList.toggle("warn", ant.alertLevel === "warn");
+  const line = tx("ant_alert_line")
+    .replace("{total}", formatMoney(ant.cycleTotal))
+    .replace("{count}", String(ant.count))
+    .replace("{annual}", formatMoney(ant.annualProjection));
+  el.innerHTML = `
+    <div class="ant-alert-left">
+      <div class="ant-alert-ico" aria-hidden="true">🐜</div>
+      <div style="min-width:0;">
+        <div class="ant-alert-title">${escapeHtml(tx("ant_title"))} · ${escapeHtml(ant.isBiweekly ? tx("ant_sub_biweekly") : tx("ant_sub_monthly"))}</div>
+        <div class="ant-alert-sub">${escapeHtml(line)}</div>
+      </div>
+    </div>
+    <span class="ant-alert-cta">${escapeHtml(tx("ant_alert_cta"))} ›</span>
+  `;
+}
+
+function renderAntExpensesCard() {
+  const titleEl = document.getElementById("antExpensesSectionTitle");
+  const metaEl = document.getElementById("antExpensesSectionMeta");
+  const cardEl = document.getElementById("antExpensesCard");
+  if (!cardEl || !window.CompiAntExpenses) return;
+
+  const report = window.CompiAntExpenses.analyzeAll(state);
+  const { ant, subscriptions, isBiweekly } = report;
+
+  if (titleEl) titleEl.textContent = tx("ant_title");
+  if (metaEl) metaEl.textContent = isBiweekly ? tx("ant_sub_biweekly") : tx("ant_sub_monthly");
+
+  if (!report.hasAny) {
+    cardEl.innerHTML = `<div class="row-sub" style="padding:6px 2px; line-height:1.45;">🐜 ${escapeHtml(tx("ant_empty_msg"))}</div>`;
+    return;
+  }
+
+  let html = "";
+
+  if (ant.count > 0) {
+    const metricsHtml = isBiweekly
+      ? `
+        <div class="ant-metrics-grid">
+          <div class="ant-metric-pill amber">
+            <span>${escapeHtml(tx("ant_cycle_lbl"))}</span>
+            <strong>${formatMoney(ant.cycleTotal)}</strong>
+          </div>
+          <div class="ant-metric-pill">
+            <span>${escapeHtml(tx("ant_monthly_est_lbl"))}</span>
+            <strong>${formatMoney(ant.monthlyProjection)}</strong>
+          </div>
+          <div class="ant-metric-pill">
+            <span>${escapeHtml(tx("ant_annual_est_lbl"))}</span>
+            <strong>${formatMoney(ant.annualProjection)}</strong>
+          </div>
+        </div>
+      `
+      : `
+        <div class="ant-metrics-grid cols-2">
+          <div class="ant-metric-pill amber">
+            <span>${escapeHtml(tx("ant_cycle_lbl"))}</span>
+            <strong>${formatMoney(ant.cycleTotal)}</strong>
+          </div>
+          <div class="ant-metric-pill">
+            <span>${escapeHtml(tx("ant_annual_est_lbl"))}</span>
+            <strong>${formatMoney(ant.annualProjection)}</strong>
+          </div>
+        </div>
+      `;
+
+    const topRowsHtml = ant.topItems.map((item) => `
+      <div class="ant-list-row">
+        <div class="row-main">
+          <div class="row-title">${escapeHtml(item.label)}</div>
+          <div class="row-sub">${escapeHtml(tx("ant_times_short").replace("{n}", String(item.count)))}</div>
+        </div>
+        <div class="row-right">
+          <strong style="font-size:13.5px; color:var(--amber);">${formatMoney(item.total)}</strong>
+        </div>
+      </div>
+    `).join("");
+
+    html += `
+      ${metricsHtml}
+      <div class="ant-block-label">${escapeHtml(tx("ant_top_title"))}</div>
+      <div>${topRowsHtml}</div>
+    `;
+  }
+
+  if (subscriptions.count > 0) {
+    if (ant.count > 0) {
+      html += `<div class="ant-sub-divider"></div>`;
+    }
+    const summaryText = tx("ant_subs_summary")
+      .replace("{monthly}", formatMoney(subscriptions.monthlyTotal))
+      .replace("{annual}", formatMoney(subscriptions.annualTotal));
+
+    const subRowsHtml = subscriptions.items.map((sub) => {
+      const payrollLabel = isBiweekly && sub.lastPeriod
+        ? (sub.lastPeriod === "q2" ? t("payroll_2") : t("payroll_1"))
+        : "";
+      const payrollTag = payrollLabel
+        ? `<span class="ant-payroll-tag">${escapeHtml(tx("ant_subs_payroll_tag").replace("{payroll}", payrollLabel))}</span>`
+        : "";
+      const hikeBadge = sub.priceHikePct >= 3
+        ? `<span class="bank-warn-pill" style="margin-left:6px;">${escapeHtml(tx("ant_subs_hike").replace("{pct}", String(sub.priceHikePct)))}</span>`
+        : "";
+      return `
+        <div class="ant-list-row">
+          <div class="row-main">
+            <div class="row-title">${escapeHtml(sub.label)}${hikeBadge}</div>
+            <div class="row-sub">${formatMoney(sub.amount * 12)}/${escapeHtml(t("mode_annual").toLowerCase())}${payrollTag}</div>
+          </div>
+          <div class="row-right">
+            <strong style="font-size:13.5px;">${formatMoney(sub.amount)}</strong>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    html += `
+      <div class="ant-subs-head">
+        <span class="ant-block-label" style="margin:0;">↻ ${escapeHtml(tx("ant_subs_title"))}</span>
+        <span class="ant-subs-total">${escapeHtml(summaryText)}</span>
+      </div>
+      <div>${subRowsHtml}</div>
+    `;
+  }
+
+  cardEl.innerHTML = html;
+}
+
+/* =========================================================
+   v2.9 Bolsillos de ahorro (Presupuesto -> Ahorros)
+   ========================================================= */
+const POCKET_ICON_OPTIONS = ["🛡️", "🚗", "✈️", "🎓", "🏠", "💻", "🎁", "🩺", "📱", "💍", "🌴", "🏦"];
+let activePocketModalIcon = "🛡️";
+
+function computePocketPaceHint(pocket) {
+  const target = Number(pocket.target) || 0;
+  const saved = Number(pocket.saved) || 0;
+  const remaining = Math.max(0, target - saved);
+  if (remaining <= 0) {
+    return target > 0 ? `🎉 ${tx("pockets_done_badge")}` : "";
+  }
+  if (!pocket.targetDate) return "";
+  const dueTs = Date.parse(`${pocket.targetDate}T12:00:00`);
+  if (Number.isNaN(dueTs)) return "";
+  const daysLeft = Math.max(1, Math.ceil((dueTs - Date.now()) / 86400000));
+  if (state.periodFrequency !== "monthly") {
+    const cycles = Math.max(1, Math.ceil(daysLeft / 15));
+    const perCycle = Math.ceil(remaining / cycles);
+    return tx("pockets_plan_biweekly")
+      .replace("{amt}", formatMoney(perCycle))
+      .replace("{n}", String(cycles));
+  }
+  const months = Math.max(1, Math.ceil(daysLeft / 30));
+  const perMonth = Math.ceil(remaining / months);
+  return tx("pockets_plan_monthly")
+    .replace("{amt}", formatMoney(perMonth))
+    .replace("{n}", String(months));
+}
+
+function renderSavingsPockets() {
+  const wrap = document.getElementById("savingsPocketsWrap");
+  if (!wrap) return;
+  if (state.budgetBucket !== "ahorros") {
+    wrap.classList.add("hidden");
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.classList.remove("hidden");
+  const pockets = Array.isArray(state.savingsPockets) ? state.savingsPockets : [];
+  const totalSaved = pockets.reduce((s, p) => s + (Number(p.saved) || 0), 0);
+
+  const presetsHtml = pockets.length === 0
+    ? `
+      <div>
+        <div class="sec-head" style="margin-bottom:4px;">
+          <span class="sec-meta">${escapeHtml(tx("pockets_presets_lbl"))}</span>
+        </div>
+        <div class="pocket-presets-row">
+          <button type="button" class="pocket-preset-chip" onclick="openPocketModal(null, '🛡️', tx('pockets_preset_emergency'))">🛡️ ${escapeHtml(tx("pockets_preset_emergency"))}</button>
+          <button type="button" class="pocket-preset-chip" onclick="openPocketModal(null, '🚗', tx('pockets_preset_vehicle'))">🚗 ${escapeHtml(tx("pockets_preset_vehicle"))}</button>
+          <button type="button" class="pocket-preset-chip" onclick="openPocketModal(null, '✈️', tx('pockets_preset_trip'))">✈️ ${escapeHtml(tx("pockets_preset_trip"))}</button>
+          <button type="button" class="pocket-preset-chip" onclick="openPocketModal(null, '🎓', tx('pockets_preset_edu'))">🎓 ${escapeHtml(tx("pockets_preset_edu"))}</button>
+        </div>
+      </div>
+    `
+    : "";
+
+  const listHtml = pockets.length
+    ? `
+      <div class="pockets-grid">
+        ${pockets.map((p) => {
+          const saved = Number(p.saved) || 0;
+          const target = Number(p.target) || 0;
+          const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : (saved > 0 ? 100 : 0);
+          const metaLine = target > 0
+            ? `${formatMoney(saved)} / ${formatMoney(target)}`
+            : formatMoney(saved);
+          const paceHint = computePocketPaceHint(p);
+          return `
+            <div class="pocket-card">
+              <div class="pocket-top">
+                <div class="pocket-id" onclick="openPocketModal('${escapeHtml(p.id)}')">
+                  <div class="pocket-ico" aria-hidden="true">${escapeHtml(p.icon || "🛡️")}</div>
+                  <div style="min-width:0;">
+                    <div class="pocket-name">${escapeHtml(p.name)}</div>
+                    <div class="pocket-meta">${metaLine}</div>
+                  </div>
+                </div>
+                <span class="pocket-pct">${target > 0 ? `${pct}%` : ""}</span>
+              </div>
+              ${target > 0 ? `<div class="bar-track"><div class="bar-fill ok" style="width:${pct}%"></div></div>` : ""}
+              ${paceHint ? `<div class="pocket-plan-hint">${escapeHtml(paceHint)}</div>` : ""}
+              <div class="pocket-actions">
+                <button type="button" class="pocket-btn primary" onclick="openPocketTransferModal('${escapeHtml(p.id)}', 'deposit')">${escapeHtml(tx("pockets_deposit_btn"))}</button>
+                <button type="button" class="pocket-btn" ${saved <= 0 ? "disabled style=\"opacity:0.45; cursor:not-allowed;\"" : ""} onclick="openPocketTransferModal('${escapeHtml(p.id)}', 'withdraw')">${escapeHtml(tx("pockets_withdraw_btn"))}</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `
+    : "";
+
+  wrap.innerHTML = `
+    <div class="pockets-header-card">
+      <div class="pockets-header-left">
+        <div class="pockets-header-ico" aria-hidden="true">🏦</div>
+        <div style="min-width:0;">
+          <div class="pockets-header-title">${escapeHtml(tx("pockets_title"))}</div>
+          <div class="pockets-header-sub">${pockets.length > 0 ? `${escapeHtml(tx("pockets_total_saved"))}: <strong>${formatMoney(totalSaved)}</strong>` : escapeHtml(tx("pockets_sub"))}</div>
+        </div>
+      </div>
+      <button type="button" class="afford-entry-cta" onclick="openPocketModal()">${escapeHtml(tx("pockets_new_btn"))}</button>
+    </div>
+    ${presetsHtml}
+    ${listHtml}
+  `;
+}
+
+function selectPocketIcon(icon) {
+  activePocketModalIcon = icon || "🛡️";
+  document.querySelectorAll(".pocket-icon-opt").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-icon") === activePocketModalIcon);
+  });
+}
+
+function openPocketModal(pocketId = null, presetIcon = "", presetName = "") {
+  const pockets = Array.isArray(state.savingsPockets) ? state.savingsPockets : [];
+  const p = pocketId ? pockets.find((x) => x.id === pocketId) : null;
+  activePocketModalIcon = p ? (p.icon || "🛡️") : (presetIcon || "🛡️");
+  const initialName = p ? p.name : (presetName || "");
+  const initialTarget = p && p.target ? p.target : "";
+  const initialDate = p && p.targetDate ? p.targetDate : "";
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(p ? tx("pockets_modal_edit") : tx("pockets_modal_new"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <label class="row-sub">${escapeHtml(tx("pockets_icon_lbl"))}</label>
+      <div class="pocket-icon-grid">
+        ${POCKET_ICON_OPTIONS.map((ico) => `
+          <button type="button" class="pocket-icon-opt ${ico === activePocketModalIcon ? "active" : ""}" data-icon="${ico}" onclick="selectPocketIcon('${ico}')">${ico}</button>
+        `).join("")}
+      </div>
+      <input id="pocketNameInput" class="input" type="text" placeholder="${escapeHtml(tx("pockets_name_ph"))}" value="${escapeHtml(initialName)}" />
+      <input id="pocketTargetInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("pockets_target_lbl"))}" value="${initialTarget}" />
+      <label class="row-sub">${escapeHtml(tx("pockets_date_lbl"))}</label>
+      <input id="pocketDateInput" class="input" type="date" value="${escapeHtml(initialDate)}" />
+      <button type="button" class="btn-dark" onclick="savePocket('${p ? escapeHtml(p.id) : ""}')">${t("save_btn")}</button>
+      ${p ? `<button type="button" class="btn-danger" onclick="deletePocket('${escapeHtml(p.id)}')">${t("delete_btn")}</button>` : ""}
+    </div>
+  `);
+}
+
+function savePocket(pocketId) {
+  const name = (document.getElementById("pocketNameInput")?.value || "").trim();
+  const target = parseRawNumberInput(document.getElementById("pocketTargetInput")?.value || "");
+  const targetDate = (document.getElementById("pocketDateInput")?.value || "").trim();
+  if (!name) return;
+  if (!Array.isArray(state.savingsPockets)) state.savingsPockets = [];
+  if (pocketId) {
+    const existing = state.savingsPockets.find((x) => x.id === pocketId);
+    if (existing) {
+      existing.name = name;
+      existing.icon = activePocketModalIcon || "🛡️";
+      existing.target = Math.max(0, Number(target) || 0);
+      existing.targetDate = targetDate;
+    }
+  } else {
+    state.savingsPockets.push({
+      id: uid("pocket"),
+      name,
+      icon: activePocketModalIcon || "🛡️",
+      target: Math.max(0, Number(target) || 0),
+      saved: 0,
+      targetDate,
+      createdAt: Date.now()
+    });
+  }
+  closeModal();
+  saveState();
+}
+
+function deletePocket(pocketId) {
+  if (!Array.isArray(state.savingsPockets)) return;
+  state.savingsPockets = state.savingsPockets.filter((x) => x.id !== pocketId);
+  closeModal();
+  saveState();
+}
+
+function openPocketTransferModal(pocketId, mode) {
+  const pockets = Array.isArray(state.savingsPockets) ? state.savingsPockets : [];
+  const p = pockets.find((x) => x.id === pocketId);
+  if (!p) return;
+  const isWithdraw = mode === "withdraw";
+  const accOptions = (state.accounts || []).map((a) => `
+    <option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
+  `).join("");
+  const accSelectHtml = state.accounts.length
+    ? `
+      <label class="row-sub">${escapeHtml(tx("pockets_transfer_acc_lbl"))}</label>
+      <select id="pocketTransferAcc" class="select">${accOptions}</select>
+    `
+    : "";
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(p.icon || "🛡️")} ${escapeHtml(isWithdraw ? tx("pockets_withdraw_btn") : tx("pockets_deposit_btn"))} · ${escapeHtml(p.name)}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub">${escapeHtml(tx("pockets_total_saved"))}: <strong>${formatMoney(p.saved || 0)}</strong></div>
+      <input id="pocketTransferAmount" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" />
+      ${accSelectHtml}
+      <div id="pocketTransferError" class="row-sub hidden" style="color:var(--red);"></div>
+      <button type="button" class="btn-dark" onclick="confirmPocketTransfer('${escapeHtml(p.id)}', '${isWithdraw ? "withdraw" : "deposit"}')">${t("save_btn")}</button>
+    </div>
+  `);
+}
+
+function confirmPocketTransfer(pocketId, mode) {
+  const pockets = Array.isArray(state.savingsPockets) ? state.savingsPockets : [];
+  const p = pockets.find((x) => x.id === pocketId);
+  if (!p) return;
+  const amount = parseRawNumberInput(document.getElementById("pocketTransferAmount")?.value || "");
+  if (!amount || amount <= 0) return;
+
+  const accSelect = document.getElementById("pocketTransferAcc");
+  const accId = accSelect ? accSelect.value : (state.accounts[0] ? state.accounts[0].id : "");
+  const acc = accId ? state.accounts.find((a) => a.id === accId) : null;
+
+  if (mode === "withdraw") {
+    if (amount > (Number(p.saved) || 0)) {
+      const errEl = document.getElementById("pocketTransferError");
+      if (errEl) {
+        errEl.textContent = tx("pockets_insufficient");
+        errEl.classList.remove("hidden");
+      }
+      return;
+    }
+    p.saved = Math.max(0, (Number(p.saved) || 0) - amount);
+    if (acc) acc.balance = (Number(acc.balance) || 0) + amount;
+    closeModal();
+    saveState();
+    showQuickToast(tx("pockets_withdraw_toast").replace("{name}", p.name));
+    return;
+  }
+
+  p.saved = (Number(p.saved) || 0) + amount;
+  if (acc) acc.balance = (Number(acc.balance) || 0) - amount;
+
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const movId = uid("mov");
+  state.movements.unshift({
+    id: movId,
+    type: "saving",
+    title: `${p.icon || "🛡️"} ${p.name}`,
+    amount,
+    accountId: acc ? acc.id : "",
+    categoryId: "",
+    pocketId: p.id,
+    year: state.year,
+    month: state.selectedMonth,
+    period: state.periodFrequency === "monthly" ? "q1" : state.period,
+    date: dateStr
+  });
+  closeModal();
+  saveState();
+  showQuickToast(tx("pockets_deposit_toast").replace("{name}", p.name), () => openMovementModal("saving", movId));
+}
+
 async function bootstrapCompiApp() {
   // 0. Adapt layout to device navigation system & enable tactile tab swipe
   initSystemNavigationAdaptation();
@@ -7458,6 +8107,13 @@ async function bootstrapCompiApp() {
       await window.__compiOnAuthCallback(pendingUrl);
     }
   } catch (_) {}
+
+  // 5b. Handle Android Home Screen Widget deep action if app was cold-launched from widget
+  if (window.__compiPendingWidgetAction && typeof window.__compiOnWidgetAction === "function") {
+    const pendingAct = window.__compiPendingWidgetAction;
+    window.__compiPendingWidgetAction = "";
+    window.__compiOnWidgetAction(pendingAct);
+  }
 
   // 6. Sync with cloud & Android WorkManager background scheduler
   syncCloudVaultOnResume();

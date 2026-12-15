@@ -48,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isWebPageReady: Boolean = false
     private var pendingAuthCallbackUrl: String? = null
+    private var pendingWidgetAction: String? = null
     private var detectedNavMode: String = "buttons"
     private var lastTopInsetDp: Int = 0
     private var lastBottomInsetDp: Int = 0
@@ -215,6 +216,11 @@ class MainActivity : AppCompatActivity() {
                     pendingAuthCallbackUrl = null
                     dispatchAuthCallbackToJs(pending)
                 }
+                val widgetAction = pendingWidgetAction
+                if (!widgetAction.isNullOrBlank()) {
+                    pendingWidgetAction = null
+                    dispatchWidgetActionToJs(widgetAction)
+                }
             }
         }
 
@@ -261,6 +267,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         captureAuthDeepLink(intent)
+        captureWidgetAction(intent)
 
         // Serve bundled web app over HTTPS Secure Context so Web Crypto AES-256-GCM works natively
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
@@ -271,6 +278,30 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         captureAuthDeepLink(intent)
+        captureWidgetAction(intent)
+    }
+
+    private fun captureWidgetAction(intent: Intent?) {
+        val action = intent?.getStringExtra(CompiWidgetProvider.EXTRA_WIDGET_ACTION)?.trim().orEmpty()
+        if (action.isBlank() || action == CompiWidgetProvider.ACTION_OPEN) return
+        intent?.removeExtra(CompiWidgetProvider.EXTRA_WIDGET_ACTION)
+        if (isWebPageReady && ::webView.isInitialized) {
+            dispatchWidgetActionToJs(action)
+        } else {
+            pendingWidgetAction = action
+        }
+    }
+
+    private fun dispatchWidgetActionToJs(action: String) {
+        val quoted = JSONObject.quote(action)
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "if (window.__compiOnWidgetAction) { window.__compiOnWidgetAction($quoted); } else { window.__compiPendingWidgetAction = $quoted; }",
+                    null
+                )
+            }
+        }
     }
 
     private fun captureAuthDeepLink(intent: Intent?) {
