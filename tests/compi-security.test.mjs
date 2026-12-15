@@ -17,6 +17,7 @@ const CompiBackground = require("../js/services/background.js");
 const CompiReports = require("../js/services/reports.js");
 const CompiAffordability = require("../js/services/affordability.js");
 const CompiSmartCapture = require("../js/services/smartCapture.js");
+const CompiAntExpenses = require("../js/services/antExpenses.js");
 
 function createMemoryStorage() {
   const store = new Map();
@@ -648,6 +649,65 @@ test("Smart Intelligence v2.8: Bre-B, self-transfer pairing, merchant learning, 
   assert.equal(doubleCharge.accepted, true);
   assert.equal(doubleCharge.expense.possibleDoubleCharge, true);
 });
+
+test("CompiAntExpenses: adapts to biweekly/monthly cycles and keeps subscriptions unsplit", () => {
+  const biweeklyState = {
+    year: 2026,
+    selectedMonth: 11,
+    periodFrequency: "biweekly",
+    period: "q1",
+    currency: "COP",
+    categories: [
+      { id: "c_arr", name: "Arriendo", bucket: "necesidades", isFixed: true },
+      { id: "c_cafe", name: "Antojos", bucket: "deseos", isFixed: false },
+      { id: "c_sub", name: "Suscripciones", bucket: "deseos", isFixed: false }
+    ],
+    movements: [
+      { id: "inc1", type: "income", title: "Nómina 1", amount: 1500000, year: 2026, month: 11, period: "q1", date: "2026-12-01" },
+      // Fixed expense should NOT be counted as ant expense
+      { id: "fix1", type: "expense", title: "Arriendo", amount: 25000, categoryId: "c_arr", year: 2026, month: 11, period: "q1", date: "2026-12-02" },
+      // Small repeated ant expenses in q1 (6 entries totaling 72,000 COP)
+      { id: "a1", type: "expense", title: "Café Juan Valdez", amount: 12000, categoryId: "c_cafe", year: 2026, month: 11, period: "q1", date: "2026-12-02" },
+      { id: "a2", type: "expense", title: "Café Juan Valdez", amount: 12000, categoryId: "c_cafe", year: 2026, month: 11, period: "q1", date: "2026-12-04" },
+      { id: "a3", type: "expense", title: "Café Juan Valdez", amount: 12000, categoryId: "c_cafe", year: 2026, month: 11, period: "q1", date: "2026-12-06" },
+      { id: "a4", type: "expense", title: "Domicilio snack", amount: 15000, categoryId: "c_cafe", year: 2026, month: 11, period: "q1", date: "2026-12-07" },
+      { id: "a5", type: "expense", title: "Panadería", amount: 9000, categoryId: "c_cafe", year: 2026, month: 11, period: "q1", date: "2026-12-08" },
+      { id: "a6", type: "expense", title: "Domicilio snack", amount: 12000, categoryId: "c_cafe", year: 2026, month: 11, period: "q1", date: "2026-12-09" },
+      // Subscriptions across two months: Spotify (small amount -> must stay in subscriptions, NOT ant expenses) & Netflix price hike
+      { id: "s1_prev", type: "expense", title: "Netflix", amount: 44900, categoryId: "c_sub", year: 2026, month: 10, period: "q1", date: "2026-11-05" },
+      { id: "s1_curr", type: "expense", title: "Netflix", amount: 49900, categoryId: "c_sub", year: 2026, month: 11, period: "q1", date: "2026-12-05" },
+      { id: "s2_curr", type: "expense", title: "Spotify", amount: 16900, categoryId: "c_sub", year: 2026, month: 11, period: "q1", date: "2026-12-06" }
+    ]
+  };
+
+  const report = CompiAntExpenses.analyzeAll(biweeklyState);
+  assert.equal(report.isBiweekly, true);
+  assert.equal(report.ant.count, 6);
+  assert.equal(report.ant.cycleTotal, 72000);
+  assert.equal(report.ant.monthlyProjection, 144000);
+  assert.equal(report.ant.annualProjection, 72000 * 24);
+  assert.equal(report.ant.shouldShowSummaryAlert, true);
+  assert.equal(report.ant.topItems[0].count, 3);
+  assert.equal(report.ant.topItems[0].total, 36000);
+
+  // Subscriptions must keep full monthly amount (49,900 + 16,900 = 66,800), NEVER halved in biweekly mode
+  assert.equal(report.subscriptions.count, 2);
+  assert.equal(report.subscriptions.monthlyTotal, 66800);
+  assert.equal(report.subscriptions.annualTotal, 66800 * 12);
+  const netflix = report.subscriptions.items.find((x) => /netflix/i.test(x.label));
+  assert.ok(netflix);
+  assert.equal(netflix.priceHikePct, 11);
+  assert.equal(netflix.lastPeriod, "q1");
+
+  // Monthly mode projects annual as cycleTotal * 12
+  const monthlyReport = CompiAntExpenses.analyzeAll({
+    ...biweeklyState,
+    periodFrequency: "monthly"
+  });
+  assert.equal(monthlyReport.isBiweekly, false);
+  assert.equal(monthlyReport.ant.annualProjection, 72000 * 12);
+});
+
 
 
 

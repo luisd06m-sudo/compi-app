@@ -21,7 +21,12 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-2.8"
+    fun getPlatformInfo(): String = "android-native-2.9"
+
+    @JavascriptInterface
+    fun updateHomeWidget(jsonPayload: String) {
+        CompiWidgetProvider.saveSnapshotAndRefresh(activity, jsonPayload)
+    }
 
     @JavascriptInterface
     fun getNavigationMode(): String = activity.getNavigationMode()
