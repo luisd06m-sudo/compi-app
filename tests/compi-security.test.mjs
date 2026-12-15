@@ -16,6 +16,7 @@ const CompiCloud = require("../js/services/supabase.js");
 const CompiBackground = require("../js/services/background.js");
 const CompiReports = require("../js/services/reports.js");
 const CompiAffordability = require("../js/services/affordability.js");
+const CompiSmartCapture = require("../js/services/smartCapture.js");
 
 function createMemoryStorage() {
   const store = new Map();
@@ -436,6 +437,119 @@ test("Affordability Simulator (¿Me alcanza?): next payday math and green/yellow
   assert.equal(noAccGreen.status, "green");
   assert.equal(noAccGreen.totalLiquid, 1600000); // 2M income - 400k saving
 });
+
+test("Smart Capture: voice dictation, receipt OCR, and Colombia bank push (expenses only, anti-error & anti-duplicate)", () => {
+  const sampleState = {
+    currency: "COP",
+    accounts: [
+      { id: "acc_bc", name: "Bancolombia", balance: 1500000 },
+      { id: "acc_nq", name: "Nequi", balance: 400000 }
+    ],
+    categories: [
+      { id: "c_mer", name: "Mercado", bucket: "necesidades", budget: 600000 },
+      { id: "c_com", name: "Comida y restaurantes", bucket: "deseos", budget: 300000 },
+      { id: "c_trn", name: "Transporte", bucket: "necesidades", budget: 200000 },
+      { id: "c_aho", name: "Fondo de emergencia", bucket: "ahorros", budget: 400000 }
+    ],
+    movements: []
+  };
+
+  // 1. Voice dictation parsing (spoken words + Colombian scales)
+  const vExp = CompiSmartCapture.parseVoiceTranscript("Gasté treinta y cinco mil en almuerzo", sampleState);
+  assert.equal(vExp.type, "expense");
+  assert.equal(vExp.amount, 35000);
+  assert.equal(vExp.categoryId, "c_com");
+
+  const vInc = CompiSmartCapture.parseVoiceTranscript("Me pagaron 2 millones de nómina", sampleState);
+  assert.equal(vInc.type, "income");
+  assert.equal(vInc.amount, 2000000);
+
+  const vSav = CompiSmartCapture.parseVoiceTranscript("Ahorré 250 mil para emergencia", sampleState);
+  assert.equal(vSav.type, "saving");
+  assert.equal(vSav.amount, 250000);
+
+  // 2. Receipt OCR parsing (Colombian supermarket ticket)
+  const receiptOcr = [
+    "TIENDAS D1 S.A.S.",
+    "NIT 900.276.962-1",
+    "FACTURA POS 88412",
+    "LECHE ENTERA     4.500",
+    "ARROZ 1KG        5.200",
+    "SUBTOTAL        41.092",
+    "IVA 19%          7.808",
+    "TOTAL A PAGAR  $48.900",
+    "EFECTIVO        50.000",
+    "CAMBIO           1.100"
+  ].join("\n");
+  const parsedReceipt = CompiSmartCapture.parseReceiptText(receiptOcr, sampleState);
+  assert.equal(parsedReceipt.amount, 48900);
+  assert.equal(parsedReceipt.title, "Tiendas D1");
+  assert.equal(parsedReceipt.categoryId, "c_mer");
+
+  // 3. Bank push notification: Bancolombia valid expense -> accepted + matched account & category
+  const t0 = 1765800000000;
+  const pending = [];
+  const bcPush = CompiSmartCapture.parseBankPushNotification({
+    pkg: "co.com.bancolombia.personas.superapp",
+    appName: "Bancolombia",
+    title: "Bancolombia",
+    text: "Compraste $45.000 en TIENDAS D1 con tu T.Deb *4321",
+    timestamp: t0
+  }, sampleState, pending);
+  assert.equal(bcPush.accepted, true);
+  assert.equal(bcPush.expense.amount, 45000);
+  assert.equal(bcPush.expense.bankName, "Bancolombia");
+  assert.equal(bcPush.expense.accountId, "acc_bc");
+  assert.equal(bcPush.expense.categoryId, "c_mer");
+  pending.push(bcPush.expense);
+
+  // 4. Duplicate push (Google Wallet 8s later for same $45.000 tap) -> rejected as DUPLICATE
+  const walletDup = CompiSmartCapture.parseBankPushNotification({
+    pkg: "com.google.android.apps.walletnfcrel",
+    appName: "Google Wallet",
+    title: "Google Wallet",
+    text: "Pagaste COP 45.000 en D1 BOGOTA",
+    timestamp: t0 + 8000
+  }, sampleState, pending);
+  assert.equal(walletDup.accepted, false);
+  assert.equal(walletDup.reason, "DUPLICATE");
+
+  // 5. Declined / failed transaction -> rejected as ERROR_OR_IGNORED
+  const declined = CompiSmartCapture.parseBankPushNotification({
+    pkg: "co.com.bancolombia.personas.superapp",
+    appName: "Bancolombia",
+    title: "Compra rechazada",
+    text: "Tu compra por $120.000 en EXITO fue rechazada por fondos insuficientes",
+    timestamp: t0 + 30000
+  }, sampleState, pending);
+  assert.equal(declined.accepted, false);
+  assert.equal(declined.reason, "ERROR_OR_IGNORED");
+
+  // 6. Incoming transfer (Nequi) -> rejected as INCOME_IGNORED (expenses only)
+  const incomePush = CompiSmartCapture.parseBankPushNotification({
+    pkg: "com.nequi.MobileApp",
+    appName: "Nequi",
+    title: "Nequi",
+    text: "Recibiste $500.000 de Carlos Pérez",
+    timestamp: t0 + 40000
+  }, sampleState, pending);
+  assert.equal(incomePush.accepted, false);
+  assert.equal(incomePush.reason, "INCOME_IGNORED");
+
+  // 7. Distinct Nequi expense at Juan Valdez -> accepted + matched Nequi account & Comida category
+  const nequiCoffee = CompiSmartCapture.parseBankPushNotification({
+    pkg: "com.nequi.MobileApp",
+    appName: "Nequi",
+    title: "Nequi",
+    text: "Pagaste $18.500 en JUAN VALDEZ CAFE",
+    timestamp: t0 + 60000
+  }, sampleState, pending);
+  assert.equal(nequiCoffee.accepted, true);
+  assert.equal(nequiCoffee.expense.amount, 18500);
+  assert.equal(nequiCoffee.expense.accountId, "acc_nq");
+  assert.equal(nequiCoffee.expense.categoryId, "c_com");
+});
+
 
 
 

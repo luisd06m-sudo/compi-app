@@ -1085,7 +1085,10 @@ const DEFAULT_STATE = {
   bgDailyStreakReminder: true,
   bgStreakHour: 20,
   bgStreakMinute: 0,
-  bgAutoSync: true
+  bgAutoSync: true,
+  bankPushEnabled: false,
+  bankPushAutoSave: false,
+  pendingBankExpenses: []
 };
 
 const ENCRYPTED_LOCAL_KEY = "compi_v5_vault_enc";
@@ -1809,15 +1812,33 @@ function openMovementModal(defaultType = "expense", movId = null, prefill = {}) 
     `
     : "";
 
+  const captureQuickRow = !mov
+    ? `<div class="mov-capture-row">
+         <button type="button" class="mov-capture-btn" onclick="startVoiceMovementCapture()">
+           <svg class="ui-svg sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+           <span>${escapeHtml(tx("capture_voice_btn"))}</span>
+         </button>
+         <button type="button" class="mov-capture-btn" onclick="openReceiptCaptureModal()">
+           <svg class="ui-svg sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+           <span>${escapeHtml(tx("capture_photo_btn"))}</span>
+         </button>
+       </div>`
+    : "";
+  const captureBannerHtml = prefill && prefill.captureBanner
+    ? `<div class="security-pill info">${escapeHtml(prefill.captureBanner)}</div>`
+    : "";
+
   showModalHtml(`
     <div class="modal-head">
       <span class="modal-title">${modalTitle}</span>
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <input type="hidden" id="movTypeVal" value="${type}" />
+    ${captureBannerHtml}
+    ${captureQuickRow}
     ${presetChips}
     <div class="field-group">
-      <input id="movTitle" class="input" type="text" placeholder="${t("mov_title_ph")}" value="${initialTitle}" oninput="onMovTitleInput(this.value)" onkeydown="if(event.key==='Enter') document.getElementById('movAmount').focus()" />
+      <input id="movTitle" class="input" type="text" placeholder="${t("mov_title_ph")}" value="${escapeHtml(initialTitle)}" oninput="onMovTitleInput(this.value)" onkeydown="if(event.key==='Enter') document.getElementById('movAmount').focus()" />
       <div class="${state.periodFrequency === "monthly" ? "" : "row-2"}">
         <input id="movAmount" class="input" type="text" inputmode="decimal" placeholder="${t("mov_amount_ph")}" value="${mov ? mov.amount : (prefill.amount || "")}" oninput="updateBonusDistPreview()" onkeydown="if(event.key==='Enter') saveMovement('${mov ? mov.id : ""}')" />
         <select id="movPeriod" class="select ${state.periodFrequency === "monthly" ? "hidden" : ""}">
@@ -3216,7 +3237,36 @@ const SETTINGS_EXTRA_I18N = {
     afford_wishlist_title: "Deseos en mente",
     afford_buy_chip: "Comprar",
     afford_prompt_price: "Ingresa el precio para ver si te alcanza sin apretar tu próximo pago o mes.",
-    afford_inst_short: "{n} cuotas · {quota}/mes"
+    afford_inst_short: "{n} cuotas · {quota}/mes",
+    capture_voice_btn: "Por voz",
+    capture_photo_btn: "Por foto",
+    capture_voice_listening: "🎙️ Escuchando… di el monto y el concepto",
+    capture_voice_unavailable: "El dictado por voz no está disponible en este navegador.",
+    capture_voice_parsed: "🎙️ Detectado por voz: \"{txt}\"",
+    capture_voice_err: "No se pudo entender el dictado. Inténtalo de nuevo.",
+    capture_photo_title: "Escanear recibo o factura",
+    capture_photo_sub: "Toma una foto o elige una imagen de tu galería. Compi! lee el total y el comercio en tu teléfono sin subir la foto.",
+    capture_photo_camera: "Tomar foto del recibo",
+    capture_photo_gallery: "Elegir foto de galería",
+    capture_photo_scanning: "📷 Leyendo recibo…",
+    capture_photo_no_text: "No se detectó texto legible en la imagen. Intenta con mejor luz.",
+    capture_photo_err: "No se pudo leer la foto del recibo.",
+    capture_photo_parsed: "📷 Recibo leído automáticamente. Revisa y guarda.",
+    capture_photo_web_note: "El escáner de cámara funciona en la app de Android. En web puedes pegar el texto de un recibo aquí:",
+    capture_photo_paste_ph: "Pega aquí el texto del recibo o notificación…",
+    capture_photo_parse_btn: "Leer texto",
+    group_smart_capture: "Registro automático (Bancos)",
+    bank_push_enable_lbl: "Detectar gastos desde notificaciones de bancos",
+    bank_push_autosave_lbl: "Guardar automáticamente sin confirmar",
+    bank_push_perm_ok: "Permiso de notificaciones activo",
+    bank_push_perm_needed: "Falta activar el permiso de acceso a notificaciones en Android",
+    bank_push_open_perm_btn: "Activar permiso en Android",
+    bank_push_note: "Solo detecta gastos (ignora ingresos, errores y duplicados) y asocia tus categorías automáticamente. Todo se procesa en tu teléfono.",
+    bank_push_web_note: "La detección automática de notificaciones de bancos está disponible en la app de Android.",
+    bank_inbox_title: "Gastos detectados del banco",
+    bank_inbox_confirm: "Confirmar",
+    bank_inbox_confirmed_toast: "✓ Gasto bancario registrado",
+    bank_inbox_autosaved_toast: "🔔 Gasto bancario guardado automáticamente"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -3368,7 +3418,36 @@ const SETTINGS_EXTRA_I18N = {
     afford_wishlist_title: "Wishes in mind",
     afford_buy_chip: "Buy",
     afford_prompt_price: "Enter a price to see if it fits without straining your next paycheck or month.",
-    afford_inst_short: "{n} installments · {quota}/mo"
+    afford_inst_short: "{n} installments · {quota}/mo",
+    capture_voice_btn: "By voice",
+    capture_photo_btn: "By photo",
+    capture_voice_listening: "🎙️ Listening… say the amount and concept",
+    capture_voice_unavailable: "Voice dictation is not available in this browser.",
+    capture_voice_parsed: "🎙️ Voice detected: \"{txt}\"",
+    capture_voice_err: "Could not understand voice input. Please try again.",
+    capture_photo_title: "Scan receipt or invoice",
+    capture_photo_sub: "Take a photo or pick one from your gallery. Compi! reads the total and merchant on your device without uploading the image.",
+    capture_photo_camera: "Take receipt photo",
+    capture_photo_gallery: "Choose from gallery",
+    capture_photo_scanning: "📷 Scanning receipt…",
+    capture_photo_no_text: "No readable text found in the image. Try better lighting.",
+    capture_photo_err: "Could not read the receipt photo.",
+    capture_photo_parsed: "📷 Receipt scanned automatically. Review and save.",
+    capture_photo_web_note: "Camera receipt scanning runs in the Android app. On web, paste receipt text below:",
+    capture_photo_paste_ph: "Paste receipt or bank alert text here…",
+    capture_photo_parse_btn: "Extract details",
+    group_smart_capture: "Automatic bank capture",
+    bank_push_enable_lbl: "Detect expenses from bank push notifications",
+    bank_push_autosave_lbl: "Save automatically without confirmation",
+    bank_push_perm_ok: "Notification access active",
+    bank_push_perm_needed: "Notification access permission is needed in Android",
+    bank_push_open_perm_btn: "Enable permission in Android",
+    bank_push_note: "Detects expenses only (ignores income, failed charges & duplicates) and matches your categories automatically on-device.",
+    bank_push_web_note: "Automatic bank push detection is available in the Android app.",
+    bank_inbox_title: "Detected bank expenses",
+    bank_inbox_confirm: "Confirm",
+    bank_inbox_confirmed_toast: "✓ Bank expense logged",
+    bank_inbox_autosaved_toast: "🔔 Bank expense auto-saved"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -3520,7 +3599,36 @@ const SETTINGS_EXTRA_I18N = {
     afford_wishlist_title: "Desejos em mente",
     afford_buy_chip: "Comprar",
     afford_prompt_price: "Digite o preço para ver se cabe sem apertar seu próximo pagamento ou mês.",
-    afford_inst_short: "{n} parcelas · {quota}/mês"
+    afford_inst_short: "{n} parcelas · {quota}/mês",
+    capture_voice_btn: "Por voz",
+    capture_photo_btn: "Por foto",
+    capture_voice_listening: "🎙️ Ouvindo… diga o valor e a descrição",
+    capture_voice_unavailable: "O ditado por voz não está disponível neste navegador.",
+    capture_voice_parsed: "🎙️ Detectado por voz: \"{txt}\"",
+    capture_voice_err: "Não foi possível entender o áudio. Tente novamente.",
+    capture_photo_title: "Escanear recibo ou nota",
+    capture_photo_sub: "Tire uma foto ou escolha da galeria. O Compi! lê o total e o local no seu celular sem enviar a imagem.",
+    capture_photo_camera: "Tirar foto do recibo",
+    capture_photo_gallery: "Escolher foto da galeria",
+    capture_photo_scanning: "📷 Lendo recibo…",
+    capture_photo_no_text: "Nenhum texto legível encontrado na imagem. Tente com mais luz.",
+    capture_photo_err: "Não foi possível ler a foto do recibo.",
+    capture_photo_parsed: "📷 Recibo lido automaticamente. Revise e salve.",
+    capture_photo_web_note: "O scanner pela câmera funciona no app Android. Na web, cole o texto do recibo abaixo:",
+    capture_photo_paste_ph: "Cole aqui o texto do recibo ou notificação…",
+    capture_photo_parse_btn: "Ler texto",
+    group_smart_capture: "Registro automático (Bancos)",
+    bank_push_enable_lbl: "Detectar gastos por notificações de bancos",
+    bank_push_autosave_lbl: "Salvar automaticamente sem confirmar",
+    bank_push_perm_ok: "Permissão de notificações ativa",
+    bank_push_perm_needed: "É necessário ativar o acesso às notificações no Android",
+    bank_push_open_perm_btn: "Ativar permissão no Android",
+    bank_push_note: "Detecta apenas gastos (ignora receitas, erros e duplicados) e associa suas categorias automaticamente no aparelho.",
+    bank_push_web_note: "A detecção automática de notificações bancárias está disponível no app Android.",
+    bank_inbox_title: "Gastos detectados do banco",
+    bank_inbox_confirm: "Confirmar",
+    bank_inbox_confirmed_toast: "✓ Gasto bancário registrado",
+    bank_inbox_autosaved_toast: "🔔 Gasto bancário salvo automaticamente"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -3672,7 +3780,36 @@ const SETTINGS_EXTRA_I18N = {
     afford_wishlist_title: "検討中のほしい物",
     afford_buy_chip: "購入",
     afford_prompt_price: "価格を入力すると、次の給料日や来月を圧迫しないか診断します。",
-    afford_inst_short: "{n}回払い · 月{quota}"
+    afford_inst_short: "{n}回払い · 月{quota}",
+    capture_voice_btn: "音声で入力",
+    capture_photo_btn: "写真で読取",
+    capture_voice_listening: "🎙️ 聞き取り中…金額と内容を話してください",
+    capture_voice_unavailable: "このブラウザでは音声入力を利用できません。",
+    capture_voice_parsed: "🎙️ 音声認識: 「{txt}」",
+    capture_voice_err: "音声を認識できませんでした。もう一度お試しください。",
+    capture_photo_title: "レシート・領収書をスキャン",
+    capture_photo_sub: "撮影するかアルバムから選ぶと、端末内で合計金額と店名を自動で読み取ります（画像は送信されません）。",
+    capture_photo_camera: "レシートを撮影",
+    capture_photo_gallery: "写真から選ぶ",
+    capture_photo_scanning: "📷 レシートを読み取り中…",
+    capture_photo_no_text: "文字を読み取れませんでした。明るい場所で再度お試しください。",
+    capture_photo_err: "レシート画像の読み取りに失敗しました。",
+    capture_photo_parsed: "📷 レシートを自動で読み取りました。内容を確認して保存してください。",
+    capture_photo_web_note: "カメラ読取はAndroidアプリで利用できます。Web版では下にテキストを貼り付けて読み取れます：",
+    capture_photo_paste_ph: "レシートや通知のテキストを貼り付け…",
+    capture_photo_parse_btn: "内容を読み取る",
+    group_smart_capture: "銀行通知からの自動記録",
+    bank_push_enable_lbl: "銀行のプッシュ通知から支出を検出",
+    bank_push_autosave_lbl: "確認なしで自動保存する",
+    bank_push_perm_ok: "通知アクセス許可が有効です",
+    bank_push_perm_needed: "Androidの通知アクセス許可を有効にしてください",
+    bank_push_open_perm_btn: "Androidで許可を有効にする",
+    bank_push_note: "支出のみを検出し（収入・エラー・重複を自動除外）、端末内でカテゴリを自動分類します。",
+    bank_push_web_note: "銀行通知の自動検出はAndroidアプリで利用できます。",
+    bank_inbox_title: "検出された銀行支出",
+    bank_inbox_confirm: "確定",
+    bank_inbox_confirmed_toast: "✓ 銀行支出を記録しました",
+    bank_inbox_autosaved_toast: "🔔 銀行支出を自動保存しました"
   }
 };
 
@@ -3997,6 +4134,37 @@ function openSettingsModal(resetDraft = true) {
         <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_time_lbl"))}</span>
         <input id="setBgStreakTime" class="input" type="time" value="${streakTimeVal}" style="width:auto; min-width:110px;" />
       </div>
+    </div>
+
+    <div class="settings-group-title">${escapeHtml(st("group_smart_capture"))}</div>
+    <div class="card-box field-group">
+      ${isNativeApp ? (() => {
+        const permGranted = Boolean(window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function" && window.CompiNative.isNotificationListenerEnabled());
+        return `
+          <div class="toggle-row">
+            <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bank_push_enable_lbl"))}</span>
+            <label class="switch">
+              <input id="setBankPushEnabled" type="checkbox" ${state.bankPushEnabled ? "checked" : ""} onchange="toggleBankPushCapture(this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          ${state.bankPushEnabled ? `
+            <div class="security-pill ${permGranted ? "ok" : "warn"}">${escapeHtml(permGranted ? st("bank_push_perm_ok") : st("bank_push_perm_needed"))}</div>
+            ${!permGranted ? `<button type="button" class="btn-outline block" onclick="openAndroidBankNotifPermission()">${escapeHtml(st("bank_push_open_perm_btn"))}</button>` : ""}
+            <div class="toggle-row">
+              <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bank_push_autosave_lbl"))}</span>
+              <label class="switch">
+                <input id="setBankPushAutoSave" type="checkbox" ${state.bankPushAutoSave ? "checked" : ""} onchange="toggleBankPushAutoSave(this.checked)" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          ` : ""}
+          <p style="font-size:11.5px; color:var(--ink-faint); line-height:1.45;">${escapeHtml(st("bank_push_note"))}</p>
+        `;
+      })() : `
+        <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.45;">${escapeHtml(st("bank_push_web_note"))}</p>
+        <p style="font-size:11.5px; color:var(--ink-faint); line-height:1.45;">${escapeHtml(st("bank_push_note"))}</p>
+      `}
     </div>
 
     <div class="settings-group-title">${escapeHtml(st("group_more"))}</div>
@@ -4892,7 +5060,13 @@ function showQuickToast(message, editCallback) {
   toastTimeout = setTimeout(() => bar.classList.add("hidden"), 4500);
 }
 
+let modalCloseTimer = null;
+
 function showModalHtml(html) {
+  if (modalCloseTimer) {
+    clearTimeout(modalCloseTimer);
+    modalCloseTimer = null;
+  }
   const backdrop = document.getElementById("modalBackdrop");
   const sheet = document.getElementById("modalContent");
   sheet.style.transform = "";
@@ -4911,11 +5085,16 @@ function closeModal() {
   const backdrop = document.getElementById("modalBackdrop");
   const sheet = document.getElementById("modalContent");
   if (!backdrop || backdrop.classList.contains("hidden")) return;
+  if (modalCloseTimer) {
+    clearTimeout(modalCloseTimer);
+    modalCloseTimer = null;
+  }
   backdrop.classList.remove("open");
   document.body.classList.remove("modal-open");
-  setTimeout(() => {
+  modalCloseTimer = setTimeout(() => {
     backdrop.classList.add("hidden");
     if (sheet) sheet.style.transform = "";
+    modalCloseTimer = null;
   }, 210);
 }
 
@@ -5039,6 +5218,12 @@ function render() {
 }
 
 function renderResumen() {
+  const voiceBtn = document.getElementById("quickVoiceBtn");
+  if (voiceBtn) voiceBtn.title = tx("capture_voice_btn");
+  const photoBtn = document.getElementById("quickPhotoBtn");
+  if (photoBtn) photoBtn.title = tx("capture_photo_btn");
+  renderBankPushInbox();
+
   const periodMovs = state.movements.filter(matchesCurrentPeriod);
   const income = periodMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
   const expense = periodMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
@@ -6571,6 +6756,316 @@ async function syncCloudVaultOnResume() {
   } catch (_) {}
 }
 
+/* ==================== SMART CAPTURE: VOICE, RECEIPT PHOTO OCR & BANK PUSH ==================== */
+let activeWebSpeechRec = null;
+
+function startVoiceMovementCapture() {
+  if (window.CompiNative && typeof window.CompiNative.startVoiceCapture === "function") {
+    window.CompiNative.startVoiceCapture(state.language || "es");
+    return;
+  }
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showQuickToast(tx("capture_voice_unavailable"));
+    return;
+  }
+
+  try {
+    if (activeWebSpeechRec) {
+      try { activeWebSpeechRec.abort(); } catch (_) {}
+      activeWebSpeechRec = null;
+    }
+    const rec = new SpeechRec();
+    activeWebSpeechRec = rec;
+    const langMap = { es: "es-CO", en: "en-US", pt: "pt-BR", ja: "ja-JP" };
+    rec.lang = langMap[state.language] || "es-CO";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    const btn = document.getElementById("quickVoiceBtn");
+    if (btn) btn.classList.add("listening");
+    showQuickToast(tx("capture_voice_listening"));
+
+    rec.onresult = (evt) => {
+      if (btn) btn.classList.remove("listening");
+      const txt = evt.results && evt.results[0] && evt.results[0][0] ? evt.results[0][0].transcript : "";
+      if (txt) window.__compiOnVoiceResult(txt);
+    };
+    rec.onerror = () => {
+      if (btn) btn.classList.remove("listening");
+      window.__compiOnVoiceError("ERROR");
+    };
+    rec.onend = () => {
+      if (btn) btn.classList.remove("listening");
+      activeWebSpeechRec = null;
+    };
+    rec.start();
+  } catch (_) {
+    showQuickToast(tx("capture_voice_unavailable"));
+  }
+}
+
+window.__compiOnVoiceResult = function (transcript) {
+  if (!window.CompiSmartCapture || !transcript) return;
+  const parsed = window.CompiSmartCapture.parseVoiceTranscript(transcript, state);
+  if (!parsed) {
+    showQuickToast(tx("capture_voice_err"));
+    return;
+  }
+  const banner = tx("capture_voice_parsed").replace("{txt}", String(transcript).slice(0, 70));
+  openMovementModal(parsed.type || "expense", null, {
+    title: parsed.title,
+    amount: parsed.amount > 0 ? parsed.amount : "",
+    categoryId: parsed.categoryId || "",
+    captureBanner: banner
+  });
+};
+
+window.__compiOnVoiceError = function (code) {
+  if (code === "CANCELLED") return;
+  showQuickToast(tx("capture_voice_err"));
+};
+
+function openReceiptCaptureModal() {
+  const isNative = Boolean(window.CompiNative && typeof window.CompiNative.startReceiptCapture === "function");
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(tx("capture_photo_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.45;">
+      ${escapeHtml(tx("capture_photo_sub"))}
+    </p>
+    ${isNative ? `
+      <div class="field-group">
+        <button type="button" class="btn-dark" onclick="triggerNativeReceiptScan('camera')">📷 ${escapeHtml(tx("capture_photo_camera"))}</button>
+        <button type="button" class="btn-outline block" onclick="triggerNativeReceiptScan('gallery')">🖼️ ${escapeHtml(tx("capture_photo_gallery"))}</button>
+      </div>
+    ` : `
+      <p style="font-size:12px; color:var(--ink-faint); line-height:1.4;">${escapeHtml(tx("capture_photo_web_note"))}</p>
+      <div class="field-group">
+        <textarea id="manualReceiptText" class="input" rows="4" placeholder="${escapeHtml(tx("capture_photo_paste_ph"))}"></textarea>
+        <button type="button" class="btn-dark" onclick="parseManualReceiptInput()">${escapeHtml(tx("capture_photo_parse_btn"))}</button>
+      </div>
+    `}
+  `);
+}
+
+function triggerNativeReceiptScan(source) {
+  closeModal();
+  showQuickToast(tx("capture_photo_scanning"));
+  if (window.CompiNative && typeof window.CompiNative.startReceiptCapture === "function") {
+    window.CompiNative.startReceiptCapture(source === "gallery" ? "gallery" : "camera");
+  }
+}
+
+function parseManualReceiptInput() {
+  const raw = (document.getElementById("manualReceiptText")?.value || "").trim();
+  if (!raw) return;
+  closeModal();
+  window.__compiOnReceiptOcrResult(raw);
+}
+
+window.__compiOnReceiptOcrResult = function (rawText) {
+  if (!window.CompiSmartCapture || !rawText) return;
+  const parsed = window.CompiSmartCapture.parseReceiptText(rawText, state);
+  if (!parsed) {
+    showQuickToast(tx("capture_photo_no_text"));
+    return;
+  }
+  openMovementModal("expense", null, {
+    title: parsed.title,
+    amount: parsed.amount > 0 ? parsed.amount : "",
+    categoryId: parsed.categoryId || "",
+    captureBanner: tx("capture_photo_parsed")
+  });
+};
+
+window.__compiOnReceiptOcrError = function (code) {
+  if (code === "CANCELLED") return;
+  if (code === "NO_TEXT") {
+    showQuickToast(tx("capture_photo_no_text"));
+    return;
+  }
+  showQuickToast(tx("capture_photo_err"));
+};
+
+/* Bank Push Notification Controls & 1-Tap Expense Inbox */
+function toggleBankPushCapture(enabled) {
+  state.bankPushEnabled = Boolean(enabled);
+  if (window.CompiNative && typeof window.CompiNative.setBankNotificationCaptureEnabled === "function") {
+    try { window.CompiNative.setBankNotificationCaptureEnabled(state.bankPushEnabled); } catch (_) {}
+  }
+  persistLocalStateEncrypted();
+  scheduleCloudVaultPush();
+  openSettingsModal(false);
+}
+
+function toggleBankPushAutoSave(enabled) {
+  state.bankPushAutoSave = Boolean(enabled);
+  persistLocalStateEncrypted();
+  scheduleCloudVaultPush();
+  openSettingsModal(false);
+}
+
+function openAndroidBankNotifPermission() {
+  if (window.CompiNative && typeof window.CompiNative.openNotificationListenerSettings === "function") {
+    window.CompiNative.openNotificationListenerSettings();
+  }
+}
+
+function commitBankExpenseItem(item, silent = false) {
+  const accId = item.accountId || (state.accounts[0] ? state.accounts[0].id : "");
+  const dObj = new Date(Number(item.timestamp) || Date.now());
+  state.movements.unshift({
+    id: uid("mov"),
+    type: "expense",
+    title: item.title || item.bankName || "Gasto bancario",
+    amount: Number(item.amount) || 0,
+    year: dObj.getFullYear(),
+    month: dObj.getMonth(),
+    period: state.periodFrequency === "monthly" ? "q1" : (dObj.getDate() <= (state.payday1 || 15) ? "q1" : "q2"),
+    day: dObj.getDate(),
+    accountId: accId,
+    categoryId: item.categoryId || "",
+    bankFingerprint: item.fingerprint || "",
+    bankTimestamp: Number(item.timestamp) || Date.now()
+  });
+  if (accId) applyAccountDelta(accId, -(Number(item.amount) || 0));
+  if (!silent) {
+    showQuickToast(tx("bank_inbox_confirmed_toast"));
+  }
+}
+
+function ingestNativeBankPushNotifications() {
+  if (!state.bankPushEnabled) return 0;
+  if (!window.CompiSmartCapture || !window.CompiNative || typeof window.CompiNative.consumePendingBankNotifications !== "function") {
+    return 0;
+  }
+  let rawJson = "[]";
+  try {
+    rawJson = window.CompiNative.consumePendingBankNotifications() || "[]";
+  } catch (_) {
+    return 0;
+  }
+
+  let items = [];
+  try {
+    items = JSON.parse(rawJson);
+  } catch (_) {
+    return 0;
+  }
+  if (!Array.isArray(items) || !items.length) return 0;
+
+  if (!Array.isArray(state.pendingBankExpenses)) state.pendingBankExpenses = [];
+  let added = 0;
+  let autoSaved = 0;
+
+  for (const notif of items) {
+    const res = window.CompiSmartCapture.parseBankPushNotification(notif, state, state.pendingBankExpenses);
+    if (!res.accepted || !res.expense) continue;
+    if (state.bankPushAutoSave) {
+      commitBankExpenseItem(res.expense, true);
+      autoSaved++;
+    } else {
+      state.pendingBankExpenses.unshift(res.expense);
+      added++;
+    }
+  }
+
+  if (state.pendingBankExpenses.length > 30) {
+    state.pendingBankExpenses = state.pendingBankExpenses.slice(0, 30);
+  }
+
+  if (added > 0 || autoSaved > 0) {
+    saveState();
+    if (autoSaved > 0) {
+      showQuickToast(tx("bank_inbox_autosaved_toast"));
+    }
+  }
+  return added + autoSaved;
+}
+
+window.__compiOnBankPushQueue = function () {
+  ingestNativeBankPushNotifications();
+};
+
+function renderBankPushInbox() {
+  const box = document.getElementById("bankPushInboxCard");
+  if (!box) return;
+  const list = Array.isArray(state.pendingBankExpenses) ? state.pendingBankExpenses : [];
+  if (!list.length) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  const catById = new Map((state.categories || []).map((c) => [c.id, c.name]));
+
+  box.innerHTML = `
+    <div class="bank-inbox-head">
+      <div class="bank-inbox-title">
+        <span>🔔</span>
+        <span>${escapeHtml(tx("bank_inbox_title"))}</span>
+      </div>
+      <span class="bank-inbox-count">${list.length}</span>
+    </div>
+    <div>
+      ${list.slice(0, 6).map((item) => {
+        const catName = (item.categoryId && catById.get(item.categoryId)) || item.categoryName || "";
+        return `
+          <div class="bank-inbox-item">
+            <div style="min-width:0; flex:1;" onclick="editPendingBankExpense('${escapeHtml(item.id)}')">
+              <div style="font-size:13.5px; font-weight:700; color:var(--ink);">${escapeHtml(item.title)}</div>
+              <div class="bank-inbox-meta">
+                <strong style="font-size:12.5px; color:var(--red);">-${escapeHtml(formatMoney(item.amount))}</strong>
+                <span class="bank-chip">${escapeHtml(item.bankName || "Banco")}</span>
+                ${catName ? `<span class="bank-cat-pill">${escapeHtml(catName)}</span>` : ""}
+              </div>
+            </div>
+            <div class="wish-actions">
+              <button type="button" class="bank-confirm-btn" onclick="confirmPendingBankExpense('${escapeHtml(item.id)}')">✓ ${escapeHtml(tx("bank_inbox_confirm"))}</button>
+              <button type="button" class="wish-del-btn" aria-label="Descartar" onclick="dismissPendingBankExpense('${escapeHtml(item.id)}')">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function confirmPendingBankExpense(itemId) {
+  if (!Array.isArray(state.pendingBankExpenses)) return;
+  const item = state.pendingBankExpenses.find((x) => x.id === itemId);
+  if (!item) return;
+  state.pendingBankExpenses = state.pendingBankExpenses.filter((x) => x.id !== itemId);
+  commitBankExpenseItem(item, false);
+  saveState();
+}
+
+function editPendingBankExpense(itemId) {
+  if (!Array.isArray(state.pendingBankExpenses)) return;
+  const item = state.pendingBankExpenses.find((x) => x.id === itemId);
+  if (!item) return;
+  state.pendingBankExpenses = state.pendingBankExpenses.filter((x) => x.id !== itemId);
+  persistLocalStateEncrypted();
+  renderBankPushInbox();
+  openMovementModal("expense", null, {
+    title: item.title,
+    amount: item.amount,
+    categoryId: item.categoryId || "",
+    accountId: item.accountId || "",
+    captureBanner: `🔔 ${item.bankName || "Banco"} · ${formatMoney(item.amount)}`
+  });
+}
+
+function dismissPendingBankExpense(itemId) {
+  if (!Array.isArray(state.pendingBankExpenses)) return;
+  state.pendingBankExpenses = state.pendingBankExpenses.filter((x) => x.id !== itemId);
+  saveState();
+}
+
 function handleAppForegroundResume() {
   if (window.CompiLock && typeof window.CompiLock.checkAutoLockOnResume === "function") {
     window.CompiLock.checkAutoLockOnResume();
@@ -6578,9 +7073,14 @@ function handleAppForegroundResume() {
   if (state.startInDiscreetMode) {
     state.discreetMode = true;
   }
+  ingestNativeBankPushNotifications();
   recordDailyStreakOnAppOpen(true);
   syncWithSystemClockIfEnabled();
   render();
+  const fsView = document.getElementById("settingsFullscreenView");
+  if (fsView && !fsView.classList.contains("hidden")) {
+    openSettingsModal(false);
+  }
   syncCloudVaultOnResume();
   if (state.duoRoomCode) pullDuoFromCloud();
   scheduleNativeBackgroundSync();
@@ -6850,6 +7350,10 @@ async function bootstrapCompiApp() {
   if (window.CompiNative && typeof window.CompiNative.setPrivacyScreen === "function") {
     try { window.CompiNative.setPrivacyScreen(Boolean(state.privacyScreenEnabled)); } catch (_) {}
   }
+  if (window.CompiNative && typeof window.CompiNative.setBankNotificationCaptureEnabled === "function") {
+    try { window.CompiNative.setBankNotificationCaptureEnabled(Boolean(state.bankPushEnabled)); } catch (_) {}
+  }
+  ingestNativeBankPushNotifications();
 
   // 4. Auto-complete today's streak & render
   const hadPriorDays = Array.isArray(state.streakDays) && state.streakDays.length > 0;
