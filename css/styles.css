@@ -3599,13 +3599,12 @@ body.light-theme .mov-split-cta {
   justify-content: flex-end;
   margin-bottom: 8px;
 }
-
-
-
-
-
-
-
-
-
-
+.settings-version-footer {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-faint);
+  padding: 6px 0 12px;
+  user-select: none;
+}

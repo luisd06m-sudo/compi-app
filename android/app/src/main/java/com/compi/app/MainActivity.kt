@@ -30,6 +30,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -132,7 +133,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        NotificationHelper.ensureChannels(this)
         CompiBackgroundWorker.schedulePeriodic(this)
 
         rootContainer = FrameLayout(this)
@@ -183,7 +183,7 @@ class MainActivity : AppCompatActivity() {
             allowContentAccess = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             mediaPlaybackRequiresUserGesture = false
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
             textZoom = 100
         }
 
@@ -272,8 +272,24 @@ class MainActivity : AppCompatActivity() {
         captureAuthDeepLink(intent)
         captureWidgetAction(intent)
 
+        val currentVersionCode = try {
+            PackageInfoCompat.getLongVersionCode(packageManager.getPackageInfo(packageName, 0))
+        } catch (_: Exception) {
+            0L
+        }
+        val metaPrefs = getSharedPreferences("compi_runtime_meta", Context.MODE_PRIVATE)
+        val lastVersionCode = metaPrefs.getLong("last_version_code", -1L)
+        if (currentVersionCode > 0L && lastVersionCode != currentVersionCode) {
+            try {
+                webView.clearCache(true)
+                webView.clearHistory()
+            } catch (_: Exception) {}
+            metaPrefs.edit().putLong("last_version_code", currentVersionCode).apply()
+        }
+
         // Serve bundled web app over HTTPS Secure Context so Web Crypto AES-256-GCM works natively
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+        val cacheBust = if (currentVersionCode > 0L) "?v=$currentVersionCode" else ""
+        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html$cacheBust")
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -365,6 +381,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun requestPostNotificationsPermission() {
+        NotificationHelper.ensureChannels(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 this,

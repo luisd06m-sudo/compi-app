@@ -1,4 +1,4 @@
-const CACHE_NAME = "compi-pwa-v11";
+const CACHE_NAME = "compi-pwa-v12";
 const ASSETS = [
   "./",
   "./index.html",
@@ -46,18 +46,16 @@ self.addEventListener("fetch", (event) => {
   if (url.hostname.endsWith(".supabase.co")) return;
   if (url.origin !== self.location.origin) return;
 
+  // Network-first so web/PWA updates appear immediately, falling back to cache offline
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.ok && response.type === "basic") {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
