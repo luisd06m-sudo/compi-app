@@ -186,9 +186,9 @@ class CompiBridge(private val activity: MainActivity) {
     }
 
     @JavascriptInterface
-    fun requestAllAppPermissions() {
+    fun onAppReady() {
         activity.runOnUiThread {
-            activity.requestAllAppPermissions()
+            activity.dismissNativeSplash()
         }
     }
 

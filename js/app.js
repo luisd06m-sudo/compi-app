@@ -7690,9 +7690,7 @@ function requestPostTutorialPermissions() {
   if (!window.CompiBackground) return;
   const invoke = () => {
     try {
-      if (typeof window.CompiBackground.requestAllPermissions === "function") {
-        window.CompiBackground.requestAllPermissions();
-      } else if (typeof window.CompiBackground.requestPermissions === "function") {
+      if (typeof window.CompiBackground.requestPermissions === "function") {
         window.CompiBackground.requestPermissions();
       }
       if (typeof window.CompiBackground.syncWithNativeBackground === "function") {
@@ -9029,17 +9027,35 @@ let debtPlanExtraMonthly = 0;
 let lastSplitWhatsAppMessage = "";
 let wrappedHideAmounts = false;
 
+const bootSplashStartedAt = Date.now();
+let bootSplashDismissed = false;
+
 function dismissBootSplash() {
+  if (bootSplashDismissed) return;
+  bootSplashDismissed = true;
   const splash = document.getElementById("appBootSplash");
+
+  // On native Android, MainActivity displays a seamless branded splash from 0ms
+  if (window.CompiNative && typeof window.CompiNative.onAppReady === "function") {
+    if (splash) splash.style.display = "none";
+    try { window.CompiNative.onAppReady(); } catch (_) {}
+    return;
+  }
+
   if (!splash) return;
-  requestAnimationFrame(() => {
-    splash.classList.add("fade-out");
-    setTimeout(() => {
-      if (splash && splash.parentNode) splash.style.display = "none";
-    }, 280);
-  });
+  const elapsed = Date.now() - bootSplashStartedAt;
+  const minHoldMs = 900;
+  const waitMs = Math.max(0, minHoldMs - elapsed);
+  setTimeout(() => {
+    requestAnimationFrame(() => {
+      splash.classList.add("fade-out");
+      setTimeout(() => {
+        if (splash && splash.parentNode) splash.style.display = "none";
+      }, 420);
+    });
+  }, waitMs);
 }
-setTimeout(dismissBootSplash, 1800);
+setTimeout(dismissBootSplash, 2400);
 
 /* --- Point 1: Interactive 2-Face Hero Card (Disponible total <-> Saldo libre) --- */
 function toggleResumenHeroFace() {
