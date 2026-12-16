@@ -786,10 +786,115 @@ test("CompiInsightsV3: Saldo libre, month comparison, debt payoff simulator, car
   assert.ok(wrapped.score >= 70);
 });
 
+test("Smart Capture v3.1: 10-min cross-bank transfer pairing & ATM withdrawal -> Efectivo", () => {
+  const stateObj = {
+    currency: "COP",
+    userName: "Luis",
+    accounts: [
+      { id: "acc_bbva", name: "BBVA", type: "Nómina", balance: 1500000 },
+      { id: "acc_nequi", name: "Nequi", type: "Billetera", balance: 200000 },
+      { id: "acc_cash", name: "Efectivo", type: "Efectivo", balance: 50000 }
+    ],
+    categories: [],
+    movements: []
+  };
 
+  const t0 = 1765800000000;
+  // 1. Cross-bank transfer arriving 7 minutes apart (420s <= 600s)
+  const batch = CompiSmartCapture.processBankPushBatch([
+    { id: "n1", pkg: "com.bbva.bbvacolombia", appName: "BBVA", title: "BBVA", text: "Enviaste $250.000 por Bre-B", timestamp: t0 },
+    { id: "n2", pkg: "com.nequi.MobileApp", appName: "Nequi", title: "Nequi", text: "Recibiste $250.000 por Bre-B", timestamp: t0 + 420000 }
+  ], stateObj, []);
+  assert.equal(batch.acceptedItems.length, 1);
+  assert.equal(batch.acceptedItems[0].kind, "self_transfer");
+  assert.equal(batch.acceptedItems[0].type, "transfer");
+  assert.equal(batch.acceptedItems[0].accountId, "acc_bbva");
+  assert.equal(batch.acceptedItems[0].toAccountId, "acc_nequi");
 
+  // 2. ATM withdrawal automatically paired as transfer to Efectivo
+  const atm = CompiSmartCapture.parseBankPushNotification(
+    { id: "n3", pkg: "com.bbva.bbvacolombia", appName: "BBVA", title: "BBVA", text: "Retiraste $120.000 en cajero automatico", timestamp: t0 + 900000 },
+    stateObj,
+    [],
+    []
+  );
+  assert.equal(atm.accepted, true);
+  assert.equal(atm.expense.kind, "self_transfer");
+  assert.equal(atm.expense.type, "transfer");
+  assert.equal(atm.expense.isAtmWithdrawal, true);
+  assert.equal(atm.expense.accountId, "acc_bbva");
+  assert.equal(atm.expense.toAccountId, "acc_cash");
+});
 
+test("CompiPlanningV31: 1-tap upcoming bills, calendar heavy days, pocket milestones & #project tags", () => {
+  const CompiPlanningV31 = require("../js/services/planningV31.js");
 
+  // 1. Inline #tag extraction
+  const ex = CompiPlanningV31.extractInlineTag("Hotel playa 320k #Cartagena");
+  assert.equal(ex.tag, "Cartagena");
+  assert.equal(ex.cleanedText, "Hotel playa 320k");
 
+  const sampleState = {
+    year: 2026,
+    selectedMonth: 11,
+    period: "q2",
+    periodFrequency: "biweekly",
+    payday1: 15,
+    payday2: 30,
+    accounts: [{ id: "a1", name: "BBVA", balance: 600000 }],
+    categories: [
+      { id: "c_rent", name: "Arriendo", bucket: "necesidades", budget: 500000, isFixed: true, dueDay: 26, paidMonths: {} },
+      { id: "c_net", name: "Internet", bucket: "necesidades", budget: 90000, isFixed: true, dueDay: 28, paidMonths: {} },
+      { id: "c_paid", name: "Celular", bucket: "necesidades", budget: 50000, isFixed: true, dueDay: 16, paidMonths: { "2026-11-q2": "mov_done" } }
+    ],
+    debts: [
+      { id: "d1", name: "Tarjeta Nu", debtType: "card", balance: 800000, quota: 250000, cutDay: 18, dueDay: 27 }
+    ],
+    movements: [
+      { id: "m1", type: "expense", title: "Hotel", amount: 320000, year: 2026, month: 11, period: "q2", day: 16, tag: "Cartagena" },
+      { id: "m2", type: "expense", title: "Vuelos", amount: 480000, year: 2026, month: 11, period: "q2", day: 17, tag: "cartagena" },
+      { id: "m3", type: "transfer", title: "BBVA -> Nequi", amount: 200000, year: 2026, month: 11, period: "q2", day: 16, tag: "Cartagena" }
+    ],
+    tagBudgets: { cartagena: 1000000 }
+  };
 
+  // 2. Upcoming unpaid bills (skips Celular which is paid, includes Arriendo & Internet)
+  const bills = CompiPlanningV31.computeUpcomingBills(sampleState, new Date(2026, 11, 25));
+  assert.equal(bills.length, 2);
+  assert.equal(bills[0].name, "Arriendo");
+  assert.equal(bills[0].status, "soon");
 
+  // 3. Financial Calendar & Heavy Days (days 26-28 bundle Arriendo 500k + Nu 250k + Internet 90k = 840k > 600k balance)
+  const cal = CompiPlanningV31.buildFinancialCalendar(sampleState, 2026, 11);
+  assert.equal(cal.daysInMonth, 31);
+  assert.equal(cal.days[14].hasPayday, true); // day 15
+  assert.equal(cal.days[17].hasDebt, true);   // day 18 cutoff
+  assert.ok(cal.heavyCluster);
+  assert.equal(cal.heavyCluster.startDay, 26);
+  assert.equal(cal.heavyCluster.endDay, 28);
+  assert.equal(cal.heavyCluster.count, 3);
+  assert.equal(cal.heavyCluster.total, 840000);
+  assert.equal(cal.heavyCluster.exceedsBalance, true);
+  assert.equal(cal.heavyCluster.shortfall, 240000);
+
+  // 4. Personal Pocket milestones & biweekly quota
+  const plan = CompiPlanningV31.computePocketPlan(
+    { name: "Viaje", target: 2000000, saved: 1100000, targetDate: "2027-03-16" },
+    "biweekly",
+    new Date(2026, 11, 16)
+  );
+  assert.equal(plan.pct, 55);
+  assert.equal(plan.completed, false);
+  assert.equal(plan.milestones.filter((m) => m.reached).length, 2); // 25% & 50%
+  assert.ok(plan.perCycle > 0);
+  assert.ok(plan.daysLeft >= 85);
+
+  // 5. Tag summaries exclude transfers and aggregate case-insensitively
+  const tags = CompiPlanningV31.buildTagSummaries(sampleState);
+  assert.equal(tags.length, 1);
+  assert.equal(tags[0].key, "cartagena");
+  assert.equal(tags[0].total, 800000);
+  assert.equal(tags[0].count, 2);
+  assert.equal(tags[0].pct, 80);
+  assert.equal(tags[0].overBudget, false);
+});

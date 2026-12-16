@@ -3641,3 +3641,326 @@ body.light-theme .mov-split-cta {
   padding: 6px 0 12px;
   user-select: none;
 }
+
+/* ===== v3.1.0 Transfers, 1-Tap Bills, Financial Calendar, Pocket Milestones & Tags ===== */
+.accounts-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.acc-transfer-cta {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(37, 99, 235, 0.16);
+  color: #93C5FD;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+body.light-theme .acc-transfer-cta {
+  background: rgba(37, 99, 235, 0.10);
+  color: #2563EB;
+}
+.mov-tool-ico-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mov-tool-ico-btn.active {
+  border-color: rgba(59, 130, 246, 0.48);
+  background: rgba(37, 99, 235, 0.16);
+}
+.row-amt.xfer {
+  color: #60A5FA;
+}
+body.light-theme .row-amt.xfer {
+  color: #2563EB;
+}
+.mov-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  margin-left: 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(139, 92, 246, 0.16);
+  color: #C4B5FD;
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  cursor: pointer;
+}
+body.light-theme .mov-tag-pill {
+  background: rgba(124, 58, 237, 0.10);
+  color: #6D28D9;
+  border-color: rgba(124, 58, 237, 0.22);
+}
+.active-tag-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(139, 92, 246, 0.30);
+  font-size: 12px;
+  color: var(--ink);
+}
+.transfer-swap-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -2px 0;
+}
+.transfer-swap-btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 1-Tap Upcoming Bills Card */
+.upcoming-bills-card {
+  background: var(--card);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 20px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.upcoming-bills-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.upcoming-bills-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.upcoming-bill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+}
+.bill-due-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: 5px;
+}
+.bill-due-badge.overdue { background: rgba(244, 63, 94, 0.18); color: #FB7185; }
+.bill-due-badge.today { background: rgba(245, 158, 11, 0.20); color: #FBBF24; }
+.bill-due-badge.soon { background: rgba(59, 130, 246, 0.18); color: #93C5FD; }
+.bill-due-badge.upcoming { background: rgba(148, 163, 184, 0.15); color: var(--ink-soft); }
+body.light-theme .bill-due-badge.overdue { color: #E11D48; }
+body.light-theme .bill-due-badge.today { color: #B45309; }
+body.light-theme .bill-due-badge.soon { color: #2563EB; }
+.bill-pay-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #10B981, #059669);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Financial Calendar Modal */
+.cal-heavy-alert {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.cal-heavy-alert.danger {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.34);
+}
+.cal-weekdays-grid,
+.cal-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.cal-weekday-lbl {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-faint);
+  padding-bottom: 2px;
+}
+.cal-day-cell {
+  min-height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 2px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cal-day-cell.empty {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
+.cal-day-cell.today {
+  border-color: var(--accent);
+}
+.cal-day-cell.selected {
+  background: rgba(37, 99, 235, 0.22);
+  border-color: #3B82F6;
+  color: #FFFFFF;
+}
+body.light-theme .cal-day-cell.selected {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1E3A8A;
+}
+.cal-dots-row {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+  align-items: center;
+}
+.cal-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.cal-dot.pay { background: #10B981; }
+.cal-dot.bill { background: #F59E0B; }
+.cal-dot.debt { background: #F43F5E; }
+.cal-dot.mov { background: #60A5FA; }
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.cal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cal-day-detail {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* Upgraded Pocket Milestones & Quick Quota */
+.pocket-milestones {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.pocket-ms-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--surface-muted);
+  color: var(--ink-faint);
+  border: 1px solid var(--line);
+}
+.pocket-ms-pill.reached {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34D399;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+body.light-theme .pocket-ms-pill.reached {
+  color: #059669;
+}
+.pocket-done-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.20);
+  color: #34D399;
+}
+body.light-theme .pocket-done-badge {
+  color: #059669;
+}
+.pocket-btn.quota {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.36);
+  color: #93C5FD;
+}
+body.light-theme .pocket-btn.quota {
+  background: rgba(37, 99, 235, 0.10);
+  color: #2563EB;
+}
+
+/* Project / Trip Tag Cards */
+.tag-summary-card {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tag-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tag-summary-actions {
+  display: flex;
+  gap: 6px;
+}
+

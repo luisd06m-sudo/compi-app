@@ -135,7 +135,10 @@
         <div>
           <div class="sec-head">
             <span class="sec-title" data-i18n="accounts">Cuentas</span>
-            <span class="sec-meta" id="accountFilterHint">Toca para filtrar · Doble toque edita</span>
+            <div class="accounts-head-right">
+              <button type="button" id="transferAccountsBtn" class="acc-transfer-cta hidden" onclick="openTransferModal()">⇄ Transferir</button>
+              <span class="sec-meta" id="accountFilterHint">Toca para filtrar · Doble toque edita</span>
+            </div>
           </div>
           <div class="accounts-row" id="accountsRow"></div>
         </div>
@@ -166,6 +169,8 @@
 
         <div id="bankPushInboxCard" class="bank-inbox-card hidden"></div>
 
+        <div id="upcomingBillsCard" class="upcoming-bills-card hidden"></div>
+
         <div id="payrollPurposeStrip" class="purpose-margin-card"></div>
 
         <div id="antExpenseAlertStrip" class="ant-alert-strip hidden" onclick="openAntExpensesFromSummary()"></div>
@@ -192,11 +197,14 @@
           <div class="mov-quick-toolbar">
             <div class="mov-search-inline">
               <span class="mov-search-ico" aria-hidden="true">🔍</span>
-              <input id="movementsSearchInput" class="mov-search-field" type="search" placeholder="Buscar por comercio, cuenta o categoría..." oninput="onMovementsSearchInput(this.value)" />
+              <input id="movementsSearchInput" class="mov-search-field" type="search" placeholder="Buscar por comercio, cuenta o #etiqueta..." oninput="onMovementsSearchInput(this.value)" />
               <button type="button" id="movSearchClearBtn" class="mov-search-clear hidden" onclick="clearMovementsSearch()" aria-label="Limpiar">✕</button>
             </div>
+            <button type="button" class="mov-tool-ico-btn" id="calendarEntryBtn" onclick="openFinancialCalendarModal()" title="Calendario" aria-label="Calendario financiero">📅</button>
+            <button type="button" class="mov-tool-ico-btn" id="tagsEntryBtn" onclick="openTagsSummaryModal()" title="Proyectos" aria-label="Viajes y proyectos">🏷️</button>
             <button type="button" class="mov-split-cta" id="splitBillEntryBtn" onclick="openSplitBillModal()">🧾 Dividir</button>
           </div>
+          <div id="activeTagFilterBar" class="active-tag-filter hidden"></div>
           <div id="movementsSearchSummary" class="mov-search-summary hidden"></div>
           <div class="card-box" id="movementsList"></div>
         </div>
@@ -488,6 +496,7 @@
   <script src="./js/services/smartCapture.js"></script>
   <script src="./js/services/antExpenses.js"></script>
   <script src="./js/services/insightsV3.js"></script>
+  <script src="./js/services/planningV31.js"></script>
   <script src="./data/daily-banks.js"></script>
   <script src="./js/app.js"></script>
 </body>

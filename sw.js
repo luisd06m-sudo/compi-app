@@ -1,4 +1,4 @@
-const CACHE_NAME = "compi-pwa-v14";
+const CACHE_NAME = "compi-pwa-v15";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,7 @@ const ASSETS = [
   "./js/services/smartCapture.js",
   "./js/services/antExpenses.js",
   "./js/services/insightsV3.js",
+  "./js/services/planningV31.js",
   "./data/daily-banks.js",
   "./js/app.js",
   "./icons/icon-192.png",

@@ -765,24 +765,41 @@
 
     const accountId = matchBestAccount(bankLabel, stateObj.accounts || []);
 
-    // 4. Detect self-transfer (Own Account A -> Own Account B)
-    let selfTransfer = { isSelf: false, toBank: "", toAccountId: "" };
+    // 4. Detect self-transfer (Own Account A -> Own Account B, including ATM -> Cash/Efectivo)
+    const isAtmWithdrawal = /\b(retiraste|retiro\s+en\s+cajero|retiro\s+por|retiro\s+de|sacaste|cajero\s+automatico|\batm\b|withdrawal)\b/i.test(combinedNorm);
+    let selfTransfer = { isSelf: false, toBank: "", toAccountId: "", isAtm: false };
     if (isTransferLike) {
-      // Rule A: matching incoming receipt at another bank within 180 seconds
+      // Rule A: matching incoming receipt at another bank within 10 minutes (covers Bre-B, Transfiya & PSE delays)
       const matchedInc = (recentIncomes || []).find((inc) =>
         Math.round(Number(inc.amount) || 0) === Math.round(amount) &&
         norm(inc.bankName) !== norm(bankLabel) &&
-        Math.abs(timestamp - (Number(inc.timestamp) || 0)) <= 180000
+        Math.abs(timestamp - (Number(inc.timestamp) || 0)) <= 600000
       );
       if (matchedInc) {
         selfTransfer = {
           isSelf: true,
           toBank: matchedInc.bankName,
-          toAccountId: matchedInc.accountId || matchBestAccount(matchedInc.bankName, stateObj.accounts || [])
+          toAccountId: matchedInc.accountId || matchBestAccount(matchedInc.bankName, stateObj.accounts || []),
+          isAtm: false
         };
       } else {
         // Rule B: recipient name matches user's own name or another owned account name
-        selfTransfer = detectSelfTransferByRecipient(merchant, combinedRaw, bankLabel, stateObj);
+        const byRecipient = detectSelfTransferByRecipient(merchant, combinedRaw, bankLabel, stateObj);
+        selfTransfer = { ...byRecipient, isAtm: false };
+      }
+    }
+    if (!selfTransfer.isSelf && isAtmWithdrawal) {
+      // Rule C: ATM withdrawal -> suggest transfer to user's Cash / Efectivo account
+      const cashAcc = (stateObj.accounts || []).find((a) =>
+        a && a.id !== accountId && /\b(efectivo|cash|dinheiro|現金|contado)\b/i.test(norm(`${a.name || ""} ${a.type || ""}`))
+      );
+      if (cashAcc) {
+        selfTransfer = {
+          isSelf: true,
+          toBank: cashAcc.name,
+          toAccountId: cashAcc.id,
+          isAtm: true
+        };
       }
     }
 
@@ -797,13 +814,14 @@
     const expense = {
       id: notif.id || `bnk_${timestamp}_${Math.random().toString(36).slice(2, 6)}`,
       kind: selfTransfer.isSelf ? "self_transfer" : "expense",
-      type: "expense",
+      type: selfTransfer.isSelf ? "transfer" : "expense",
       title: selfTransfer.isSelf
         ? `${bankLabel} → ${selfTransfer.toBank || merchant}`
         : merchant,
       amount,
       bankName: bankLabel,
       toBankName: selfTransfer.toBank || "",
+      isAtmWithdrawal: Boolean(selfTransfer.isAtm),
       pkg,
       isBreB,
       categoryId: catMatch.categoryId,
@@ -833,7 +851,7 @@
 
   /**
    * Processes a batch of queued bank push notifications together so cross-bank
-   * outgoing + incoming pairs (e.g. Bancolombia -> Nequi via Bre-B within 3 min)
+   * outgoing + incoming pairs (e.g. Bancolombia -> Nequi via Bre-B within 10 min)
    * are automatically reconciled as self-transfers instead of expenses.
    */
   function processBankPushBatch(notifications, stateObj = {}, existingPending = []) {
@@ -860,9 +878,10 @@
         if (
           Math.round(Number(p.amount) || 0) === Math.round(inc.amount) &&
           norm(p.bankName) !== norm(inc.bankName) &&
-          Math.abs((Number(p.timestamp) || 0) - (Number(inc.timestamp) || 0)) <= 180000
+          Math.abs((Number(p.timestamp) || 0) - (Number(inc.timestamp) || 0)) <= 600000
         ) {
           p.kind = "self_transfer";
+          p.type = "transfer";
           p.toBankName = inc.bankName;
           p.toAccountId = inc.accountId || matchBestAccount(inc.bankName, stateObj.accounts || []);
           p.title = `${p.bankName} → ${inc.bankName}`;
