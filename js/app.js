@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.0.2";
+const COMPI_APP_VERSION = "3.0.3";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -9017,17 +9017,18 @@ function toggleResumenHeroFace() {
 function renderSaldoLibreLine() {
   if (!window.CompiInsightsV3) return;
   const info = window.CompiInsightsV3.computeSaldoLibre(state, new Date());
+  const isAvail = resumenHeroFace === "available";
   const faceAvail = document.getElementById("heroFaceAvailable");
   const faceFree = document.getElementById("heroFaceSaldoLibre");
   if (faceAvail && faceFree) {
-    faceAvail.classList.toggle("hidden", resumenHeroFace !== "available");
-    faceFree.classList.toggle("hidden", resumenHeroFace !== "saldo_libre");
+    faceAvail.classList.toggle("hidden", !isAvail);
+    faceFree.classList.toggle("hidden", isAvail);
   }
+  const dotAvail = document.getElementById("heroDotAvail");
+  const dotFree = document.getElementById("heroDotFree");
+  if (dotAvail) dotAvail.classList.toggle("active", isAvail);
+  if (dotFree) dotFree.classList.toggle("active", !isAvail);
 
-  const toSaldoChip = document.getElementById("heroToSaldoChip");
-  if (toSaldoChip) toSaldoChip.textContent = `⇄ ${tx("saldo_libre_lbl")}`;
-  const toAvailChip = document.getElementById("heroToAvailChip");
-  if (toAvailChip) toAvailChip.textContent = `⇄ ${tx("hero_flip_avail")}`;
   const freeTitle = document.getElementById("heroSaldoLibreTitle");
   if (freeTitle) freeTitle.textContent = tx("saldo_libre_lbl");
   const detailBtn = document.getElementById("heroSaldoDetailBtn");
@@ -9057,29 +9058,6 @@ function renderSaldoLibreLine() {
   if (daysLbl) daysLbl.textContent = tx("hero_next_pay_short");
   const daysVal = document.getElementById("heroDaysPaydayVal");
   if (daysVal) daysVal.textContent = `${info.daysUntilNextPayday} d`;
-
-  // Populate Face 1 integrated subtle strip (always visible so user discovers Saldo libre immediately)
-  const el = document.getElementById("saldoLibreLine");
-  if (!el) return;
-  el.classList.remove("hidden", "tight", "neg");
-  if (info.saldoLibre < 0) el.classList.add("neg");
-  else if (info.committedTotal > 0 && info.saldoLibre < info.availableTotal * 0.3) el.classList.add("tight");
-
-  if (info.availableTotal <= 0 && info.committedTotal <= 0) {
-    el.innerHTML = `
-      <span>${escapeHtml(tx("saldo_libre_lbl"))}: <strong>${formatMoney(0)}</strong> · ${escapeHtml(tx("hero_tap_detail"))}</span>
-      <span style="opacity:0.7;">⇄</span>
-    `;
-    return;
-  }
-
-  const dailyPart = info.dailySafeBudget > 0
-    ? ` · ${tx("saldo_libre_per_day").replace("{amt}", formatMoney(info.dailySafeBudget))}`
-    : "";
-  el.innerHTML = `
-    <span>${escapeHtml(tx("saldo_libre_lbl"))}: <strong>${valText}</strong>${escapeHtml(dailyPart)}</span>
-    <span style="opacity:0.7;">⇄</span>
-  `;
 }
 
 function openSaldoLibreModal() {
