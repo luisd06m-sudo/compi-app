@@ -7,15 +7,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -25,6 +30,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -47,6 +55,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
+    private var nativeSplashView: View? = null
+    private var splashShownAtMs: Long = 0L
+    private var nativeSplashDismissed: Boolean = false
     private var activePrintWebView: WebView? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isWebPageReady: Boolean = false
@@ -73,7 +84,9 @@ class MainActivity : AppCompatActivity() {
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { _ -> }
+    ) { granted ->
+        if (granted) NotificationHelper.ensureChannels(this)
+    }
 
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -144,6 +157,7 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        attachNativeSplashOverlay()
         setContentView(rootContainer)
         applySystemBarsTheme(false)
 
@@ -380,16 +394,118 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun attachNativeSplashOverlay() {
+        splashShownAtMs = SystemClock.elapsedRealtime()
+        nativeSplashDismissed = false
+        val density = resources.displayMetrics.density.coerceAtLeast(1f)
+        fun dp(v: Int): Int = (v * density).roundToInt()
+
+        val splash = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#090A0F"))
+            isClickable = true
+            isFocusable = true
+        }
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            alpha = 0f
+            scaleX = 0.88f
+            scaleY = 0.88f
+        }
+
+        val logoView = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        val brandView = TextView(this).apply {
+            text = getString(R.string.app_name)
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+
+        content.addView(logoView, LinearLayout.LayoutParams(dp(86), dp(86)))
+        content.addView(
+            brandView,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(14)
+            }
+        )
+
+        splash.addView(
+            content,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+
+        rootContainer.addView(
+            splash,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        nativeSplashView = splash
+
+        content.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(360L)
+            .start()
+
+        // Safety fallback in case WebView takes unexpectedly long
+        rootContainer.postDelayed({ dismissNativeSplash() }, 2800L)
+    }
+
+    fun dismissNativeSplash() {
+        if (nativeSplashDismissed) return
+        val splash = nativeSplashView ?: return
+        nativeSplashDismissed = true
+
+        val elapsed = SystemClock.elapsedRealtime() - splashShownAtMs
+        val minDisplayMs = 950L
+        val waitMs = (minDisplayMs - elapsed).coerceAtLeast(0L)
+
+        splash.postDelayed({
+            splash.animate()
+                .alpha(0f)
+                .scaleX(1.04f)
+                .scaleY(1.04f)
+                .setDuration(380L)
+                .withEndAction {
+                    try {
+                        rootContainer.removeView(splash)
+                    } catch (_: Exception) {}
+                    if (nativeSplashView === splash) {
+                        nativeSplashView = null
+                    }
+                }
+                .start()
+        }, waitMs)
+    }
+
     fun requestPostNotificationsPermission() {
-        NotificationHelper.ensureChannels(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
+            if (granted) {
+                NotificationHelper.ensureChannels(this)
+            } else {
                 notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
+        } else {
+            NotificationHelper.ensureChannels(this)
         }
     }
 

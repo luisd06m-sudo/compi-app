@@ -203,6 +203,18 @@ test("Background: 80%/100% budget alert detection, deduplication & native sync p
   assert.equal(payload.prefs.streakReminderHour, 20);
   assert.equal(payload.prefs.streakReminderMinute, 30);
   assert.equal(payload.cloud.duoRoomHash.length, 64);
+
+  // Verify post-tutorial notification-only permission helper delegates to native Android bridge
+  let notifCalled = false;
+  const prevNative = globalThis.CompiNative;
+  globalThis.CompiNative = {
+    isNative: () => true,
+    requestNotificationPermission: () => { notifCalled = true; }
+  };
+  const permRes = await CompiBackground.requestPermissions();
+  globalThis.CompiNative = prevNative;
+  assert.equal(permRes, "requested");
+  assert.equal(notifCalled, true);
 });
 
 test("Cloud OAuth: PKCE verifier/challenge, Android & Web Google authorize URLs, and E2EE vault key", async () => {

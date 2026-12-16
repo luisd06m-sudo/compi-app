@@ -21,7 +21,7 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-3.0.3"
+    fun getPlatformInfo(): String = "android-native-3.0.4"
 
     @JavascriptInterface
     fun updateHomeWidget(jsonPayload: String) {
@@ -182,6 +182,13 @@ class CompiBridge(private val activity: MainActivity) {
     fun requestNotificationPermission() {
         activity.runOnUiThread {
             activity.requestPostNotificationsPermission()
+        }
+    }
+
+    @JavascriptInterface
+    fun onAppReady() {
+        activity.runOnUiThread {
+            activity.dismissNativeSplash()
         }
     }
 
