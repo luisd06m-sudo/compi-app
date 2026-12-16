@@ -458,6 +458,7 @@
           const mk = `${Number(m.year) || year}-${typeof m.month === "number" ? m.month : month}-${Number(m.day) || 1}`;
           if (mk !== key) return;
           const amt = Number(m.amount) || 0;
+          if (m.type === "transfer") return;
           if (m.type === "income") inc += amt;
           else if (m.type === "saving") sav += amt;
           else exp += amt;
@@ -481,6 +482,7 @@
           const day = Number(m.day) || r.min;
           if (day < r.min || day > r.max) return;
           const amt = Number(m.amount) || 0;
+          if (m.type === "transfer") return;
           if (m.type === "income") inc += amt;
           else if (m.type === "saving") sav += amt;
           else exp += amt;
@@ -496,6 +498,7 @@
         filtered.forEach((m) => {
           if (m.month !== mIdx) return;
           const amt = Number(m.amount) || 0;
+          if (m.type === "transfer") return;
           if (m.type === "income") inc += amt;
           else if (m.type === "saving") sav += amt;
           else exp += amt;
@@ -519,6 +522,7 @@
           const day = Number(m.day) || 1;
           if (day < w.min || day > w.max) return;
           const amt = Number(m.amount) || 0;
+          if (m.type === "transfer") return;
           if (m.type === "income") inc += amt;
           else if (m.type === "saving") sav += amt;
           else exp += amt;
@@ -534,13 +538,20 @@
     let wantsActual = 0;
     const catTotals = new Map();
 
+    const transferLbl = lang === "en" ? "Transfer" : (lang === "pt" ? "Transferência" : (lang === "ja" ? "振替" : "Transferencia"));
+
     const rows = filtered.map((m) => {
       const amt = Number(m.amount) || 0;
       const cat = m.categoryId ? catById.get(m.categoryId) : null;
       const acc = m.accountId ? accById.get(m.accountId) : null;
-      const catName = cat ? cat.name : (m.type === "saving" ? rt(lang, "savings") : (m.type === "income" ? rt(lang, "type_income") : rt(lang, "no_cat")));
+      const accTo = m.toAccountId ? accById.get(m.toAccountId) : null;
+      const catName = m.type === "transfer"
+        ? transferLbl
+        : (cat ? cat.name : (m.type === "saving" ? rt(lang, "savings") : (m.type === "income" ? rt(lang, "type_income") : rt(lang, "no_cat"))));
       let bucket = "";
-      if (m.type === "income") {
+      if (m.type === "transfer") {
+        bucket = transferLbl;
+      } else if (m.type === "income") {
         totalIncome += amt;
         bucket = rt(lang, "type_income");
       } else if (m.type === "saving") {
@@ -575,14 +586,17 @@
       const my = Number(m.year) || year;
       const mm = typeof m.month === "number" ? m.month : month;
       const md = Number(m.day) || 1;
+      const accLabel = m.type === "transfer" && acc && accTo
+        ? `${acc.name} → ${accTo.name}`
+        : (acc ? acc.name : "—");
       return {
         date: `${String(md).padStart(2, "0")}/${String(mm + 1).padStart(2, "0")}/${my}`,
         title: m.title || catName,
         type: m.type || "expense",
-        typeLabel: m.type === "income" ? rt(lang, "type_income") : (m.type === "saving" ? rt(lang, "type_saving") : rt(lang, "type_expense")),
+        typeLabel: m.type === "transfer" ? transferLbl : (m.type === "income" ? rt(lang, "type_income") : (m.type === "saving" ? rt(lang, "type_saving") : rt(lang, "type_expense"))),
         category: catName,
         bucket,
-        account: acc ? acc.name : "—",
+        account: accLabel,
         amount: amt
       };
     });
@@ -908,7 +922,7 @@
             <td><span class="pill ${escHtml(r.type)}">${escHtml(r.typeLabel)}</span></td>
             <td>${escHtml(r.category)}</td>
             <td>${escHtml(r.account)}</td>
-            <td class="num ${escHtml(r.type)}">${r.type === "income" ? "+" : "-"}${escHtml(formatMoney(r.amount, cur))}</td>
+            <td class="num ${escHtml(r.type)}">${r.type === "income" ? "+" : (r.type === "transfer" ? "⇄ " : "-")}${escHtml(formatMoney(r.amount, cur))}</td>
           </tr>
         `).join("")
       : `<tr><td colspan="6" class="muted" style="text-align:center; padding:16px;">${escHtml(rt(lang, "no_data_period"))}</td></tr>`;
@@ -1343,7 +1357,7 @@
         r.category,
         r.bucket,
         r.account,
-        { v: r.type === "income" ? r.amount : -r.amount, s: 3 }
+        { v: (r.type === "income" || r.type === "transfer") ? r.amount : -r.amount, s: 3 }
       ])
     ];
 

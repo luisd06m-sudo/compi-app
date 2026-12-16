@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.1.0";
+const COMPI_APP_VERSION = "3.2.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -1619,28 +1619,30 @@ function parseFlexibleEntry(raw) {
   const withoutTags = tagExtracted.cleanedText.replace(/#[a-zA-Z0-9_áéíóúñÁÉÍÓÚÑ-]+/g, " ").replace(/\s+/g, " ").trim();
   const norm = normalizeText(withoutTags);
 
-  // Match all numeric tokens (with optional currency symbol and multiplier) and pick the monetary value (last or largest)
-  const tokenRegex = /(?:^|\s)(?:\$|cop|usd|brl|r\$|jpy|¥|eur|€)?\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|mil|lucas|m|millon|millones|palo|palos)?(?=\s|$)/gi;
-  const matches = [...withoutTags.matchAll(tokenRegex)];
-
   let amount = 0;
-  let chosenMatch = null;
-  if (matches.length > 0) {
-    // Prefer token with currency/multiplier or thousands separator, otherwise the last numeric token in the phrase
-    chosenMatch = matches.slice().reverse().find(m => m[2] || /[.,\s]\d{3}/.test(m[1]) || /[\$¥€]/.test(m[0])) || matches[matches.length - 1];
-    const numPart = chosenMatch[1].trim();
-    const unit = normalizeText(chosenMatch[2] || "");
-
-    let base = 0;
-    if (/^\d{1,3}(?:\.\d{3})+$/.test(numPart)) base = Number(numPart.replace(/\./g, ""));
-    else if (/^\d{1,3}(?:,\d{3})+$/.test(numPart)) base = Number(numPart.replace(/,/g, ""));
-    else if (/^\d{1,3}(?:\s\d{3})+$/.test(numPart)) base = Number(numPart.replace(/\s/g, ""));
-    else base = parseFloat(numPart.replace(",", "."));
-
-    if (unit === "k" || unit === "mil" || unit === "lucas") base *= 1000;
-    else if (unit === "m" || unit === "millon" || unit === "millones" || unit === "palo" || unit === "palos") base *= 1000000;
-
-    amount = (state.currency === "COP" || state.currency === "JPY") ? Math.round(base) : Number(base.toFixed(2));
+  let title = withoutTags;
+  if (window.CompiMoneyParser && typeof window.CompiMoneyParser.extractAmountFromPhrase === "function") {
+    const res = window.CompiMoneyParser.extractAmountFromPhrase(withoutTags, state.currency || "COP");
+    amount = res.amount || 0;
+    title = res.cleanedTitle || withoutTags;
+  } else {
+    const tokenRegex = /(?:^|\s)(?:\$|cop|usd|brl|r\$|jpy|¥|eur|€)?\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|mil|lucas|m|millon|millones|palo|palos)?(?=\s|$)/gi;
+    const matches = [...withoutTags.matchAll(tokenRegex)];
+    if (matches.length > 0) {
+      const chosenMatch = matches.slice().reverse().find(m => m[2] || /[.,\s]\d{3}/.test(m[1]) || /[\$¥€]/.test(m[0])) || matches[matches.length - 1];
+      const numPart = chosenMatch[1].trim();
+      const unit = normalizeText(chosenMatch[2] || "");
+      let base = 0;
+      if (/^\d{1,3}(?:\.\d{3})+$/.test(numPart)) base = Number(numPart.replace(/\./g, ""));
+      else if (/^\d{1,3}(?:,\d{3})+$/.test(numPart)) base = Number(numPart.replace(/,/g, ""));
+      else if (/^\d{1,3}(?:\s\d{3})+$/.test(numPart)) base = Number(numPart.replace(/\s/g, ""));
+      else base = parseFloat(numPart.replace(",", "."));
+      if (unit === "k" || unit === "mil" || unit === "lucas") base *= 1000;
+      else if (unit === "m" || unit === "millon" || unit === "millones" || unit === "palo" || unit === "palos") base *= 1000000;
+      amount = (state.currency === "COP" || state.currency === "JPY") ? Math.round(base) : Number(base.toFixed(2));
+      const idx = title.lastIndexOf(chosenMatch[0]);
+      if (idx >= 0) title = (title.slice(0, idx) + " " + title.slice(idx + chosenMatch[0].length));
+    }
   }
 
   const isIncome = /\b(bono|bonos|nomina|salario|sueldo|prima|ingreso|ingresos|quincena|pago recibido|me pagaron|recibi|ganancia|reembolso|extra|income|salary|bonus|receita|salario)\b/.test(norm);
@@ -1661,11 +1663,6 @@ function parseFlexibleEntry(raw) {
     if (!matchedCat && isSaving) matchedCat = state.categories.find(c => c.bucket === "ahorros");
   }
 
-  let title = withoutTags;
-  if (chosenMatch) {
-    const idx = title.lastIndexOf(chosenMatch[0]);
-    if (idx >= 0) title = (title.slice(0, idx) + " " + title.slice(idx + chosenMatch[0].length));
-  }
   title = title.replace(/\s+/g, " ").replace(/^[-–:.,\s]+|[-–:.,\s]+$/g, "").trim();
 
   if (!title) {
@@ -1831,7 +1828,7 @@ function openMovementModal(defaultType = "expense", movId = null, prefill = {}) 
           <button type="button" class="chip" onclick="applyBonusSavePercent(50)">${t("bonus_50_save")}</button>
           <button type="button" class="chip" onclick="applyBonusSavePercent(20)">${t("bonus_20_save")}</button>
         </div>
-        <input id="bonusSaveAmt" class="input" type="text" inputmode="decimal" placeholder="${t("bonus_custom_save_ph")}" oninput="updateBonusDistPreview()" />
+        <input id="bonusSaveAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("bonus_custom_save_ph")}" oninput="updateBonusDistPreview()" />
         ${state.duoGoals.length ? `<select id="bonusDuoGoal" class="select">${goalOptions}</select>` : ""}
       </div>
     `
@@ -1881,7 +1878,7 @@ function openMovementModal(defaultType = "expense", movId = null, prefill = {}) 
     <div class="field-group">
       <input id="movTitle" class="input" type="text" placeholder="${t("mov_title_ph")}" value="${escapeHtml(initialTitle)}" oninput="onMovTitleInput(this.value)" onkeydown="if(event.key==='Enter') document.getElementById('movAmount').focus()" />
       <div class="${state.periodFrequency === "monthly" ? "" : "row-2"}">
-        <input id="movAmount" class="input" type="text" inputmode="decimal" placeholder="${t("mov_amount_ph")}" value="${mov ? mov.amount : (prefill.amount || "")}" oninput="updateBonusDistPreview()" onkeydown="if(event.key==='Enter') saveMovement('${mov ? mov.id : ""}')" />
+        <input id="movAmount" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("mov_amount_ph")}" value="${mov ? mov.amount : (prefill.amount || "")}" oninput="updateBonusDistPreview()" onkeydown="if(event.key==='Enter') saveMovement('${mov ? mov.id : ""}')" />
         <select id="movPeriod" class="select ${state.periodFrequency === "monthly" ? "hidden" : ""}">
           <option value="q1" ${defaultPeriod === "q1" ? "selected" : ""}>${t("payroll_1")}</option>
           <option value="q2" ${defaultPeriod === "q2" ? "selected" : ""}>${t("payroll_2")}</option>
@@ -1996,9 +1993,50 @@ function updateBonusDistPreview() {
 function parseRawNumberInput(valStr) {
   const cleaned = String(valStr || "").trim();
   if (!cleaned) return 0;
+  if (window.CompiMoneyParser && typeof window.CompiMoneyParser.parseAmount === "function") {
+    return window.CompiMoneyParser.parseAmount(cleaned, state.currency || "COP");
+  }
   const parsed = parseFlexibleEntry(`x ${cleaned}`);
   return parsed.amount || Math.abs(Number(cleaned.replace(/\./g, "").replace(",", ".")) || 0);
 }
+
+function updateLiveMoneyPreviewForInput(inputEl) {
+  if (!inputEl || !inputEl.parentNode) return;
+  const parent = inputEl.parentElement;
+  const isGridChild = Boolean(parent && (parent.classList.contains("row-2") || parent.classList.contains("row-3")));
+  const anchor = isGridChild ? parent : inputEl;
+  const key = inputEl.id || "money";
+  const raw = String(inputEl.value || "").trim();
+  let badge = anchor.nextElementSibling &&
+    anchor.nextElementSibling.classList.contains("money-live-preview") &&
+    anchor.nextElementSibling.getAttribute("data-preview-for") === key
+    ? anchor.nextElementSibling
+    : null;
+  if (!raw) {
+    if (badge) badge.remove();
+    return;
+  }
+  const val = parseRawNumberInput(raw);
+  if (!val || val <= 0) {
+    if (badge) badge.remove();
+    return;
+  }
+  if (!badge) {
+    badge = document.createElement("span");
+    badge.className = "money-live-preview";
+    badge.setAttribute("data-preview-for", key);
+    badge.setAttribute("aria-live", "polite");
+    anchor.insertAdjacentElement("afterend", badge);
+  }
+  badge.textContent = `= ${formatMoney(val)}`;
+}
+
+document.addEventListener("input", (ev) => {
+  const target = ev && ev.target;
+  if (target && target.matches && target.matches("input[data-money-input='1']")) {
+    updateLiveMoneyPreviewForInput(target);
+  }
+});
 
 function syncLinkedRecordOnEditOrDelete(mov, newAmount = 0) {
   let touchedDuo = false;
@@ -2241,7 +2279,7 @@ function quickAllocatePayrollSavings(amountToSave) {
     </div>
     <div class="field-group">
       <label class="row-sub">${escapeHtml(tx("pockets_amount_lbl"))}</label>
-      <input id="payrollSaveAmtInput" class="input" type="text" inputmode="decimal" value="${amt}" />
+      <input id="payrollSaveAmtInput" class="input" type="text" inputmode="text" data-money-input="1" value="${amt}" />
       ${state.accounts.length ? `
         <label class="row-sub">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
         <select id="payrollSaveAccSelect" class="select">${accOptions}</select>
@@ -2434,7 +2472,8 @@ function togglePayrollCycle() {
     saveState();
     return;
   }
-  if (!hasSecondPayrollIncome(state.year, state.selectedMonth)) {
+  const hasQ2Cats = Array.isArray(state.categories) && state.categories.some(c => c && c.payrollScope === "q2");
+  if (!hasSecondPayrollIncome(state.year, state.selectedMonth) && !hasQ2Cats) {
     showQuickToast(t("no_movements"), () => openMovementModal("income"));
     return;
   }
@@ -2516,7 +2555,7 @@ function openAccountModal(accId = null) {
           <option value="Efectivo" ${acc && acc.type === "Efectivo" ? "selected" : ""}>${escapeHtml(translateAccountType("Efectivo"))}</option>
           <option value="Ahorros" ${acc && acc.type === "Ahorros" ? "selected" : ""}>${escapeHtml(translateAccountType("Ahorros"))}</option>
         </select>
-        <input id="accBalance" class="input" type="text" inputmode="decimal" placeholder="${t("acc_bal_ph")}" value="${acc ? acc.balance : ""}" />
+        <input id="accBalance" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("acc_bal_ph")}" value="${acc ? acc.balance : ""}" />
       </div>
       <button class="btn-dark" onclick="saveAccount('${acc ? acc.id : ""}')">${t("save_btn")}</button>
       ${acc ? `<button class="btn-danger" onclick="deleteAccount('${acc.id}')">${t("delete_btn")}</button>` : ""}
@@ -2594,12 +2633,35 @@ function applyRollover(key, amount) {
 }
 
 /* Categories */
+function selectCatPayrollScope(scope) {
+  const safeScope = (scope === "q1" || scope === "q2") ? scope : "both";
+  const hidden = document.getElementById("catPayrollScopeVal");
+  if (hidden) hidden.value = safeScope;
+  ["both", "q1", "q2"].forEach(k => {
+    const btn = document.getElementById(`catScopeBtn_${k}`);
+    if (btn) btn.classList.toggle("active", k === safeScope);
+  });
+  const repeatLbl = document.getElementById("catRepeatLabel");
+  if (repeatLbl && state.periodFrequency !== "monthly") {
+    repeatLbl.textContent = safeScope === "both"
+      ? tx("repeat_next_biweekly_lbl")
+      : tx("repeat_monthly_payroll_lbl");
+  }
+}
+
 function openCategoryModal(catId = null) {
   const cat = catId ? state.categories.find(c => c.id === catId) : null;
   const bucket = cat ? cat.bucket : state.budgetBucket;
+  const isBiweekly = state.periodFrequency !== "monthly";
+  const scopeInitial = (cat && (cat.payrollScope === "q1" || cat.payrollScope === "q2")) ? cat.payrollScope : "both";
   const repeatVal = cat ? (cat.repeatNextMonths !== false) : (state.categoryRepeatDefault !== false);
   const isFixedInitial = Boolean(cat && cat.isFixed);
   const dueDayInitial = cat && cat.dueDay ? cat.dueDay : "";
+  const fixedOptionLabel = isBiweekly ? tx("fixed_short_lbl") : t("fixed_monthly_lbl");
+  const repeatLabelText = !isBiweekly
+    ? t("repeat_next_months_lbl")
+    : (scopeInitial === "both" ? tx("repeat_next_biweekly_lbl") : tx("repeat_monthly_payroll_lbl"));
+
   showModalHtml(`
     <div class="modal-head">
       <span class="modal-title">${cat ? t("edit_category_title") : t("new_category_title")}</span>
@@ -2613,18 +2675,29 @@ function openCategoryModal(catId = null) {
       </select>
       <input id="catName" class="input" type="text" placeholder="${t("cat_name_ph")}" value="${cat ? escapeHtml(cat.name) : ""}" />
       <div class="row-2">
-        <input id="catAmount" class="input" type="text" inputmode="decimal" placeholder="${t("budget_cut")}" value="${cat ? cat.budget : ""}" />
+        <input id="catAmount" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("budget_cut")}" value="${cat ? cat.budget : ""}" />
         <select id="catRecurrence" class="select" onchange="document.getElementById('catDueDayWrap').classList.toggle('hidden', this.value !== 'fixed')">
           <option value="variable" ${!isFixedInitial ? "selected" : ""}>${t("variable_lbl")}</option>
-          <option value="fixed" ${isFixedInitial ? "selected" : ""}>${t("fixed_monthly_lbl")}</option>
+          <option value="fixed" ${isFixedInitial ? "selected" : ""}>${escapeHtml(fixedOptionLabel)}</option>
         </select>
       </div>
+      ${isBiweekly ? `
+        <div>
+          <label class="field-label">${escapeHtml(tx("cat_scope_lbl"))}</label>
+          <input id="catPayrollScopeVal" type="hidden" value="${scopeInitial}" />
+          <div class="segmented cols-3">
+            <button type="button" id="catScopeBtn_both" class="seg-btn ${scopeInitial === "both" ? "active" : ""}" onclick="selectCatPayrollScope('both')">${escapeHtml(tx("cat_scope_both"))}</button>
+            <button type="button" id="catScopeBtn_q1" class="seg-btn ${scopeInitial === "q1" ? "active" : ""}" onclick="selectCatPayrollScope('q1')">${escapeHtml(tx("cat_scope_q1"))}</button>
+            <button type="button" id="catScopeBtn_q2" class="seg-btn ${scopeInitial === "q2" ? "active" : ""}" onclick="selectCatPayrollScope('q2')">${escapeHtml(tx("cat_scope_q2"))}</button>
+          </div>
+        </div>
+      ` : ""}
       <div id="catDueDayWrap" class="${isFixedInitial ? "" : "hidden"}">
         <span class="sec-meta">${t("pay_day_lbl")} (1-31)</span>
         <input id="catDueDay" class="input" type="number" min="1" max="31" placeholder="1 - 31" value="${dueDayInitial}" />
       </div>
       <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${t("repeat_next_months_lbl")}</span>
+        <span id="catRepeatLabel" style="font-size:13px; color:var(--ink-soft);">${escapeHtml(repeatLabelText)}</span>
         <label class="switch">
           <input id="catRepeatNext" type="checkbox" ${repeatVal ? "checked" : ""} />
           <span class="slider"></span>
@@ -2644,11 +2717,19 @@ function saveCategory(catId) {
   const rawDue = Number(document.getElementById("catDueDay")?.value || 0);
   const dueDay = isFixed && rawDue >= 1 && rawDue <= 31 ? Math.round(rawDue) : (isFixed ? 1 : 0);
   const repeatNextMonths = Boolean(document.getElementById("catRepeatNext").checked);
+  const scopeInput = document.getElementById("catPayrollScopeVal");
+  const rawScope = scopeInput ? scopeInput.value : null;
   if (!name) return;
   if (catId) {
     const c = state.categories.find(x => x.id === catId);
-    if (c) Object.assign(c, { bucket, name, budget, isFixed, dueDay, repeatNextMonths });
+    if (c) {
+      const payrollScope = rawScope
+        ? ((rawScope === "q1" || rawScope === "q2") ? rawScope : "both")
+        : (c.payrollScope || "both");
+      Object.assign(c, { bucket, name, budget, isFixed, dueDay, repeatNextMonths, payrollScope });
+    }
   } else {
+    const payrollScope = (rawScope === "q1" || rawScope === "q2") ? rawScope : "both";
     state.categories.push({
       id: uid("cat"),
       bucket,
@@ -2657,8 +2738,10 @@ function saveCategory(catId) {
       isFixed,
       dueDay,
       repeatNextMonths,
+      payrollScope,
       createdYear: state.year,
       createdMonth: state.selectedMonth,
+      createdPeriod: state.period,
       paidMonths: {}
     });
   }
@@ -2674,10 +2757,17 @@ function deleteCategory(catId) {
 
 function isCategoryActiveInSelectedMonth(cat) {
   if (!cat) return false;
+  const isBiweekly = state.periodFrequency !== "monthly";
+  if (isBiweekly && (cat.payrollScope === "q1" || cat.payrollScope === "q2") && cat.payrollScope !== state.period) {
+    return false;
+  }
   if (cat.repeatNextMonths === false && cat.createdYear !== undefined && cat.createdMonth !== undefined) {
     const curIdx = state.year * 12 + state.selectedMonth;
     const origIdx = Number(cat.createdYear) * 12 + Number(cat.createdMonth);
     if (curIdx > origIdx) return false;
+    if (isBiweekly && curIdx === origIdx && (!cat.payrollScope || cat.payrollScope === "both") && cat.createdPeriod && state.period !== cat.createdPeriod) {
+      return false;
+    }
   }
   return true;
 }
@@ -2748,7 +2838,7 @@ function openDebtModal(debtId = null, forcedType = null) {
       </select>
       <input id="debtName" class="input" type="text" placeholder="${t("debt_name_ph")}" value="${d ? d.name : ""}" />
       <div id="debtAmountRow" class="${isLent ? "" : "row-2"}">
-        <input id="debtTotalAmount" class="input" type="text" inputmode="decimal" placeholder="${t("debt_total_amount_ph")}" value="${totalVal}" oninput="updateDebtPreviewCalc()" />
+        <input id="debtTotalAmount" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("debt_total_amount_ph")}" value="${totalVal}" oninput="updateDebtPreviewCalc()" />
         <input id="debtInstallments" class="input ${isLent ? "hidden" : ""}" type="number" min="1" max="120" placeholder="${t("debt_installments_ph")}" value="${instVal}" oninput="updateDebtPreviewCalc()" />
       </div>
       <div class="folded-account-bar">
@@ -2756,7 +2846,7 @@ function openDebtModal(debtId = null, forcedType = null) {
         <button type="button" id="debtOpenPaidBtn" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="openDebtPaidEditor()">${actionBtnLabel}</button>
       </div>
       <div id="debtPaidWrap" class="${hasInitialPaid ? "" : "hidden"}" style="flex-direction:column; gap:6px;">
-        <input id="debtAlreadyPaid" class="input" type="text" inputmode="decimal" placeholder="${t("debt_already_paid_ph")}" value="${paidVal}" oninput="updateDebtPreviewCalc()" />
+        <input id="debtAlreadyPaid" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("debt_already_paid_ph")}" value="${paidVal}" oninput="updateDebtPreviewCalc()" />
         <div id="debtQuotaChips" class="chips-wrap hidden" style="margin-top:0;"></div>
       </div>
       <div id="debtDatesRow" class="${debtType === "card" ? "row-2" : ""} ${isPeer ? "hidden" : ""}">
@@ -2910,7 +3000,7 @@ function openCardPurchaseModal(debtId) {
     </div>
     <div class="field-group">
       <input id="cardBuyTitle" class="input" type="text" placeholder="${t("card_buy_title_ph")}" />
-      <input id="cardBuyAmt" class="input" type="text" inputmode="decimal" placeholder="${t("debt_total_amount_ph")}" />
+      <input id="cardBuyAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("debt_total_amount_ph")}" />
       <button class="btn-dark" onclick="confirmCardPurchase('${d.id}')">${t("save_btn")}</button>
     </div>
   `);
@@ -2959,7 +3049,7 @@ function openPayDebtModal(debtId) {
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="payDebtAmt" class="input" type="text" inputmode="decimal" value="${Math.min(d.quota || d.balance, d.balance)}" />
+      <input id="payDebtAmt" class="input" type="text" inputmode="text" data-money-input="1" value="${Math.min(d.quota || d.balance, d.balance)}" />
       <select id="payDebtAcc" class="select">${accOptions}</select>
       <button class="btn-dark" onclick="confirmPayDebt('${d.id}')">${t("save_btn")}</button>
     </div>
@@ -3054,10 +3144,10 @@ function openGoalModal(goalId = null) {
         `).join("")}
       </div>
       <input id="goalTitle" class="input" type="text" placeholder="${t("goal_title_ph")}" value="${g ? escapeHtml(g.title) : ""}" />
-      <input id="goalTarget" class="input" type="text" inputmode="decimal" placeholder="${t("goal_target_ph")}" value="${g ? g.target : ""}" />
+      <input id="goalTarget" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("goal_target_ph")}" value="${g ? g.target : ""}" />
       <label class="row-sub">${escapeHtml(tx("duo_goal_date_lbl"))}</label>
       <input id="goalTargetDate" class="input" type="date" value="${g && g.targetDate ? escapeHtml(g.targetDate) : ""}" />
-      <input id="goalQuickAmt" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("duo_goal_quick_lbl"))}" value="${g && g.quickAmount ? g.quickAmount : ""}" />
+      <input id="goalQuickAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("duo_goal_quick_lbl"))}" value="${g && g.quickAmount ? g.quickAmount : ""}" />
       <button type="button" class="btn-dark" onclick="saveGoal('${g ? g.id : ""}')">${t("save_btn")}</button>
       ${g ? `<button type="button" class="btn-outline block" onclick="toggleDuoGoalCompleted('${g.id}')">${escapeHtml(g.completed ? tx("duo_goal_reopen") : tx("duo_goal_mark_done"))}</button>` : ""}
       ${g ? `<button type="button" class="btn-danger" onclick="deleteGoal('${g.id}')">${t("delete_btn")}</button>` : ""}
@@ -3123,7 +3213,7 @@ function openContributeModal(goalId, presetAmount = 0) {
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="contribAmt" class="input" type="text" inputmode="decimal" placeholder="${t("contrib_amt_ph")}" value="${defaultAmt}" />
+      <input id="contribAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("contrib_amt_ph")}" value="${defaultAmt}" />
       ${accSelectHtml}
       <input id="contribNote" class="input" type="text" maxlength="90" placeholder="${escapeHtml(tx("duo_goal_note_ph"))}" />
       <button type="button" class="btn-dark" onclick="saveContribution('${g.id}')">${t("save_btn")}</button>
@@ -3192,7 +3282,7 @@ function openDuoWithdrawModal(goalId) {
     </div>
     <div class="field-group">
       <div class="row-sub">${escapeHtml(g.title)} · <strong>${formatMoney(saved)}</strong></div>
-      <input id="duoWithdrawAmt" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" />
+      <input id="duoWithdrawAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" />
       ${accSelectHtml}
       <input id="duoWithdrawNote" class="input" type="text" maxlength="90" placeholder="${escapeHtml(tx("duo_goal_note_ph"))}" />
       <div id="duoWithdrawErr" class="row-sub hidden" style="color:var(--red);"></div>
@@ -3780,7 +3870,18 @@ const SETTINGS_EXTRA_I18N = {
     tags_filter_lbl: "Mostrando #{tag}",
     tags_clear_btn: "Quitar filtro",
     tags_count_lbl: "{n} registros",
-    debt_plan_empty_hint: "Al agregar una tarjeta o préstamo, aquí se activa tu plan para salir de deudas y el semáforo de fecha de corte."
+    debt_plan_empty_hint: "Al agregar una tarjeta o préstamo, aquí se activa tu plan para salir de deudas y el semáforo de fecha de corte.",
+    fixed_short_lbl: "Fijo",
+    cat_scope_lbl: "Cuándo aplica",
+    cat_scope_both: "Ambas quincenas",
+    cat_scope_both_short: "Ambas",
+    cat_scope_q1: "Solo Nómina 1",
+    cat_scope_q2: "Solo Nómina 2",
+    repeat_next_biweekly_lbl: "Repetir en próximas quincenas",
+    repeat_monthly_payroll_lbl: "Repetir cada mes en esta nómina",
+    repeat_cats_default_biweekly_lbl: "Repetir categorías en próximas quincenas por defecto",
+    reports_export_short: "Exportar",
+    new_loan_btn: "+ Nuevo préstamo"
   },
   en: {
     auth_signin_tab: "Sign in",
@@ -4156,7 +4257,18 @@ const SETTINGS_EXTRA_I18N = {
     tags_filter_lbl: "Showing #{tag}",
     tags_clear_btn: "Clear filter",
     tags_count_lbl: "{n} entries",
-    debt_plan_empty_hint: "Add a credit card or loan to unlock your debt payoff plan and cutoff date advisor."
+    debt_plan_empty_hint: "Add a credit card or loan to unlock your debt payoff plan and cutoff date advisor.",
+    fixed_short_lbl: "Fixed",
+    cat_scope_lbl: "Applies to",
+    cat_scope_both: "Both paydays",
+    cat_scope_both_short: "Both",
+    cat_scope_q1: "Payroll 1 only",
+    cat_scope_q2: "Payroll 2 only",
+    repeat_next_biweekly_lbl: "Repeat in upcoming paydays",
+    repeat_monthly_payroll_lbl: "Repeat monthly on this payroll",
+    repeat_cats_default_biweekly_lbl: "Repeat categories in upcoming paydays by default",
+    reports_export_short: "Export",
+    new_loan_btn: "+ New loan"
   },
   pt: {
     auth_signin_tab: "Entrar",
@@ -4532,7 +4644,18 @@ const SETTINGS_EXTRA_I18N = {
     tags_filter_lbl: "Mostrando #{tag}",
     tags_clear_btn: "Limpar filtro",
     tags_count_lbl: "{n} registros",
-    debt_plan_empty_hint: "Ao adicionar um cartão ou empréstimo, seu plano de quitação e semáforo de fechamento são ativados aqui."
+    debt_plan_empty_hint: "Ao adicionar um cartão ou empréstimo, seu plano de quitação e semáforo de fechamento são ativados aqui.",
+    fixed_short_lbl: "Fixo",
+    cat_scope_lbl: "Quando aplica",
+    cat_scope_both: "Ambas quinzenas",
+    cat_scope_both_short: "Ambas",
+    cat_scope_q1: "Só 1ª quinzena",
+    cat_scope_q2: "Só 2ª quinzena",
+    repeat_next_biweekly_lbl: "Repetir nas próximas quinzenas",
+    repeat_monthly_payroll_lbl: "Repetir todo mês nesta quinzena",
+    repeat_cats_default_biweekly_lbl: "Repetir categorias nas próximas quinzenas por padrão",
+    reports_export_short: "Exportar",
+    new_loan_btn: "+ Novo empréstimo"
   },
   ja: {
     auth_signin_tab: "ログイン",
@@ -4908,7 +5031,18 @@ const SETTINGS_EXTRA_I18N = {
     tags_filter_lbl: "#{tag} を表示中",
     tags_clear_btn: "解除",
     tags_count_lbl: "{n}件",
-    debt_plan_empty_hint: "カードやローンを追加すると、完済プランと締め日ガイドが自動的に表示されます。"
+    debt_plan_empty_hint: "カードやローンを追加すると、完済プランと締め日ガイドが自動的に表示されます。",
+    fixed_short_lbl: "固定",
+    cat_scope_lbl: "適用サイクル",
+    cat_scope_both: "両方の給料日",
+    cat_scope_both_short: "両方",
+    cat_scope_q1: "第1回のみ",
+    cat_scope_q2: "第2回のみ",
+    repeat_next_biweekly_lbl: "次回以降のサイクルも繰り返す",
+    repeat_monthly_payroll_lbl: "毎月この給料日で繰り返す",
+    repeat_cats_default_biweekly_lbl: "次回以降のサイクルもカテゴリを引き継ぐ",
+    reports_export_short: "出力",
+    new_loan_btn: "+ 新規貸借"
   }
 };
 
@@ -5146,7 +5280,7 @@ function openSettingsModal(resetDraft = true) {
         </label>
       </div>
       <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${dt("repeat_cats_default_lbl")}</span>
+        <span style="font-size:13px; color:var(--ink-soft);">${d.periodFrequency === "monthly" ? dt("repeat_cats_default_lbl") : escapeHtml(st("repeat_cats_default_biweekly_lbl"))}</span>
         <label class="switch">
           <input id="setRepeatCatsDefault" type="checkbox" ${d.categoryRepeatDefault !== false ? "checked" : ""} />
           <span class="slider"></span>
@@ -5291,12 +5425,17 @@ function openSettingsModal(resetDraft = true) {
 
 let activeReportPeriod = "monthly";
 
-function openFinancialReportModal(period = null) {
+function openContextualFinancialReport() {
+  const targetPeriod = annualViewMode === "monthly" ? "monthly" : "annual";
+  openFinancialReportModal(targetPeriod, true);
+}
+
+function openFinancialReportModal(period = null, contextualOnly = false) {
   if (!window.CompiReports) return;
   if (period) {
     activeReportPeriod = period;
-  } else if (state.activeTab === "anual" && annualViewMode === "annual") {
-    activeReportPeriod = "annual";
+  } else if (state.activeTab === "anual") {
+    activeReportPeriod = annualViewMode === "monthly" ? "monthly" : "annual";
   } else {
     activeReportPeriod = activeReportPeriod || "monthly";
   }
@@ -5305,7 +5444,6 @@ function openFinancialReportModal(period = null) {
   const hasMovs = Array.isArray(report.movements) && report.movements.length > 0;
   const scoreClass = !hasMovs ? "" : (report.healthScore >= 70 ? "good" : (report.healthScore >= 50 ? "warn" : "alert"));
   const scoreLabel = hasMovs ? `${report.healthScore}/100 · ${report.healthGrade}` : `—/100`;
-  const isNativeApp = Boolean(window.CompiNative && typeof window.CompiNative.exportReportPdf === "function");
 
   const rawSplitSum = report.split.needs.actual + report.split.wants.actual + report.split.savings.actual;
   const wNeeds = rawSplitSum > 0 ? Math.round((report.split.needs.actual / rawSplitSum) * 100) : 0;
@@ -5319,6 +5457,15 @@ function openFinancialReportModal(period = null) {
     </div>
   `).join("");
 
+  const periodTabsHtml = contextualOnly ? "" : `
+    <div class="segmented cols-4">
+      <button type="button" class="seg-btn ${activeReportPeriod === "weekly" ? "active" : ""}" onclick="openFinancialReportModal('weekly', false)">${escapeHtml(tx("report_period_weekly"))}</button>
+      <button type="button" class="seg-btn ${activeReportPeriod === "biweekly" ? "active" : ""}" onclick="openFinancialReportModal('biweekly', false)">${escapeHtml(tx("report_period_biweekly"))}</button>
+      <button type="button" class="seg-btn ${activeReportPeriod === "monthly" ? "active" : ""}" onclick="openFinancialReportModal('monthly', false)">${escapeHtml(tx("report_period_monthly"))}</button>
+      <button type="button" class="seg-btn ${activeReportPeriod === "annual" ? "active" : ""}" onclick="openFinancialReportModal('annual', false)">${escapeHtml(tx("report_period_annual"))}</button>
+    </div>
+  `;
+
   showModalHtml(`
     <div class="modal-head">
       <span class="modal-title">${escapeHtml(tx("reports_modal_title"))}</span>
@@ -5327,12 +5474,7 @@ function openFinancialReportModal(period = null) {
     <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.45;">
       ${escapeHtml(tx("reports_modal_sub"))}
     </p>
-    <div class="segmented cols-4">
-      <button type="button" class="seg-btn ${activeReportPeriod === "weekly" ? "active" : ""}" onclick="openFinancialReportModal('weekly')">${escapeHtml(tx("report_period_weekly"))}</button>
-      <button type="button" class="seg-btn ${activeReportPeriod === "biweekly" ? "active" : ""}" onclick="openFinancialReportModal('biweekly')">${escapeHtml(tx("report_period_biweekly"))}</button>
-      <button type="button" class="seg-btn ${activeReportPeriod === "monthly" ? "active" : ""}" onclick="openFinancialReportModal('monthly')">${escapeHtml(tx("report_period_monthly"))}</button>
-      <button type="button" class="seg-btn ${activeReportPeriod === "annual" ? "active" : ""}" onclick="openFinancialReportModal('annual')">${escapeHtml(tx("report_period_annual"))}</button>
-    </div>
+    ${periodTabsHtml}
 
     <div class="report-preview-box">
       <div class="report-preview-head">
@@ -5372,9 +5514,6 @@ function openFinancialReportModal(period = null) {
 
     <div class="field-group">
       <button type="button" class="btn-dark" onclick="exportFinancialReportPdf()">${escapeHtml(tx("report_export_pdf"))}</button>
-      ${isNativeApp ? `
-        <button type="button" class="btn-outline block" onclick="exportFinancialReportXlsx(true)">${escapeHtml(tx("report_open_sheets"))}</button>
-      ` : ""}
       <button type="button" class="btn-outline block" onclick="exportFinancialReportXlsx(false)">${escapeHtml(tx("report_export_excel"))}</button>
     </div>
   `);
@@ -6289,7 +6428,8 @@ function render() {
   const now = new Date();
   const hour = now.getHours();
   const greetLead = hour < 12 ? t("greet_morning") : (hour < 19 ? t("greet_afternoon") : t("greet_evening"));
-  const dateStr = now.toLocaleDateString(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" });
+  const rawDateStr = now.toLocaleDateString(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" });
+  const dateStr = rawDateStr ? rawDateStr.charAt(0).toUpperCase() + rawDateStr.slice(1) : "";
   document.getElementById("greetingDate").textContent = dateStr;
   const cleanName = (state.userName || "").trim();
   document.getElementById("greetingTitle").textContent = cleanName ? `${greetLead}, ${cleanName}` : greetLead;
@@ -6707,12 +6847,20 @@ function renderPresupuesto() {
     const pct = c.budget > 0 ? Math.min(100, Math.round((spent / c.budget) * 100)) : 0;
     const isPaid = c.isFixed && c.paidMonths && c.paidMonths[getFixedPaidKey()];
     const barCls = c.bucket === "ahorros" ? "ok" : (pct >= 100 ? "over" : (state.alert80 && pct >= 80) ? "warn" : "");
+    const isBiweekly = state.periodFrequency !== "monthly";
+    const scopeChip = isBiweekly
+      ? (c.payrollScope === "q1" ? t("payroll_1") : (c.payrollScope === "q2" ? t("payroll_2") : tx("cat_scope_both_short")))
+      : "";
+    const dueChip = c.dueDay ? `${t("pay_day_lbl")} ${c.dueDay}` : "";
+    const fixedMeta = isBiweekly
+      ? [tx("fixed_short_lbl"), scopeChip, dueChip].filter(Boolean).join(" · ")
+      : [t("fixed_monthly_lbl"), dueChip].filter(Boolean).join(" · ");
     return `
       <div class="cat-item" onclick="openCategoryModal('${c.id}')">
         <div class="cat-top"><span class="cat-name">${escapeHtml(c.name)}</span><span class="cat-cap">${formatMoney(c.budget)}</span></div>
         <div class="bar-track"><div class="bar-fill ${barCls}" style="width:${pct}%"></div></div>
         <div class="cat-bottom">
-          <span>${c.isFixed ? t("fixed_monthly_lbl") : `${formatMoney(spent)} · ${t("left")} ${formatMoney(Math.max(0, c.budget - spent))}`}</span>
+          <span>${c.isFixed ? escapeHtml(fixedMeta) : `${formatMoney(spent)} · ${t("left")} ${formatMoney(Math.max(0, c.budget - spent))}`}</span>
           ${c.isFixed ? `<button class="status-pill ${isPaid ? "paid" : "pay"}" onclick="toggleFixedPaid('${c.id}', event)">${isPaid ? t("paid_badge") : t("pay_btn")}</button>` : ""}
         </div>
       </div>
@@ -6741,7 +6889,7 @@ function openAffordabilityModal(wishId = null) {
     </div>
     <div class="field-group">
       <input id="affordTitleInput" class="input" type="text" placeholder="${escapeHtml(tx("afford_item_ph"))}" value="${existing ? escapeHtml(existing.title) : ""}" />
-      <input id="affordPriceInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("afford_price_ph"))}" value="${existing ? String(existing.price) : ""}" oninput="updateAffordabilityPreview()" />
+      <input id="affordPriceInput" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("afford_price_ph"))}" value="${existing ? String(existing.price) : ""}" oninput="updateAffordabilityPreview()" />
       <div class="segmented cols-2">
         <button type="button" id="affordModeCashBtn" class="seg-btn ${affordModalState.payMode === "cash" ? "active" : ""}" onclick="setAffordPayMode('cash')">${escapeHtml(tx("afford_cash_tab"))}</button>
         <button type="button" id="affordModeInstBtn" class="seg-btn ${affordModalState.payMode === "installments" ? "active" : ""}" onclick="setAffordPayMode('installments')">${escapeHtml(tx("afford_inst_tab"))}</button>
@@ -6984,6 +7132,11 @@ function renderDeudas() {
   document.getElementById("debtToCollectTotal").textContent = formatMoney(lentDebts.reduce((s, d) => s + d.balance, 0));
 
   renderDebtStrategyCard();
+
+  const debtAddBtn = document.getElementById("debtAddHeroBtn");
+  if (debtAddBtn) {
+    debtAddBtn.textContent = state.debtFilter === "peer" ? tx("new_loan_btn") : t("new_debt");
+  }
 
   const peerSplitBar = document.getElementById("debtPeerSplitBar");
   if (peerSplitBar) {
@@ -7359,7 +7512,7 @@ function renderAnual() {
     : `${t("annual_net_balance")} · ${state.year}`;
   const annualReportBtn = document.getElementById("annualExportReportBtn");
   if (annualReportBtn) {
-    annualReportBtn.textContent = `📊 ${tx("reports_btn_short")}`;
+    annualReportBtn.textContent = `📊 ${tx("reports_export_short")}`;
   }
   const annualWrappedBtn = document.getElementById("annualWrappedBtn");
   if (annualWrappedBtn) {
@@ -7429,40 +7582,38 @@ function renderAnual() {
   }).join("");
 
   let periodsList = [];
-  if (state.periodFrequency === "monthly") {
-    if (isMonthly) {
-      const curMInc = scopedMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
-      const curMExp = scopedMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
-      const prevIdx = state.selectedMonth - 1;
+  if (!isMonthly) {
+    // Annual view: always show active months of the year so user sees coherent yearly breakdown
+    const activeMonths = monthlyData.filter(d => d.inc > 0 || d.exp > 0 || d.idx === state.selectedMonth);
+    periodsList = (activeMonths.length ? activeMonths : [monthlyData[state.selectedMonth]]).map(d => ({
+      title: `${d.full} ${state.year}`,
+      inc: d.inc,
+      exp: d.exp,
+      monthIdx: d.idx
+    }));
+  } else if (state.periodFrequency === "monthly") {
+    const curMInc = scopedMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
+    const curMExp = scopedMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0);
+    const prevIdx = state.selectedMonth - 1;
+    periodsList.push({
+      title: `${months[state.selectedMonth]} ${state.year}`,
+      inc: curMInc,
+      exp: curMExp,
+      monthIdx: state.selectedMonth
+    });
+    if (prevIdx >= 0) {
+      const prevMMovs = yearMovs.filter(m => m.month === prevIdx);
       periodsList.push({
-        title: `${months[state.selectedMonth]} ${state.year}`,
-        inc: curMInc,
-        exp: curMExp,
-        monthIdx: state.selectedMonth
+        title: `${months[prevIdx]} ${state.year}`,
+        inc: prevMMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0),
+        exp: prevMMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0),
+        monthIdx: prevIdx
       });
-      if (prevIdx >= 0) {
-        const prevMMovs = yearMovs.filter(m => m.month === prevIdx);
-        periodsList.push({
-          title: `${months[prevIdx]} ${state.year}`,
-          inc: prevMMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0),
-          exp: prevMMovs.filter(m => m.type === "expense").reduce((s, m) => s + m.amount, 0),
-          monthIdx: prevIdx
-        });
-      }
-    } else {
-      const activeMonths = monthlyData.filter(d => d.inc > 0 || d.exp > 0 || d.idx === state.selectedMonth);
-      periodsList = (activeMonths.length ? activeMonths : [monthlyData[state.selectedMonth]]).map(d => ({
-        title: `${d.full} ${state.year}`,
-        inc: d.inc,
-        exp: d.exp,
-        monthIdx: d.idx
-      }));
     }
   } else {
-    const targetMonthMovs = isMonthly ? scopedMovs : yearMovs.filter(m => m.month === state.selectedMonth);
-    const ranges = getPayrollRangeLabels(targetMonthMovs);
-    const q1Movs = targetMonthMovs.filter(m => m.period === "q1");
-    const q2Movs = targetMonthMovs.filter(m => m.period === "q2");
+    const ranges = getPayrollRangeLabels(scopedMovs);
+    const q1Movs = scopedMovs.filter(m => m.period === "q1");
+    const q2Movs = scopedMovs.filter(m => m.period === "q2");
 
     periodsList = [
       {
@@ -7557,9 +7708,9 @@ function buildConicGradient(segments) {
 
 let selectedCalendarDay = new Date().getDate();
 
-function selectCalendarDay(dayNum) {
+function selectInlineCalendarDay(dayNum) {
   selectedCalendarDay = Number(dayNum) || 1;
-  render();
+  renderMonthlyCalendar(null, annualViewMode === "monthly");
 }
 
 function openRealMovementOnDay(dayNum) {
@@ -7569,89 +7720,124 @@ function openRealMovementOnDay(dayNum) {
   if (dayInp) dayInp.value = String(d);
 }
 
-function renderMonthlyCalendar(monthMovs, isMonthlyMode) {
+function buildUnifiedCalendarHtml(cal, selectedDay, selectFnName) {
+  const now = new Date();
+  const isCurrentMonth = now.getFullYear() === cal.year && now.getMonth() === cal.month;
+  const todayNum = isCurrentMonth ? now.getDate() : 0;
+  const safeDay = Math.min(cal.daysInMonth, Math.max(1, Number(selectedDay) || todayNum || 1));
+  const monthName = (t("months") && t("months")[cal.month]) ? t("months")[cal.month] : "";
+  const weekdays = (t("weekdays") && t("weekdays").length === 7) ? t("weekdays") : ["L", "M", "M", "J", "V", "S", "D"];
+
+  let heavyHtml = "";
+  if (cal.heavyCluster) {
+    const hc = cal.heavyCluster;
+    const msg = tx("cal_heavy_banner")
+      .replace("{d1}", String(hc.startDay))
+      .replace("{d2}", String(hc.endDay))
+      .replace("{n}", String(hc.count))
+      .replace("{total}", formatMoney(hc.total));
+    const gapMsg = hc.exceedsBalance && hc.shortfall > 0
+      ? `<div style="margin-top:4px; font-weight:700;">${escapeHtml(tx("cal_heavy_shortfall").replace("{gap}", formatMoney(hc.shortfall)))}</div>`
+      : "";
+    heavyHtml = `<div class="cal-heavy-alert ${hc.exceedsBalance ? "danger" : ""}">⚠️ ${escapeHtml(msg)}${gapMsg}</div>`;
+  }
+
+  const emptyPrefix = Array.from({ length: cal.firstWeekdayMon0 }, () => `<div class="cal-day-cell empty"></div>`).join("");
+  const dayCells = cal.days.map((d) => {
+    const isSel = d.day === safeDay;
+    const isToday = d.day === todayNum;
+    const dots = [];
+    if (d.hasPayday) dots.push(`<span class="cal-dot pay"></span>`);
+    if (d.hasBill) dots.push(`<span class="cal-dot bill"></span>`);
+    if (d.hasDebt) dots.push(`<span class="cal-dot debt"></span>`);
+    if (d.hasLogged) dots.push(`<span class="cal-dot mov"></span>`);
+    return `
+      <button type="button" class="cal-day-cell ${isSel ? "selected" : ""} ${isToday ? "today" : ""}" onclick="${selectFnName}(${d.day})">
+        <span>${d.day}</span>
+        <span class="cal-dots-row">${dots.join("")}</span>
+      </button>
+    `;
+  }).join("");
+
+  const selObj = cal.days[safeDay - 1];
+  const dayEventsHtml = selObj && selObj.events.length
+    ? selObj.events.map((ev) => {
+      if (ev.kind === "payday") {
+        return `<div class="row-sub" style="color:var(--green); font-weight:700;">💰 ${escapeHtml(tx(ev.titleKey))}</div>`;
+      }
+      if (ev.kind === "fixed") {
+        const payAction = !ev.paid
+          ? `<button type="button" class="bill-pay-btn" style="padding:3px 9px; font-size:10.5px;" onclick="openQuickPayBillModal({kind:'fixed', catId:'${escapeHtml(ev.catId)}', categoryId:'${escapeHtml(ev.catId)}', name:${escapeHtml(JSON.stringify(ev.title))}, amount:${ev.amount}, bucket:'necesidades'})">✓ ${escapeHtml(tx("bills_pay_btn"))}</button>`
+          : `<span class="bill-due-badge soon">${escapeHtml(tx("cal_paid_badge"))}</span>`;
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12.5px; color:var(--ink);">📌 ${escapeHtml(ev.title)} · <strong>${formatMoney(ev.amount)}</strong></span>
+            ${payAction}
+          </div>
+        `;
+      }
+      if (ev.kind === "debt_due") {
+        return `<div style="font-size:12.5px; color:#FB7185;">💳 ${escapeHtml(ev.title)} (${escapeHtml(tx("cal_debt_due"))}) · <strong>${formatMoney(ev.amount)}</strong></div>`;
+      }
+      if (ev.kind === "debt_cut") {
+        return `<div style="font-size:12px; color:var(--amber);">✂️ ${escapeHtml(ev.title)} (${escapeHtml(tx("cal_debt_cut"))})</div>`;
+      }
+      const pfx = ev.movType === "income" ? "+" : (ev.movType === "transfer" ? "⇄ " : (ev.movType === "saving" ? "" : "-"));
+      const amtCls = ev.movType === "income" ? "pos" : (ev.movType === "saving" ? "sav" : (ev.movType === "transfer" ? "xfer" : ""));
+      const clickAttr = ev.movId ? `onclick="openMovementModal('${escapeHtml(ev.movType)}', '${escapeHtml(ev.movId)}')" style="cursor:pointer;"` : "";
+      return `
+        <div class="row-item" ${clickAttr} style="padding:6px 2px; border-bottom:1px solid var(--line-soft);">
+          <div class="row-main"><div class="row-title" style="font-size:12.5px;">${escapeHtml(ev.title)}${ev.tag ? ` <span class="mov-tag-pill">#${escapeHtml(ev.tag)}</span>` : ""}</div></div>
+          <div class="row-right"><div class="row-amt ${amtCls}" style="font-size:12.5px;">${pfx}${formatMoney(ev.amount)}</div></div>
+        </div>
+      `;
+    }).join("")
+    : `<div class="row-sub">${escapeHtml(tx("cal_day_empty"))}</div>`;
+
+  return `
+    ${heavyHtml}
+    <div class="cal-weekdays-grid">
+      ${weekdays.map((w) => `<div class="cal-weekday-lbl">${escapeHtml(w)}</div>`).join("")}
+    </div>
+    <div class="cal-days-grid">
+      ${emptyPrefix}${dayCells}
+    </div>
+    <div class="cal-legend">
+      <span><i class="cal-dot pay"></i>${escapeHtml(tx("cal_legend_pay"))}</span>
+      <span><i class="cal-dot bill"></i>${escapeHtml(tx("cal_legend_bill"))}</span>
+      <span><i class="cal-dot debt"></i>${escapeHtml(tx("cal_legend_debt"))}</span>
+      <span><i class="cal-dot mov"></i>${escapeHtml(tx("cal_legend_mov"))}</span>
+    </div>
+    <div class="cal-day-detail">
+      <div class="cal-day-detail-head">
+        <span style="font-size:12.5px; font-weight:800; color:var(--ink);">${escapeHtml(tx("bills_day_n").replace("{n}", String(safeDay)))} · ${escapeHtml(monthName)}</span>
+        <button type="button" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="openRealMovementOnDay(${safeDay})">${t("cal_add_here")}</button>
+      </div>
+      ${dayEventsHtml}
+    </div>
+  `;
+}
+
+function renderMonthlyCalendar(_monthMovs, isMonthlyMode) {
   const card = document.getElementById("monthlyCalendarCard");
   if (!card) return;
-  if (!isMonthlyMode) {
+  if (!isMonthlyMode || !window.CompiPlanningV31 || typeof window.CompiPlanningV31.buildFinancialCalendar !== "function") {
     card.classList.add("hidden");
     return;
   }
   card.classList.remove("hidden");
 
-  const totalDays = daysInMonth(state.year, state.selectedMonth);
-  const safeDay = Math.min(totalDays, Math.max(1, Number(selectedCalendarDay) || 1));
-  const firstJsDay = new Date(state.year, state.selectedMonth, 1).getDay();
-  const leadingBlanks = (firstJsDay + 6) % 7;
-
-  const now = new Date();
-  const isCurrentRealMonth = now.getFullYear() === state.year && now.getMonth() === state.selectedMonth;
-  const realTodayDay = now.getDate();
-
-  const byDay = {};
-  monthMovs.forEach(m => {
-    const d = Math.min(totalDays, Math.max(1, Number(m.day) || 1));
-    if (!byDay[d]) byDay[d] = [];
-    byDay[d].push(m);
-  });
-
-  const wkHeaders = t("weekdays").map(w => `<span>${w}</span>`).join("");
-  const cells = [];
-  for (let i = 0; i < leadingBlanks; i++) {
-    cells.push(`<div class="cal-day-btn empty"></div>`);
-  }
-
-  for (let d = 1; d <= totalDays; d++) {
-    const dayMovs = byDay[d] || [];
-    const hasInc = dayMovs.some(x => x.type === "income");
-    const hasExp = dayMovs.some(x => x.type === "expense");
-    const hasSav = dayMovs.some(x => x.type === "saving");
-    const dots = [
-      hasInc ? `<span class="cal-dot inc"></span>` : "",
-      hasExp ? `<span class="cal-dot exp"></span>` : "",
-      hasSav ? `<span class="cal-dot sav"></span>` : ""
-    ].join("");
-    const isSel = d === safeDay;
-    const isToday = isCurrentRealMonth && d === realTodayDay;
-    cells.push(`
-      <button type="button" class="cal-day-btn ${isSel ? "selected" : ""} ${isToday ? "is-today" : ""}" onclick="selectCalendarDay(${d})">
-        <span>${d}</span>
-        <span class="cal-dots">${dots}</span>
-      </button>
-    `);
-  }
-
-  const dayItems = byDay[safeDay] || [];
-  const dayInc = dayItems.filter(x => x.type === "income").reduce((s, x) => s + x.amount, 0);
-  const dayExp = dayItems.filter(x => x.type === "expense").reduce((s, x) => s + x.amount, 0);
-  const daySav = dayItems.filter(x => x.type === "saving").reduce((s, x) => s + x.amount, 0);
-  const mShort = t("months")[state.selectedMonth].slice(0, 3).toLowerCase();
-
-  const dayRowsHtml = dayItems.length
-    ? dayItems.map(m => {
-        const amtClass = m.type === "income" ? "pos" : (m.type === "saving" ? "sav" : "");
-        const prefix = m.type === "income" ? "+" : (m.type === "saving" ? "" : "-");
-        return `
-          <div class="row-item" onclick="openMovementModal('${m.type}', '${m.id}')">
-            <div class="row-main"><div class="row-title">${escapeHtml(m.title)}</div></div>
-            <div class="row-right"><div class="row-amt ${amtClass}">${prefix}${formatMoney(m.amount)}</div></div>
-          </div>
-        `;
-      }).join("")
-    : `<div class="empty-state" style="padding:10px 4px;">${t("cal_no_day_movs")}</div>`;
+  const cal = window.CompiPlanningV31.buildFinancialCalendar(state, state.year, state.selectedMonth);
+  const safeDay = Math.min(cal.daysInMonth, Math.max(1, Number(selectedCalendarDay) || new Date().getDate()));
+  const monthName = (t("months") && t("months")[cal.month]) ? t("months")[cal.month] : "";
 
   card.innerHTML = `
-    <div class="sec-head" style="margin-bottom:6px;">
-      <span class="sec-title">${t("cal_title")}</span>
-      <span class="sec-meta">${safeDay} ${mShort} · +${formatMoney(dayInc)} / -${formatMoney(dayExp)} / ${formatMoney(daySav)}</span>
+    <div class="sec-head" style="margin-bottom:8px;">
+      <span class="sec-title">📅 ${escapeHtml(tx("cal_title"))} · ${escapeHtml(monthName)}</span>
+      <span class="sec-meta">${state.year}</span>
     </div>
-    <div class="cal-grid-weekdays">${wkHeaders}</div>
-    <div class="cal-grid-days">${cells.join("")}</div>
-    <div class="cal-day-detail">
-      <div class="cal-day-detail-head">
-        <span class="sec-meta" style="font-weight:700; color:var(--ink);">${safeDay} ${mShort} ${state.year}</span>
-        <button type="button" class="btn-outline" style="padding:4px 10px; font-size:11px;" onclick="openRealMovementOnDay(${safeDay})">${t("cal_add_here")}</button>
-      </div>
-      ${dayRowsHtml}
+    <div class="field-group" style="gap:10px;">
+      ${buildUnifiedCalendarHtml(cal, safeDay, "selectInlineCalendarDay")}
     </div>
   `;
 }
@@ -9271,7 +9457,7 @@ function openPocketModal(pocketId = null, presetIcon = "", presetName = "") {
         `).join("")}
       </div>
       <input id="pocketNameInput" class="input" type="text" placeholder="${escapeHtml(tx("pockets_name_ph"))}" value="${escapeHtml(initialName)}" />
-      <input id="pocketTargetInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("pockets_target_lbl"))}" value="${initialTarget}" />
+      <input id="pocketTargetInput" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_target_lbl"))}" value="${initialTarget}" />
       <label class="row-sub">${escapeHtml(tx("pockets_date_lbl"))}</label>
       <input id="pocketDateInput" class="input" type="date" value="${escapeHtml(initialDate)}" />
       <button type="button" class="btn-dark" onclick="savePocket('${p ? escapeHtml(p.id) : ""}')">${t("save_btn")}</button>
@@ -9338,7 +9524,7 @@ function openPocketTransferModal(pocketId, mode) {
     </div>
     <div class="field-group">
       <div class="row-sub">${escapeHtml(tx("pockets_total_saved"))}: <strong>${formatMoney(p.saved || 0)}</strong></div>
-      <input id="pocketTransferAmount" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" />
+      <input id="pocketTransferAmount" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" />
       ${accSelectHtml}
       <div id="pocketTransferError" class="row-sub hidden" style="color:var(--red);"></div>
       <button type="button" class="btn-dark" onclick="confirmPocketTransfer('${escapeHtml(p.id)}', '${isWithdraw ? "withdraw" : "deposit"}')">${t("save_btn")}</button>
@@ -9602,7 +9788,7 @@ function openSplitBillModal() {
     <div class="field-group">
       <input id="splitConceptInput" class="input" type="text" placeholder="${escapeHtml(tx("split_concept_ph"))}" />
       <div class="row-2">
-        <input id="splitTotalInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("split_total_ph"))}" oninput="updateSplitBillPreview()" />
+        <input id="splitTotalInput" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("split_total_ph"))}" oninput="updateSplitBillPreview()" />
         <select id="splitTipSelect" class="select" onchange="updateSplitBillPreview()">
           <option value="0">${escapeHtml(tx("split_tip_lbl"))}: 0%</option>
           <option value="10">${escapeHtml(tx("split_tip_lbl"))}: 10%</option>
@@ -9781,7 +9967,7 @@ function renderDebtStrategyCard(skipInputValue = false) {
         <button type="button" class="seg-btn ${debtPlanStrategy === "snowball" ? "active" : ""}" onclick="setDebtPlanStrategy('snowball')">${escapeHtml(tx("debt_plan_snowball"))}</button>
         <button type="button" class="seg-btn ${debtPlanStrategy === "avalanche" ? "active" : ""}" onclick="setDebtPlanStrategy('avalanche')">${escapeHtml(tx("debt_plan_avalanche"))}</button>
       </div>
-      <input id="debtExtraMonthlyInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("debt_plan_extra_ph"))}" value="${extraInputVal}" oninput="onDebtExtraInput(this.value)" />
+      <input id="debtExtraMonthlyInput" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("debt_plan_extra_ph"))}" value="${extraInputVal}" oninput="onDebtExtraInput(this.value)" />
       <div id="debtPlanMetricsBox" class="debt-plan-metrics">
         <div class="ant-metric-pill">
           <span>${escapeHtml(tx("debt_plan_first"))}</span>
@@ -9972,7 +10158,7 @@ function openTransferModal(movId = null, prefill = {}) {
         <select id="xferToAcc" class="select">${buildOpts(toId)}</select>
       </div>
       <div class="${state.periodFrequency === "monthly" ? "" : "row-2"}">
-        <input id="xferAmount" class="input" type="text" inputmode="decimal" placeholder="${t("mov_amount_ph")}" value="${initialAmt}" />
+        <input id="xferAmount" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("mov_amount_ph")}" value="${initialAmt}" />
         <select id="xferPeriod" class="select ${state.periodFrequency === "monthly" ? "hidden" : ""}">
           <option value="q1" ${defaultPeriod === "q1" ? "selected" : ""}>${t("payroll_1")}</option>
           <option value="q2" ${defaultPeriod === "q2" ? "selected" : ""}>${t("payroll_2")}</option>
@@ -10177,7 +10363,7 @@ function openQuickPayBillModal(idxOrObj) {
     </div>
     <div class="field-group">
       <div class="row-title" style="font-size:15px;">${escapeHtml(bill.name)}</div>
-      <input id="quickBillAmt" class="input" type="text" inputmode="decimal" value="${bill.amount}" />
+      <input id="quickBillAmt" class="input" type="text" inputmode="text" data-money-input="1" value="${bill.amount}" />
       ${state.accounts.length ? `
         <div>
           <span class="sec-meta">${t("account_label")}</span>
@@ -10245,66 +10431,6 @@ function openFinancialCalendarModal(selectedDay = null) {
   }
 
   const monthName = (t("months") && t("months")[cal.month]) ? t("months")[cal.month] : "";
-  const weekdays = (t("weekdays") && t("weekdays").length === 7) ? t("weekdays") : ["L", "M", "M", "J", "V", "S", "D"];
-
-  let heavyHtml = "";
-  if (cal.heavyCluster) {
-    const hc = cal.heavyCluster;
-    const msg = tx("cal_heavy_banner")
-      .replace("{d1}", String(hc.startDay))
-      .replace("{d2}", String(hc.endDay))
-      .replace("{n}", String(hc.count))
-      .replace("{total}", formatMoney(hc.total));
-    const gapMsg = hc.exceedsBalance && hc.shortfall > 0
-      ? `<div style="margin-top:4px; font-weight:700;">${escapeHtml(tx("cal_heavy_shortfall").replace("{gap}", formatMoney(hc.shortfall)))}</div>`
-      : "";
-    heavyHtml = `<div class="cal-heavy-alert ${hc.exceedsBalance ? "danger" : ""}">⚠️ ${escapeHtml(msg)}${gapMsg}</div>`;
-  }
-
-  const emptyPrefix = Array.from({ length: cal.firstWeekdayMon0 }, () => `<div class="cal-day-cell empty"></div>`).join("");
-  const dayCells = cal.days.map((d) => {
-    const isSel = d.day === activeCalendarSelectedDay;
-    const isToday = d.day === todayNum;
-    const dots = [];
-    if (d.hasPayday) dots.push(`<span class="cal-dot pay"></span>`);
-    if (d.hasBill) dots.push(`<span class="cal-dot bill"></span>`);
-    if (d.hasDebt) dots.push(`<span class="cal-dot debt"></span>`);
-    if (d.hasLogged) dots.push(`<span class="cal-dot mov"></span>`);
-    return `
-      <button type="button" class="cal-day-cell ${isSel ? "selected" : ""} ${isToday ? "today" : ""}" onclick="selectCalendarDay(${d.day})">
-        <span>${d.day}</span>
-        <span class="cal-dots-row">${dots.join("")}</span>
-      </button>
-    `;
-  }).join("");
-
-  const selObj = cal.days[activeCalendarSelectedDay - 1];
-  const dayEventsHtml = selObj && selObj.events.length
-    ? selObj.events.map((ev) => {
-      if (ev.kind === "payday") {
-        return `<div class="row-sub" style="color:var(--green); font-weight:700;">💰 ${escapeHtml(tx(ev.titleKey))}</div>`;
-      }
-      if (ev.kind === "fixed") {
-        const payAction = !ev.paid
-          ? `<button type="button" class="bill-pay-btn" style="padding:3px 9px; font-size:10.5px;" onclick="openQuickPayBillModal({kind:'fixed', catId:'${escapeHtml(ev.catId)}', categoryId:'${escapeHtml(ev.catId)}', name:${escapeHtml(JSON.stringify(ev.title))}, amount:${ev.amount}, bucket:'necesidades'})">✓ ${escapeHtml(tx("bills_pay_btn"))}</button>`
-          : `<span class="bill-due-badge soon">${escapeHtml(tx("cal_paid_badge"))}</span>`;
-        return `
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span style="font-size:12.5px; color:var(--ink);">📌 ${escapeHtml(ev.title)} · <strong>${formatMoney(ev.amount)}</strong></span>
-            ${payAction}
-          </div>
-        `;
-      }
-      if (ev.kind === "debt_due") {
-        return `<div style="font-size:12.5px; color:#FB7185;">💳 ${escapeHtml(ev.title)} (${escapeHtml(tx("cal_debt_due"))}) · <strong>${formatMoney(ev.amount)}</strong></div>`;
-      }
-      if (ev.kind === "debt_cut") {
-        return `<div style="font-size:12px; color:var(--amber);">✂️ ${escapeHtml(ev.title)} (${escapeHtml(tx("cal_debt_cut"))})</div>`;
-      }
-      const pfx = ev.movType === "income" ? "+" : (ev.movType === "transfer" ? "⇄ " : (ev.movType === "saving" ? "" : "-"));
-      return `<div style="font-size:12px; color:var(--ink-soft);">• ${escapeHtml(ev.title)} · <strong>${pfx}${formatMoney(ev.amount)}</strong>${ev.tag ? ` #${escapeHtml(ev.tag)}` : ""}</div>`;
-    }).join("")
-    : `<div class="row-sub">${escapeHtml(tx("cal_day_empty"))}</div>`;
 
   showModalHtml(`
     <div class="modal-head">
@@ -10312,28 +10438,12 @@ function openFinancialCalendarModal(selectedDay = null) {
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      ${heavyHtml}
-      <div class="cal-weekdays-grid">
-        ${weekdays.map((w) => `<div class="cal-weekday-lbl">${escapeHtml(w)}</div>`).join("")}
-      </div>
-      <div class="cal-days-grid">
-        ${emptyPrefix}${dayCells}
-      </div>
-      <div class="cal-legend">
-        <span><i class="cal-dot pay"></i>${escapeHtml(tx("cal_legend_pay"))}</span>
-        <span><i class="cal-dot bill"></i>${escapeHtml(tx("cal_legend_bill"))}</span>
-        <span><i class="cal-dot debt"></i>${escapeHtml(tx("cal_legend_debt"))}</span>
-        <span><i class="cal-dot mov"></i>${escapeHtml(tx("cal_legend_mov"))}</span>
-      </div>
-      <div class="cal-day-detail">
-        <div style="font-size:12.5px; font-weight:800; color:var(--ink);">${escapeHtml(tx("bills_day_n").replace("{n}", String(activeCalendarSelectedDay)))} · ${escapeHtml(monthName)}</div>
-        ${dayEventsHtml}
-      </div>
+      ${buildUnifiedCalendarHtml(cal, activeCalendarSelectedDay, "selectModalCalendarDay")}
     </div>
   `);
 }
 
-function selectCalendarDay(dayNum) {
+function selectModalCalendarDay(dayNum) {
   openFinancialCalendarModal(dayNum);
 }
 
@@ -10401,7 +10511,7 @@ function openTagBudgetModal(tagKey, tagLabel, currentCap = 0) {
       <button class="icon-btn" onclick="closeModal()">✕</button>
     </div>
     <div class="field-group">
-      <input id="tagCapInput" class="input" type="text" inputmode="decimal" placeholder="${escapeHtml(tx("tags_cap_ph").replace("{tag}", tagLabel))}" value="${currentCap || ""}" />
+      <input id="tagCapInput" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("tags_cap_ph").replace("{tag}", tagLabel))}" value="${currentCap || ""}" />
       <button type="button" class="btn-dark" onclick="saveTagBudget('${escapeHtml(tagKey)}')">${t("save_btn")}</button>
     </div>
   `);

@@ -135,8 +135,13 @@
     // A. Unpaid fixed categories
     for (const c of cats) {
       if (!c || !c.isFixed) continue;
+      const scope = (!isMonthly && (c.payrollScope === "q1" || c.payrollScope === "q2")) ? c.payrollScope : "both";
+      if (!isMonthly && scope !== "both" && scope !== period) continue;
       if (c.repeatNextMonths === false && c.createdYear !== undefined && c.createdMonth !== undefined) {
-        if ((year * 12 + month) > (Number(c.createdYear) * 12 + Number(c.createdMonth))) continue;
+        const curIdx = year * 12 + month;
+        const origIdx = Number(c.createdYear) * 12 + Number(c.createdMonth);
+        if (curIdx > origIdx) continue;
+        if (!isMonthly && scope === "both" && c.createdPeriod && curIdx === origIdx && period !== c.createdPeriod) continue;
       }
       const amt = Math.max(0, Number(c.budget) || 0);
       if (amt <= 0) continue;
