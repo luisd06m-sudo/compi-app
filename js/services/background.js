@@ -108,6 +108,22 @@
     return "unsupported";
   }
 
+  async function requestAllPermissions() {
+    if (isNativeAndroid()) {
+      if (typeof global.CompiNative.requestAllAppPermissions === "function") {
+        try { global.CompiNative.requestAllAppPermissions(); } catch (_) {}
+        return "requested_all";
+      }
+      try { global.CompiNative.requestNotificationPermission(); } catch (_) {}
+      return "requested";
+    }
+    if (typeof Notification !== "undefined") {
+      if (Notification.permission === "granted") return "granted";
+      try { return await Notification.requestPermission(); } catch (_) {}
+    }
+    return "unsupported";
+  }
+
   function showNotification(id, channelId, title, body) {
     if (isNativeAndroid() && typeof global.CompiNative.showNotification === "function") {
       try {
@@ -255,6 +271,7 @@
   const CompiBackground = {
     isNativeAndroid,
     requestPermissions,
+    requestAllPermissions,
     showNotification,
     evaluateBudgetAlerts,
     buildNativeSyncPayload,

@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.0.3";
+const COMPI_APP_VERSION = "3.0.4";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -5239,7 +5239,7 @@ async function startGoogleSignInAction() {
 }
 
 async function startGoogleFromTutorial() {
-  completeWelcomeTutorial(false);
+  completeWelcomeTutorial(false, true);
   await startGoogleSignInAction();
 }
 
@@ -7684,7 +7684,30 @@ function openWelcomeTutorial(slideIdx = 0) {
   overlay.classList.remove("hidden");
 }
 
-function completeWelcomeTutorial(openAuthSettings = false) {
+let pendingPostTutorialPermissions = false;
+
+function requestPostTutorialPermissions() {
+  if (!window.CompiBackground) return;
+  const invoke = () => {
+    try {
+      if (typeof window.CompiBackground.requestAllPermissions === "function") {
+        window.CompiBackground.requestAllPermissions();
+      } else if (typeof window.CompiBackground.requestPermissions === "function") {
+        window.CompiBackground.requestPermissions();
+      }
+      if (typeof window.CompiBackground.syncWithNativeBackground === "function") {
+        window.CompiBackground.syncWithNativeBackground(state);
+      }
+    } catch (_) {}
+  };
+  if (typeof window.CompiBackground.isNativeAndroid === "function" && window.CompiBackground.isNativeAndroid()) {
+    setTimeout(invoke, 220);
+  } else {
+    invoke();
+  }
+}
+
+function completeWelcomeTutorial(openAuthSettings = false, deferPermissions = false) {
   state.tutorialSeen = true;
   try {
     localStorage.setItem("compi_tutorial_seen", "1");
@@ -7693,6 +7716,12 @@ function completeWelcomeTutorial(openAuthSettings = false) {
   const overlay = document.getElementById("welcomeTutorialOverlay");
   if (overlay) overlay.classList.add("hidden");
   if (openAuthSettings) openSettingsModal();
+  if (deferPermissions) {
+    pendingPostTutorialPermissions = true;
+  } else {
+    pendingPostTutorialPermissions = false;
+    requestPostTutorialPermissions();
+  }
 }
 
 function syncWithSystemClockIfEnabled() {
@@ -8272,6 +8301,10 @@ function handleAppForegroundResume() {
   syncCloudVaultOnResume();
   if (state.duoRoomCode) pullDuoFromCloud();
   scheduleNativeBackgroundSync();
+  if (pendingPostTutorialPermissions) {
+    pendingPostTutorialPermissions = false;
+    setTimeout(requestPostTutorialPermissions, 450);
+  }
 }
 
 // Called by Android MainActivity.onResume()
