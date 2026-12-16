@@ -429,14 +429,16 @@ class QuickCaptureActivity : AppCompatActivity() {
         var amount = 0.0
         var cleaned = text.trim()
 
-        val kRegex = Regex("(\\d+(?:[.,]\\d+)?)\\s*(k|mil)\\b", RegexOption.IGNORE_CASE)
+        val kRegex = Regex("(\\d+(?:[.,]\\d+)?)\\s*(k|mil|lucas?|m|millon(?:es)?|palos?)\\b", RegexOption.IGNORE_CASE)
         val kMatch = kRegex.find(cleaned)
         if (kMatch != null) {
             val base = kMatch.groupValues[1].replace(",", ".").toDoubleOrNull() ?: 0.0
-            amount = base * 1000.0
+            val u = kMatch.groupValues[2].lowercase(Locale.ROOT)
+            val mult = if (u.startsWith("m") && u != "mil" || u.startsWith("palo")) 1_000_000.0 else 1_000.0
+            amount = base * mult
             cleaned = cleaned.removeRange(kMatch.range)
         } else {
-            val numRegex = Regex("\\$?\\s*(\\d{1,3}(?:[.,]\\d{3})+|\\d+(?:[.,]\\d{1,2})?)")
+            val numRegex = Regex("\\$?\\s*(\\d{1,3}(?:['’.,]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)")
             val numMatch = numRegex.find(cleaned)
             if (numMatch != null) {
                 amount = parseNumericToken(numMatch.groupValues[1])
@@ -454,17 +456,62 @@ class QuickCaptureActivity : AppCompatActivity() {
         return Pair(concept.ifBlank { "Gasto" }, amount)
     }
 
+    private fun parseNumericAtom(raw: String): Double {
+        val normStr = raw.trim()
+            .replace("’", "'")
+            .replace("‘", "'")
+            .lowercase(Locale.ROOT)
+            .replace(Regex("^(\\$|cop|usd|eur|brl|r\\$)\\s*"), "")
+            .replace(Regex("\\s*(pesos?|cop|usd|dolares?|\\$)$"), "")
+            .trim()
+        if (normStr.isBlank()) return 0.0
+        if (Regex("^(medio|meio)\\s+(mill[oó]n|palo)$").matches(normStr)) return 500_000.0
+        if (Regex("^(un\\s+)?mill[oó]n\\s+y\\s+medio$").matches(normStr)) return 1_500_000.0
+
+        val suff = Regex("^(\\d{1,3}(?:['.,\\s]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d+)?)\\s*(k|mil|lucas?|m|mill[oó]n(?:es)?|palos?)?$").find(normStr)
+        if (suff != null) {
+            var numStr = suff.groupValues[1].replace("'", ".").replace(" ", "")
+            val unit = suff.groupValues[2]
+            val dots = numStr.count { it == '.' }
+            val commas = numStr.count { it == ',' }
+            numStr = when {
+                dots > 0 && commas > 0 -> if (numStr.lastIndexOf(',') > numStr.lastIndexOf('.')) numStr.replace(".", "").replace(",", ".") else numStr.replace(",", "")
+                dots > 1 -> numStr.replace(".", "")
+                commas > 1 -> numStr.replace(",", "")
+                dots == 1 && unit.isBlank() && numStr.substringAfter('.').length == 3 -> numStr.replace(".", "")
+                commas == 1 && unit.isBlank() && numStr.substringAfter(',').length == 3 -> numStr.replace(",", "")
+                else -> numStr.replace(",", ".")
+            }
+            val base = numStr.toDoubleOrNull() ?: return 0.0
+            val mult = when {
+                unit.isBlank() -> 1.0
+                unit == "k" || unit == "mil" || unit.startsWith("luca") -> 1_000.0
+                else -> 1_000_000.0
+            }
+            return base * mult
+        }
+        return 0.0
+    }
+
     private fun parseNumericToken(token: String): Double {
-        val t = token.trim().replace(" ", "")
-        if (t.isBlank()) return 0.0
-        // Colombian / LATAM thousands format: e.g. 12.500 or 1.250.000
-        if (Regex("^\\d{1,3}(\\.\\d{3})+$").matches(t)) {
-            return t.replace(".", "").toDoubleOrNull() ?: 0.0
+        val expr = token.trim().replace("×", "*").replace("÷", "/")
+        if (expr.isBlank()) return 0.0
+        // Safe binary arithmetic support (e.g. "15k + 8k", "80.000 / 2")
+        val opMatch = Regex("^(.+?)\\s*([+\\-*/])\\s*(.+)$").find(expr)
+        if (opMatch != null) {
+            val a = parseNumericAtom(opMatch.groupValues[1])
+            val b = parseNumericAtom(opMatch.groupValues[3])
+            if (a > 0.0 && b > 0.0) {
+                return when (opMatch.groupValues[2]) {
+                    "+" -> a + b
+                    "-" -> (a - b).coerceAtLeast(0.0)
+                    "*" -> a * b
+                    "/" -> a / b
+                    else -> 0.0
+                }
+            }
         }
-        if (Regex("^\\d{1,3}(,\\d{3})+$").matches(t)) {
-            return t.replace(",", "").toDoubleOrNull() ?: 0.0
-        }
-        return t.replace(",", ".").toDoubleOrNull() ?: 0.0
+        return parseNumericAtom(expr)
     }
 
     private fun handleSave() {

@@ -19,6 +19,7 @@ const CompiAffordability = require("../js/services/affordability.js");
 const CompiSmartCapture = require("../js/services/smartCapture.js");
 const CompiAntExpenses = require("../js/services/antExpenses.js");
 const CompiInsightsV3 = require("../js/services/insightsV3.js");
+const CompiMoneyParser = require("../js/services/moneyParser.js");
 
 function createMemoryStorage() {
   const store = new Map();
@@ -898,3 +899,110 @@ test("CompiPlanningV31: 1-tap upcoming bills, calendar heavy days, pocket milest
   assert.equal(tags[0].pct, 80);
   assert.equal(tags[0].overBudget, false);
 });
+
+test("Universal Smart Money Parser v3.2.0: formats, apostrophes, colloquial suffixes, spoken words & safe inline math", () => {
+  const copCases = [
+    ["50000", 50000],
+    ["50.000", 50000],
+    ["50,000", 50000],
+    ["50 000", 50000],
+    ["$1.250.000", 1250000],
+    ["COP 45.900", 45900],
+    ["1'200.000", 1200000],
+    ["2’500.000", 2500000],
+    ["1'500,000", 1500000],
+    ["50k", 50000],
+    ["50K", 50000],
+    ["50mil", 50000],
+    ["1.5m", 1500000],
+    ["1,5M", 1500000],
+    ["200 lucas", 200000],
+    ["2 palos", 2000000],
+    ["1 millón 200", 1200000],
+    ["1 millon 200 mil", 1200000],
+    ["millón y medio", 1500000],
+    ["medio millón", 500000],
+    ["15 mil 500", 15500],
+    ["cincuenta mil", 50000],
+    ["treinta y cinco mil", 35000],
+    ["15000 + 8500", 23500],
+    ["30k + 15k", 45000],
+    ["80.000 / 2", 40000],
+    ["12k * 3", 36000],
+    ["1'000.000 - 250k", 750000]
+  ];
+  for (const [input, expected] of copCases) {
+    assert.equal(CompiMoneyParser.parseAmount(input, "COP"), expected, `Failed parsing COP: ${input}`);
+  }
+
+  // Decimal currencies (USD / EUR) preserve cents accurately
+  assert.equal(CompiMoneyParser.parseAmount("$1.250.000,50", "EUR"), 1250000.5);
+  assert.equal(CompiMoneyParser.parseAmount("$1,250,000.50", "USD"), 1250000.5);
+  assert.equal(CompiMoneyParser.parseAmount("45,50", "EUR"), 45.5);
+
+  // Phrase extraction keeps clean description and parses math / apostrophe amounts
+  const ex1 = CompiMoneyParser.extractAmountFromPhrase("Almuerzo 30k + 15k", "COP");
+  assert.equal(ex1.amount, 45000);
+  assert.equal(ex1.cleanedTitle, "Almuerzo");
+
+  const ex2 = CompiMoneyParser.extractAmountFromPhrase("Arriendo 1'200.000", "COP");
+  assert.equal(ex2.amount, 1200000);
+  assert.equal(ex2.cleanedTitle, "Arriendo");
+});
+
+test("Coherence v3.2.0: transfers excluded from Reports & Affordability, and biweekly payrollScope filtering", () => {
+  const CompiPlanningV31 = require("../js/services/planningV31.js");
+  const state = {
+    lang: "es",
+    currency: "COP",
+    year: 2026,
+    selectedMonth: 11,
+    period: "q1",
+    periodFrequency: "biweekly",
+    payday1: 15,
+    payday2: 30,
+    splitNeeds: 50,
+    splitWants: 30,
+    splitSavings: 20,
+    accounts: [
+      { id: "a_bc", name: "Bancolombia", balance: 1200000 },
+      { id: "a_nq", name: "Nequi", balance: 300000 }
+    ],
+    categories: [
+      { id: "c_both", name: "Mercado", bucket: "necesidades", budget: 250000, isFixed: true, dueDay: 10, payrollScope: "both", repeatNextMonths: true, createdYear: 2026, createdMonth: 11, createdPeriod: "q1", paidMonths: {} },
+      { id: "c_q1", name: "Servicios", bucket: "necesidades", budget: 180000, isFixed: true, dueDay: 12, payrollScope: "q1", repeatNextMonths: true, createdYear: 2026, createdMonth: 11, createdPeriod: "q1", paidMonths: {} },
+      { id: "c_q2", name: "Arriendo", bucket: "necesidades", budget: 900000, isFixed: true, dueDay: 28, payrollScope: "q2", repeatNextMonths: true, createdYear: 2026, createdMonth: 11, createdPeriod: "q1", paidMonths: {} },
+      { id: "c_once", name: "Regalo único", bucket: "deseos", budget: 100000, isFixed: true, dueDay: 14, payrollScope: "both", repeatNextMonths: false, createdYear: 2026, createdMonth: 11, createdPeriod: "q1", paidMonths: {} }
+    ],
+    debts: [],
+    movements: [
+      { id: "m_inc", type: "income", title: "Nómina", amount: 2000000, year: 2026, month: 11, period: "q1", day: 15, accountId: "a_bc" },
+      { id: "m_exp", type: "expense", title: "Almuerzo", amount: 50000, year: 2026, month: 11, period: "q1", day: 15, accountId: "a_bc", categoryId: "c_other" },
+      { id: "m_xfer", type: "transfer", title: "Bancolombia → Nequi", amount: 700000, year: 2026, month: 11, period: "q1", day: 15, accountId: "a_bc", toAccountId: "a_nq" }
+    ]
+  };
+
+  // 1. Reports must NOT count the $700.000 transfer as an expense
+  const rep = CompiReports.buildReportData(state, "monthly");
+  assert.equal(rep.totalIncome, 2000000);
+  assert.equal(rep.totalExpense, 50000);
+  assert.equal(rep.totalSaving, 0);
+  const pdfHtml = CompiReports.generateReportHtml(rep);
+  assert.ok(pdfHtml.includes("⇄"), "PDF ledger should render transfers neutrally with ⇄");
+
+  // 2. Affordability must NOT treat the $700.000 transfer as an outflow
+  const affordWithXfer = CompiAffordability.evaluatePurchase(state, { title: "Audífonos", price: 200000, payMode: "cash" }, new Date(2026, 11, 16));
+  const stateWithoutXfer = { ...state, movements: state.movements.filter((m) => m.type !== "transfer") };
+  const affordWithoutXfer = CompiAffordability.evaluatePurchase(stateWithoutXfer, { title: "Audífonos", price: 200000, payMode: "cash" }, new Date(2026, 11, 16));
+  assert.equal(affordWithXfer.remainingAfterPurchase, affordWithoutXfer.remainingAfterPurchase);
+
+  // 3. Biweekly payrollScope filtering in computeUpcomingBills
+  // In Q1: Mercado (both), Servicios (q1), and Regalo único (created in q1, repeat=false) appear; Arriendo (q2) is hidden!
+  const q1Bills = CompiPlanningV31.computeUpcomingBills(state, new Date(2026, 11, 8));
+  assert.deepEqual(q1Bills.map((b) => b.name), ["Mercado", "Servicios", "Regalo único"]);
+
+  // In Q2: Mercado (both) and Arriendo (q2) appear; Servicios (q1) and Regalo único (non-repeating from q1) are hidden!
+  const q2Bills = CompiPlanningV31.computeUpcomingBills({ ...state, period: "q2" }, new Date(2026, 11, 20));
+  assert.deepEqual(q2Bills.map((b) => b.name), ["Mercado", "Arriendo"]);
+});
+

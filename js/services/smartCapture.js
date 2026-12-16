@@ -120,6 +120,11 @@
 
   function parseMoneyString(raw, currency = "COP") {
     if (typeof raw === "number" && Number.isFinite(raw)) return Math.abs(raw);
+    const moneyEngine = global.CompiMoneyParser || (typeof require === "function" ? (() => { try { return require("./moneyParser.js"); } catch (_) { return null; } })() : null);
+    if (moneyEngine && typeof moneyEngine.parseAmount === "function") {
+      const parsed = moneyEngine.parseAmount(raw, currency);
+      if (parsed > 0) return parsed;
+    }
     const s = norm(raw);
     if (!s) return 0;
 

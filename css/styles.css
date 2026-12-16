@@ -152,7 +152,6 @@ header {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-faint);
-  text-transform: capitalize;
 }
 
 .greeting-title {
@@ -1822,6 +1821,14 @@ body.light-theme .row-amt.sav { color: #2563EB; }
   border-radius: 11px;
   padding: 8px 6px;
   transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.segmented.cols-3 .seg-btn {
+  padding: 7px 4px;
+  font-size: 11.8px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.2;
 }
 .seg-btn.active {
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
@@ -3963,4 +3970,50 @@ body.light-theme .pocket-btn.quota {
   display: flex;
   gap: 6px;
 }
+
+/* ===== v3.2.0 Minimalist Hero Metric Cues & Live Money Preview ===== */
+.metric-interactive {
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  transition: background 0.16s ease, transform 0.14s ease;
+}
+.metric-interactive:active {
+  background: rgba(255, 255, 255, 0.08);
+  transform: scale(0.97);
+}
+.metric-lbl-row {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.metric-lbl-row span {
+  display: inline !important;
+  margin-bottom: 0 !important;
+}
+.metric-cue {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(147, 197, 253, 0.18);
+  color: rgba(147, 197, 253, 0.92);
+}
+.money-live-preview {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #34D399;
+  margin-top: 4px;
+  padding-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+body.light-theme .money-live-preview {
+  color: #059669;
+}
+
 

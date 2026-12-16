@@ -71,8 +71,6 @@
               </div>
               <div class="hero-actions-wrap">
                 <button id="rolloverBtn" class="hero-action-btn hidden" onclick="event.stopPropagation(); openRolloverModal()"></button>
-                <button class="hero-action-btn" onclick="event.stopPropagation(); openMovementModal('saving')" data-i18n="btn_add_saving">+ Ahorro</button>
-                <button class="hero-action-btn accent" onclick="event.stopPropagation(); openMovementModal('income')" data-i18n="btn_add_income">+ Ingreso</button>
               </div>
             </div>
             <div class="hero-amount">
@@ -80,16 +78,16 @@
               <small id="heroCurrencyCode">COP</small>
             </div>
             <div class="hero-metrics">
-              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openMovementModal('income')">
-                <span data-i18n="incomes">Ingresos</span>
+              <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openMovementModal('income')">
+                <span class="metric-lbl-row"><span data-i18n="incomes">Ingresos</span><i class="metric-cue" aria-hidden="true">+</i></span>
                 <strong id="heroIncome">+$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openMovementModal('expense')">
-                <span data-i18n="expenses">Gastos</span>
+              <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openMovementModal('expense')">
+                <span class="metric-lbl-row"><span data-i18n="expenses">Gastos</span><i class="metric-cue" aria-hidden="true">+</i></span>
                 <strong id="heroExpense">-$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openMovementModal('saving')">
-                <span data-i18n="saved_metric">Ahorrado</span>
+              <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openMovementModal('saving')">
+                <span class="metric-lbl-row"><span data-i18n="saved_metric">Ahorrado</span><i class="metric-cue" aria-hidden="true">+</i></span>
                 <strong id="heroSaved" style="color:#34D399;">$0</strong>
               </div>
             </div>
@@ -102,25 +100,22 @@
                 <span class="hero-label" id="heroSaldoLibreTitle">Saldo libre</span>
                 <span class="hero-flip-ico" aria-hidden="true">⇄</span>
               </div>
-              <div class="hero-actions-wrap">
-                <button type="button" class="hero-action-btn accent" id="heroSaldoDetailBtn" onclick="event.stopPropagation(); openSaldoLibreModal()">Ver detalle</button>
-              </div>
             </div>
             <div class="hero-amount">
               <span id="heroSaldoLibreVal">$0</span>
               <small id="heroSaldoLibreCurrencyCode">COP</small>
             </div>
             <div class="hero-metrics">
-              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openSaldoLibreModal()">
-                <span id="heroCommittedLbl">Comprometido</span>
+              <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openSaldoLibreModal()">
+                <span class="metric-lbl-row"><span id="heroCommittedLbl">Comprometido</span><i class="metric-cue" aria-hidden="true">›</i></span>
                 <strong id="heroCommittedVal" style="color:#FBBF24;">-$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openSaldoLibreModal()">
-                <span id="heroDailySafeLbl">Por día</span>
+              <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openSaldoLibreModal()">
+                <span class="metric-lbl-row"><span id="heroDailySafeLbl">Por día</span><i class="metric-cue" aria-hidden="true">›</i></span>
                 <strong id="heroDailySafeVal" style="color:#34D399;">$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openSaldoLibreModal()">
-                <span id="heroDaysPaydayLbl">Próximo pago</span>
+              <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openSaldoLibreModal()">
+                <span class="metric-lbl-row"><span id="heroDaysPaydayLbl">Próximo pago</span><i class="metric-cue" aria-hidden="true">›</i></span>
                 <strong id="heroDaysPaydayVal">15 d</strong>
               </div>
             </div>
@@ -242,7 +237,7 @@
         <div class="hero-card">
           <div class="hero-top">
             <span class="hero-label" data-i18n="debt_total_label">Saldo total de deudas</span>
-            <button class="hero-action-btn accent" onclick="openDebtModal()" data-i18n="new_debt">+ Nueva deuda</button>
+            <button id="debtAddHeroBtn" class="hero-action-btn accent" onclick="openDebtModal()" data-i18n="new_debt">+ Nueva deuda</button>
           </div>
           <div class="hero-amount">
             <span id="debtTotalBalance">$0</span>
@@ -356,7 +351,7 @@
             <span class="hero-label" id="annualHeroLabel" data-i18n="annual_net_balance">Balance neto anual</span>
             <div class="hero-actions-wrap">
               <button type="button" class="hero-action-btn" id="annualWrappedBtn" onclick="openMonthlyWrappedModal()">✨ Tu mes</button>
-              <button type="button" class="hero-action-btn accent" id="annualExportReportBtn" onclick="openFinancialReportModal()">📊 Reportes</button>
+              <button type="button" class="hero-action-btn accent" id="annualExportReportBtn" onclick="openContextualFinancialReport()">📊 Exportar</button>
             </div>
           </div>
           <div class="hero-amount">
@@ -487,6 +482,7 @@
 
   <script src="./js/config.js"></script>
   <script src="./js/utils/security.js"></script>
+  <script src="./js/services/moneyParser.js"></script>
   <script src="./js/services/crypto.js"></script>
   <script src="./js/services/supabase.js"></script>
   <script src="./js/services/appLock.js"></script>

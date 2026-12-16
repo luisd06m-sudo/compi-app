@@ -212,7 +212,7 @@
     const monthMovs = movements.filter((m) => (Number(m.year) || year) === year && m.month === month);
 
     const periodIncome = periodMovs.filter((m) => m.type === "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
-    const periodOutflows = periodMovs.filter((m) => m.type !== "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
+    const periodOutflows = periodMovs.filter((m) => m.type === "expense" || m.type === "saving").reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const monthIncome = monthMovs.filter((m) => m.type === "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const monthlyIncomeEstimate = Math.max(monthIncome, isMonthly ? periodIncome : periodIncome * 2);
 
