@@ -2,6 +2,8 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
+const COMPI_APP_VERSION = "3.0.2";
+
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
   USD: { code: "USD", symbol: "$", locale: "en-US", decimals: 2, label: "USD ($) · US Dollar" },
@@ -4992,6 +4994,7 @@ function openSettingsModal(resetDraft = true) {
     </div>
 
     <button type="button" class="btn-dark" onclick="saveGlobalSettings()">${dt("save_settings")}</button>
+    <div class="settings-version-footer">Compi! v${escapeHtml(COMPI_APP_VERSION)}</div>
   `;
   fsView.classList.remove("hidden");
   if (resetDraft) fsView.scrollTop = 0;
