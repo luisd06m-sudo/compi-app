@@ -61,35 +61,34 @@
     <main>
       <!-- TAB 1: RESUMEN -->
       <section id="tab-resumen" class="tab-view">
-        <div class="hero-card" id="resumenHeroCard">
+        <div class="hero-card hero-card-flippable" id="resumenHeroCard" onclick="toggleResumenHeroFace()">
           <!-- Face 1: Disponible total -->
           <div id="heroFaceAvailable" class="hero-face">
-            <div class="hero-top">
-              <button type="button" class="hero-flip-label" onclick="toggleResumenHeroFace()">
+            <div class="hero-top hero-top-single">
+              <div class="hero-flip-label">
                 <span class="hero-label" data-i18n="available_total">Disponible total</span>
-                <span class="hero-flip-chip" id="heroToSaldoChip">⇄ Saldo libre</span>
-              </button>
+                <span class="hero-flip-ico" aria-hidden="true">⇄</span>
+              </div>
               <div class="hero-actions-wrap">
                 <button id="rolloverBtn" class="hero-action-btn hidden" onclick="event.stopPropagation(); openRolloverModal()"></button>
                 <button class="hero-action-btn" onclick="event.stopPropagation(); openMovementModal('saving')" data-i18n="btn_add_saving">+ Ahorro</button>
                 <button class="hero-action-btn accent" onclick="event.stopPropagation(); openMovementModal('income')" data-i18n="btn_add_income">+ Ingreso</button>
               </div>
             </div>
-            <div class="hero-amount hero-amount-tappable" onclick="toggleResumenHeroFace()">
+            <div class="hero-amount">
               <span id="heroBalance">$0</span>
               <small id="heroCurrencyCode">COP</small>
             </div>
-            <button type="button" id="saldoLibreLine" class="saldo-libre-line" onclick="toggleResumenHeroFace()"></button>
             <div class="hero-metrics">
-              <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('income')">
+              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openMovementModal('income')">
                 <span data-i18n="incomes">Ingresos</span>
                 <strong id="heroIncome">+$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('expense')">
+              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openMovementModal('expense')">
                 <span data-i18n="expenses">Gastos</span>
                 <strong id="heroExpense">-$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="openMovementModal('saving')">
+              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openMovementModal('saving')">
                 <span data-i18n="saved_metric">Ahorrado</span>
                 <strong id="heroSaved" style="color:#34D399;">$0</strong>
               </div>
@@ -98,33 +97,38 @@
 
           <!-- Face 2: Saldo libre -->
           <div id="heroFaceSaldoLibre" class="hero-face hidden">
-            <div class="hero-top">
-              <button type="button" class="hero-flip-label" onclick="toggleResumenHeroFace()">
+            <div class="hero-top hero-top-single">
+              <div class="hero-flip-label">
                 <span class="hero-label" id="heroSaldoLibreTitle">Saldo libre</span>
-                <span class="hero-flip-chip" id="heroToAvailChip">⇄ Disponible</span>
-              </button>
+                <span class="hero-flip-ico" aria-hidden="true">⇄</span>
+              </div>
               <div class="hero-actions-wrap">
                 <button type="button" class="hero-action-btn accent" id="heroSaldoDetailBtn" onclick="event.stopPropagation(); openSaldoLibreModal()">Ver detalle</button>
               </div>
             </div>
-            <div class="hero-amount hero-amount-tappable" onclick="toggleResumenHeroFace()">
+            <div class="hero-amount">
               <span id="heroSaldoLibreVal">$0</span>
               <small id="heroSaldoLibreCurrencyCode">COP</small>
             </div>
             <div class="hero-metrics">
-              <div class="metric-item" style="cursor:pointer;" onclick="openSaldoLibreModal()">
+              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openSaldoLibreModal()">
                 <span id="heroCommittedLbl">Comprometido</span>
                 <strong id="heroCommittedVal" style="color:#FBBF24;">-$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="openSaldoLibreModal()">
+              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openSaldoLibreModal()">
                 <span id="heroDailySafeLbl">Por día</span>
                 <strong id="heroDailySafeVal" style="color:#34D399;">$0</strong>
               </div>
-              <div class="metric-item" style="cursor:pointer;" onclick="openSaldoLibreModal()">
+              <div class="metric-item" style="cursor:pointer;" onclick="event.stopPropagation(); openSaldoLibreModal()">
                 <span id="heroDaysPaydayLbl">Próximo pago</span>
                 <strong id="heroDaysPaydayVal">15 d</strong>
               </div>
             </div>
+          </div>
+
+          <div class="hero-pager-dots" aria-hidden="true">
+            <span class="hero-pager-dot active" id="heroDotAvail"></span>
+            <span class="hero-pager-dot" id="heroDotFree"></span>
           </div>
         </div>
 
