@@ -39,16 +39,42 @@
     return Math.max(1, (daysInCurrentMonth - today) + p1);
   }
 
+  function isSavingsAccount(a) {
+    if (!a) return false;
+    if (a.isSavings === true) return true;
+    const tp = String(a.type || "").toLowerCase().trim();
+    return tp === "ahorro" || tp === "ahorros" || tp === "dúo" || tp === "duo" || tp === "ahorro dúo" || tp === "ahorro duo" || tp === "savings";
+  }
+
+  function isCategoryActiveInCycle(cat, st) {
+    if (!cat) return false;
+    if (st.periodFrequency !== "monthly") {
+      const scope = cat.payrollScope || "both";
+      const curPeriod = st.period === "q2" ? "q2" : "q1";
+      if (scope !== "both" && scope !== curPeriod) return false;
+    }
+    if (cat.repeatNextMonths === false && Number.isInteger(cat.createdYear) && Number.isInteger(cat.createdMonth)) {
+      return cat.createdYear === Number(st.year) && cat.createdMonth === Number(st.selectedMonth);
+    }
+    return true;
+  }
+
+  function getCardPurchaseDebtIds(movements) {
+    return new Set((movements || []).filter((m) => m && m.isCardPurchase && m.debtId).map((m) => m.debtId));
+  }
+
   function computeSaldoLibre(stateObj, now = new Date()) {
     const st = stateObj || {};
     const movements = Array.isArray(st.movements) ? st.movements : [];
     const accounts = Array.isArray(st.accounts) ? st.accounts : [];
     const categories = Array.isArray(st.categories) ? st.categories : [];
     const debts = Array.isArray(st.debts) ? st.debts : [];
+    const cardPurchaseDebtIds = getCardPurchaseDebtIds(movements);
+    const isDupCardPay = (m) => Boolean(m && m.isCardPayment && m.debtId && cardPurchaseDebtIds.has(m.debtId));
 
     const periodMovs = movements.filter((m) => matchesPeriod(m, st));
     const income = periodMovs.filter((m) => m.type === "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
-    const expense = periodMovs.filter((m) => m.type === "expense").reduce((s, m) => s + (Number(m.amount) || 0), 0);
+    const expense = periodMovs.filter((m) => m.type === "expense" && !isDupCardPay(m)).reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const saved = periodMovs.filter((m) => m.type === "saving").reduce((s, m) => s + (Number(m.amount) || 0), 0);
 
     const rollKey = st.periodFrequency === "monthly"
@@ -56,7 +82,8 @@
       : `${st.year}-${st.selectedMonth}-${st.period || "q1"}`;
     const appliedRollover = (st.rollovers && Number(st.rollovers[rollKey])) || 0;
 
-    const totalAccountsBal = accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+    const opAccounts = accounts.filter((a) => !isSavingsAccount(a));
+    const totalAccountsBal = opAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
     const availableTotal = accounts.length > 0
       ? totalAccountsBal
       : Math.max(0, income + appliedRollover - expense - saved);
@@ -65,9 +92,10 @@
     const fixedKey = getFixedKey(st);
     const fixedNamesNorm = new Set();
 
-    // 1. Unpaid fixed categories in current cycle
+    // 1. Unpaid active fixed categories in current cycle
     for (const cat of categories) {
       if (!cat || !cat.isFixed || cat.bucket === "ahorros") continue;
+      if (!isCategoryActiveInCycle(cat, st)) continue;
       if (cat.paidMonths && cat.paidMonths[fixedKey]) continue;
       const alreadySpent = periodMovs
         .filter((m) => m.type === "expense" && m.categoryId === cat.id)
@@ -83,13 +111,14 @@
       }
     }
 
-    // 2. Active unpaid debt quotas for the selected month
+    // 2. Active unpaid debt quotas for the selected month/year
+    const curYr = Number(st.year) || now.getFullYear();
     for (const d of debts) {
       if (!d || d.debtType === "lent") continue;
       const bal = Number(d.balance) || 0;
       if (bal <= 0) continue;
       const paidThisMonth = Array.isArray(d.paidHistory)
-        ? d.paidHistory.some((h) => h && h.month === st.selectedMonth && (Number(h.amount) || 0) > 0)
+        ? d.paidHistory.some((h) => h && h.month === st.selectedMonth && (h.year === undefined || Number(h.year) === curYr) && (Number(h.amount) || 0) > 0)
         : false;
       if (paidThisMonth) continue;
       const quota = Math.min(bal, Number(d.quota) || bal);
@@ -146,14 +175,16 @@
     const movements = Array.isArray(st.movements) ? st.movements : [];
     const categories = Array.isArray(st.categories) ? st.categories : [];
     const catById = new Map(categories.map((c) => [c.id, c]));
+    const cardPurchaseDebtIds = getCardPurchaseDebtIds(movements);
+    const isDupCardPay = (m) => Boolean(m && m.isCardPayment && m.debtId && cardPurchaseDebtIds.has(m.debtId));
 
     const curYr = Number(st.year) || new Date().getFullYear();
     const curMo = Number.isInteger(st.selectedMonth) ? st.selectedMonth : new Date().getMonth();
     const prevYr = curMo === 0 ? curYr - 1 : curYr;
     const prevMo = curMo === 0 ? 11 : curMo - 1;
 
-    const curExp = movements.filter((m) => m && m.type === "expense" && (Number(m.year) || curYr) === curYr && m.month === curMo);
-    const prevExp = movements.filter((m) => m && m.type === "expense" && (Number(m.year) || curYr) === prevYr && m.month === prevMo);
+    const curExp = movements.filter((m) => m && m.type === "expense" && !isDupCardPay(m) && (Number(m.year) || curYr) === curYr && m.month === curMo);
+    const prevExp = movements.filter((m) => m && m.type === "expense" && !isDupCardPay(m) && (Number(m.year) || curYr) === prevYr && m.month === prevMo);
 
     const currentTotal = curExp.reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const prevTotal = prevExp.reduce((s, m) => s + (Number(m.amount) || 0), 0);
@@ -299,8 +330,10 @@
     const curMo = Number.isInteger(st.selectedMonth) ? st.selectedMonth : new Date().getMonth();
     const monthMovs = movements.filter((m) => m && (Number(m.year) || curYr) === curYr && m.month === curMo);
 
+    const cardPurchaseDebtIds = getCardPurchaseDebtIds(movements);
+    const isDupCardPay = (m) => Boolean(m && m.isCardPayment && m.debtId && cardPurchaseDebtIds.has(m.debtId));
     const income = monthMovs.filter((m) => m.type === "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
-    const expense = monthMovs.filter((m) => m.type === "expense").reduce((s, m) => s + (Number(m.amount) || 0), 0);
+    const expense = monthMovs.filter((m) => m.type === "expense" && !isDupCardPay(m)).reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const saved = monthMovs.filter((m) => m.type === "saving").reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const savingsRate = income > 0 ? Math.round((saved / income) * 100) : 0;
 

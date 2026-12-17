@@ -182,54 +182,62 @@
     mercado: [
       "d1", "tiendas d1", "ara", "jeromino", "isimo", "exito", "carulla", "jumbo",
       "metro", "olimpica", "makro", "pricesmart", "surtifruver", "supermercado",
-      "mercado", "abarrotes", "fruver", "carniceria", "tienda", "rappi turbo",
+      "mercado", "abarrotes", "fruver", "carniceria", "verduleria", "tienda", "rappi turbo",
       "walmart", "costco", "carrefour", "oxxo", "groceries", "grocery", "supermarket",
-      "スーパー", "食料品"
+      "supermercado", "feira", "acougue", "スーパー", "食料品"
     ],
     comida: [
       "rappi", "didi food", "uber eats", "ifood", "juan valdez", "tostao", "oma",
       "starbucks", "crepes", "waffles", "frisby", "el corral", "mcdonald", "kfc",
       "burger king", "subway", "domino", "pizza", "qbano", "kokoriko", "archies",
-      "restaurante", "almuerzo", "desayuno", "cena", "cafe", "cafeteria", "panaderia",
-      "hamburguesa", "comida", "empanada", "corrientazo", "helado", "postre",
-      "restaurant", "lunch", "dinner", "breakfast", "coffee", "food", "dining",
-      "lanche", "almoco", "padaria", "ランチ", "カフェ", "外食"
+      "restaurante", "almuerzo", "desayuno", "cena", "cafe", "tinto", "cafeteria", "panaderia",
+      "hamburguesa", "comida", "empanada", "arepa", "corrientazo", "domicilio", "helado", "postre",
+      "restaurant", "lunch", "dinner", "breakfast", "coffee", "food", "dining", "delivery", "snack",
+      "lanche", "almoco", "jantar", "padaria", "cafezinho", "ランチ", "カフェ", "外食", "弁当", "デリバリー"
     ],
     transporte: [
-      "uber", "didi", "indrive", "cabify", "beat", "transmilenio", "tullave", "sitp",
+      "uber", "didi", "indrive", "cabify", "beat", "transmilenio", "tullave", "sitp", "mio",
       "civica", "terpel", "primax", "biomax", "texaco", "esso", "petrobras", "peaje",
       "flypass", "gopass", "parqueadero", "parking", "gasolina", "combustible", "taxi",
-      "bus", "pasaje", "transporte", "vuelo", "avianca", "latam", "wingo", "jetsmart",
-      "transport", "fuel", "gas station", "subway", "train", "combustivel", "交通", "電車"
+      "bus", "buseta", "pasaje", "pasajes", "transporte", "vuelo", "avianca", "latam", "wingo", "jetsmart",
+      "mecanico", "taller", "lavadero", "soat", "tecnomecanica",
+      "transport", "fuel", "gas station", "subway", "train", "commute", "combustivel", "passagem", "交通", "電車", "タクシー"
     ],
     servicios: [
       "claro", "movistar", "tigo", "wom", "etb", "epm", "enel", "codensa", "vanti",
       "acueducto", "eaab", "aire", "afinia", "energia", "luz", "agua", "gas natural",
-      "internet", "celular", "telefonia", "arriendo", "alquiler", "administracion",
+      "internet", "celular", "telefonia", "recarga", "plan datos", "arriendo", "alquiler", "administracion", "cuota",
       "netflix", "spotify", "disney", "prime video", "amazon prime", "youtube", "hbo",
       "max", "icloud", "google one", "chatgpt", "openai", "servicios", "recibo",
-      "utilities", "bills", "rent", "subscription", "agua", "aluguel", "光熱費", "通信"
+      "utilities", "bills", "rent", "subscription", "top up", "phone bill", "aluguel", "recarga", "光熱費", "通信", "家賃"
     ],
     salud: [
       "cruz verde", "farmatodo", "la rebaja", "cafam", "colsubsidio", "locatel",
       "pasteur", "eps", "sura", "sanitas", "compensar", "salud total", "famisanar",
       "farmacia", "drogueria", "medicina", "medicamentos", "clinica", "hospital",
-      "medico", "doctor", "odontologia", "laboratorio", "salud", "pharmacy", "health",
-      "saude", "薬局", "病院"
+      "medico", "doctor", "odontologia", "dentista", "optica", "laboratorio", "salud",
+      "veterinaria", "veterinario", "mascota", "perro", "gato", "concentrado",
+      "pharmacy", "health", "vet", "pet", "saude", "farmacia", "薬局", "病院", "ペット"
+    ],
+    educacion: [
+      "colegio", "escuela", "universidad", "matricula", "pension", "curso", "clases",
+      "diplomado", "icfes", "libros", "papeleria", "utiles", "tuition", "school",
+      "college", "course", "books", "escola", "faculdade", "mensalidade", "学費", "書籍"
     ],
     compras: [
       "mercado libre", "mercadopago", "amazon", "falabella", "homecenter", "sodimac",
       "alkosto", "ktronix", "panamericana", "temu", "shein", "zara", "hm", "bershka",
       "pull and bear", "arturo calle", "koaj", "totto", "adidas", "nike", "decathlon",
-      "miniso", "dollarcity", "ropa", "zapatos", "tenis", "tecnologia", "compras",
-      "shopping", "clothes", "store", "mall", "ショッピング", "買い物"
+      "miniso", "dollarcity", "ropa", "zapatos", "tenis", "tecnologia", "compras", "regalo", "flores",
+      "peluqueria", "barberia", "salon", "unas", "belleza", "cosmeticos",
+      "shopping", "clothes", "store", "mall", "haircut", "barber", "gift", "presente", "cabeleireiro", "ショッピング", "買い物", "美容院"
     ],
     entretenimiento: [
       "cine colombia", "cinemark", "procinal", "royal films", "smart fit", "bodytech",
       "gimnasio", "gym", "cine", "concierto", "tuboleta", "eticket", "bar", "discoteca",
       "salidas", "entretenimiento", "ocio", "juegos", "steam", "playstation", "xbox",
       "nintendo", "hotel", "airbnb", "booking", "viaje", "entertainment", "movies",
-      "lazer", "娯楽", "映画"
+      "lazer", "academia", "娯楽", "映画", "ジム"
     ]
   };
 
@@ -238,8 +246,9 @@
     comida: ["comida", "restaurante", "restaurantes", "cafe", "salidas", "antojos", "domicilios", "alimentacion", "dining", "food", "eat", "外食"],
     transporte: ["transporte", "movilidad", "gasolina", "carro", "moto", "uber", "pasajes", "transport", "commute", "auto", "交通"],
     servicios: ["servicios", "hogar", "casa", "arriendo", "suscripciones", "internet", "celular", "facturas", "utilities", "bills", "rent", "home", "固定費", "光熱費"],
-    salud: ["salud", "farmacia", "medico", "bienestar", "health", "medical", "saude", "医療"],
-    compras: ["compras", "ropa", "personal", "tecnologia", "gustos", "deseos", "shopping", "wants", "personal", "買い物"],
+    salud: ["salud", "farmacia", "medico", "bienestar", "mascotas", "health", "medical", "saude", "医療"],
+    educacion: ["educacion", "colegio", "universidad", "estudio", "cursos", "education", "study", "educacao", "教育"],
+    compras: ["compras", "ropa", "personal", "cuidado personal", "belleza", "tecnologia", "gustos", "deseos", "shopping", "wants", "personal", "買い物"],
     entretenimiento: ["entretenimiento", "ocio", "salidas", "diversion", "gimnasio", "deporte", "viajes", "gustos", "deseos", "fun", "entertainment", "lazer", "娯楽"]
   };
 
@@ -913,12 +922,53 @@
     };
   }
 
+  function detectCategoryFromText(text, categories, merchantMap = null) {
+    const res = matchBestCategory(text, categories, "expense", merchantMap);
+    return res && res.categoryId ? res.categoryId : "";
+  }
+
+  // Idea 4: Suggest category based on amount & day-of-month habit from past categorized expenses
+  function suggestCategoryByHistory(amount, day, movements, categories) {
+    const amt = Number(amount) || 0;
+    if (amt <= 0 || !Array.isArray(movements) || !Array.isArray(categories)) return "";
+    const activeIds = new Set(categories.filter((c) => c && c.bucket !== "ahorros").map((c) => c.id));
+    if (!activeIds.size) return "";
+    const targetDay = Math.min(31, Math.max(1, Number(day) || 15));
+    const scores = new Map();
+
+    for (const m of movements) {
+      if (!m || m.type !== "expense" || !m.categoryId || !activeIds.has(m.categoryId)) continue;
+      const mAmt = Number(m.amount) || 0;
+      if (mAmt <= 0) continue;
+      const amtDiffRatio = Math.abs(mAmt - amt) / Math.max(amt, mAmt);
+      if (amtDiffRatio > 0.18) continue;
+      const mDay = Number(m.day) || 15;
+      const dayDist = Math.min(Math.abs(mDay - targetDay), 31 - Math.abs(mDay - targetDay));
+      let pts = amtDiffRatio <= 0.05 ? 2 : 1;
+      if (dayDist <= 4) pts += 1.5;
+      else if (dayDist <= 7) pts += 0.5;
+      scores.set(m.categoryId, (scores.get(m.categoryId) || 0) + pts);
+    }
+
+    let bestId = "";
+    let bestScore = 0;
+    for (const [cid, sc] of scores.entries()) {
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestId = cid;
+      }
+    }
+    return bestScore >= 2.5 ? bestId : "";
+  }
+
   const CompiSmartCapture = {
     parseMoneyString,
     normalizeMerchantKey,
     learnMerchantCategory,
     inferTopicFromText,
     matchBestCategory,
+    detectCategoryFromText,
+    suggestCategoryByHistory,
     matchBestAccount,
     parseVoiceTranscript,
     parseReceiptText,

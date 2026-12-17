@@ -114,7 +114,9 @@ class CompiNotificationListener : NotificationListenerService() {
         if (!isIncomeHint && !isExpenseAction) return
 
         val moneyMatch = MONEY_RE.find(combinedRaw) ?: return
-        val amountKey = moneyMatch.value.replace(Regex("[^0-9]"), "")
+        val amountKey = moneyMatch.value
+            .replace(Regex("[.,]00$"), "")
+            .replace(Regex("[^0-9]"), "")
         if (amountKey.isBlank()) return
 
         val nowMs = System.currentTimeMillis()
@@ -122,7 +124,7 @@ class CompiNotificationListener : NotificationListenerService() {
 
         synchronized(Companion) {
             // Only dedupe outgoing expenses; incoming hints must pass through so they can pair with outgoing transfers!
-            if (isExpenseAction && isDuplicateRecently(amountKey, combinedNorm, nowMs)) return
+            if (isExpenseAction && isDuplicateRecently(amountKey, combinedNorm, pkg, nowMs)) return
 
             val arr = try {
                 val existing = SecureStore.getString(this, KEY_QUEUE)
@@ -155,7 +157,7 @@ class CompiNotificationListener : NotificationListenerService() {
         } catch (_: Exception) {}
     }
 
-    private fun isDuplicateRecently(amountKey: String, combinedNorm: String, nowMs: Long): Boolean {
+    private fun isDuplicateRecently(amountKey: String, combinedNorm: String, pkg: String, nowMs: Long): Boolean {
         val raw = SecureStore.getString(this, KEY_RECENT_FPS)
         val arr = try {
             if (raw.isBlank()) JSONArray() else JSONArray(raw)
@@ -172,8 +174,9 @@ class CompiNotificationListener : NotificationListenerService() {
             fresh.put(item)
             val prevAmt = item.optString("amt", "")
             val prevTxt = item.optString("txt", "")
-            // Same exact amount within 120s (e.g. Google Wallet + Bancolombia) OR identical alert text
-            if (prevAmt == amountKey || prevTxt == combinedNorm.take(90)) {
+            val prevPkg = item.optString("pkg", "")
+            // Dedupe cross-app duplicates (e.g. Google Wallet + Bancolombia) with same amount, OR identical alert text
+            if (prevTxt == combinedNorm.take(90) || (prevAmt == amountKey && prevPkg.isNotBlank() && prevPkg != pkg)) {
                 foundDup = true
             }
         }
@@ -182,6 +185,7 @@ class CompiNotificationListener : NotificationListenerService() {
             fresh.put(JSONObject().apply {
                 put("amt", amountKey)
                 put("txt", combinedNorm.take(90))
+                put("pkg", pkg)
                 put("ts", nowMs)
             })
         }
