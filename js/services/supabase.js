@@ -574,7 +574,7 @@
   async function pullDuoEncrypted(roomCode) {
     const active = await ensureValidSession();
     if (!active || !active.user || !roomCode) return null;
-    const roomHash = await Crypto.deriveDuoRoomHash(roomCode);
+    const roomHash = await joinDuoRoom(roomCode);
     const rows = await sbFetch(
       `/rest/v1/duo_rooms?room_hash=eq.${encodeURIComponent(roomHash)}&select=encrypted_payload,client_updated_at,updated_by`,
       { method: "GET" }

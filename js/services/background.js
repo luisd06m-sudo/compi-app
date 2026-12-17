@@ -15,10 +15,22 @@
 
   const BG_I18N = {
     es: {
+      budget_rem_title: "💬 {cat}",
+      budget_rem_body: "Te quedan {rem} en {cat}.",
       budget80_title: "⚠️ Presupuesto al {pct}%",
-      budget80_body: "{cat} llegó al {pct}% de su límite en este periodo.",
+      budget80_body: "Llevas el {pct}% de {cat}. Te quedan {rem}.",
+      budget100_exact_title: "📌 Presupuesto completo",
+      budget100_exact_body: "Usaste el 100% de {cat} en este período.",
       budget100_title: "🚨 Presupuesto superado",
-      budget100_body: "{cat} alcanzó el {pct}% de su presupuesto asignado.",
+      budget100_body: "Te pasaste en {cat} por {extra}.",
+      saving100_title: "🎉 Ahorro cumplido",
+      saving100_body: "Completaste tu ahorro de {cat} en este período.",
+      saving_extra_title: "🚀 ¡Ahorro extra logrado!",
+      saving_extra_body: "Ahorraste {extra} de más en {cat}. ¡Bien hecho!",
+      fixed_paid_title: "✅ Pagado",
+      fixed_paid_body: "Ya pagaste {cat} ({amt}).",
+      fixed_over_title: "⚠️ Pago mayor al previsto",
+      fixed_over_body: "{cat} superó lo presupuestado por {extra}.",
       payday_title: "💰 Día de pago en Compi!",
       payday_body: "Registra tu ingreso y aparta primero tu ahorro 50/30/20.",
       debt_soon_title: "📅 Vencimiento próximo: {name}",
@@ -30,13 +42,28 @@
       streak_title: "🔥 ¡Protege tu racha en Compi!",
       streak_body: "Aún no registras actividad hoy. Toma 20 segundos y mantén tu constancia.",
       duo_title: "💑 Compi! Dúo actualizado",
-      duo_body: "Tu pareja actualizó la lista de mercado o una meta compartida."
+      duo_body: "Tu pareja actualizó la lista de mercado o una meta compartida.",
+      duo_contrib_title: "💑 Nuevo aporte en {goal}",
+      duo_contrib_body: "{author} aportó {amt}: “{note}”",
+      duo_contrib_body_no_note: "{author} aportó {amt} a la meta."
     },
     en: {
+      budget_rem_title: "💬 {cat}",
+      budget_rem_body: "You have {rem} left in {cat}.",
       budget80_title: "⚠️ Budget at {pct}%",
-      budget80_body: "{cat} reached {pct}% of its limit for this period.",
+      budget80_body: "You're at {pct}% of {cat}. {rem} left.",
+      budget100_exact_title: "📌 Budget full",
+      budget100_exact_body: "You used 100% of {cat} this period.",
       budget100_title: "🚨 Budget exceeded",
-      budget100_body: "{cat} reached {pct}% of its planned budget.",
+      budget100_body: "You went over {cat} by {extra}.",
+      saving100_title: "🎉 Savings goal met",
+      saving100_body: "You completed your {cat} savings this period.",
+      saving_extra_title: "🚀 Extra savings achieved!",
+      saving_extra_body: "You saved {extra} extra in {cat}. Great job!",
+      fixed_paid_title: "✅ Paid",
+      fixed_paid_body: "You paid {cat} ({amt}).",
+      fixed_over_title: "⚠️ Higher than planned",
+      fixed_over_body: "{cat} exceeded its planned amount by {extra}.",
       payday_title: "💰 Payday in Compi!",
       payday_body: "Log your income and pay your 50/30/20 savings first.",
       debt_soon_title: "📅 Upcoming due date: {name}",
@@ -48,13 +75,28 @@
       streak_title: "🔥 Protect your Compi! streak",
       streak_body: "You haven't checked in today. Take 20 seconds to log expenses.",
       duo_title: "💑 Compi! Duo updated",
-      duo_body: "Your partner updated the market list or shared goals."
+      duo_body: "Your partner updated the market list or shared goals.",
+      duo_contrib_title: "💑 New contribution to {goal}",
+      duo_contrib_body: "{author} added {amt}: “{note}”",
+      duo_contrib_body_no_note: "{author} added {amt} to the goal."
     },
     pt: {
+      budget_rem_title: "💬 {cat}",
+      budget_rem_body: "Restam {rem} em {cat}.",
       budget80_title: "⚠️ Orçamento em {pct}%",
-      budget80_body: "{cat} atingiu {pct}% do limite neste período.",
+      budget80_body: "Você usou {pct}% de {cat}. Restam {rem}.",
+      budget100_exact_title: "📌 Orçamento completo",
+      budget100_exact_body: "Você usou 100% de {cat} neste período.",
       budget100_title: "🚨 Orçamento excedido",
-      budget100_body: "{cat} chegou a {pct}% do orçamento planejado.",
+      budget100_body: "Você passou em {cat} por {extra}.",
+      saving100_title: "🎉 Poupança cumprida",
+      saving100_body: "Você completou sua poupança de {cat} neste período.",
+      saving_extra_title: "🚀 Poupança extra alcançada!",
+      saving_extra_body: "Você guardou {extra} a mais em {cat}. Parabéns!",
+      fixed_paid_title: "✅ Pago",
+      fixed_paid_body: "Você já pagou {cat} ({amt}).",
+      fixed_over_title: "⚠️ Pagamento maior que o previsto",
+      fixed_over_body: "{cat} passou do previsto em {extra}.",
       payday_title: "💰 Dia de pagamento no Compi!",
       payday_body: "Registre sua renda e separe sua poupança 50/30/20 primeiro.",
       debt_soon_title: "📅 Vencimento próximo: {name}",
@@ -66,13 +108,28 @@
       streak_title: "🔥 Proteja sua sequência no Compi!",
       streak_body: "Você ainda não registrou hoje. Leva 20 segundos para manter o ritmo.",
       duo_title: "💑 Compi! Duo atualizado",
-      duo_body: "Seu par atualizou a lista de mercado ou metas compartilhadas."
+      duo_body: "Seu par atualizou a lista de mercado ou metas compartilhadas.",
+      duo_contrib_title: "💑 Novo aporte em {goal}",
+      duo_contrib_body: "{author} adicionou {amt}: “{note}”",
+      duo_contrib_body_no_note: "{author} adicionou {amt} à meta."
     },
     ja: {
+      budget_rem_title: "💬 {cat}",
+      budget_rem_body: "{cat} の残りは {rem} です。",
       budget80_title: "⚠️ 予算の{pct}%に到達",
-      budget80_body: "{cat} が今期の予算の{pct}%に達しました。",
+      budget80_body: "{cat} は予算の{pct}%です。残り {rem}。",
+      budget100_exact_title: "📌 予算を使い切りました",
+      budget100_exact_body: "今期の {cat} の予算を100%使用しました。",
       budget100_title: "🚨 予算オーバー",
-      budget100_body: "{cat} が予算の{pct}%に達しました。",
+      budget100_body: "{cat} が予算を {extra} 超過しました。",
+      saving100_title: "🎉 貯蓄達成",
+      saving100_body: "今期の {cat} の貯蓄目標を達成しました。",
+      saving_extra_title: "🚀 追加貯蓄を達成！",
+      saving_extra_body: "{cat} で目標より {extra} 多く貯蓄しました！",
+      fixed_paid_title: "✅ 支払済み",
+      fixed_paid_body: "{cat} ({amt}) の支払いを記録しました。",
+      fixed_over_title: "⚠️ 予定より高額な支払い",
+      fixed_over_body: "{cat} が予定額を {extra} 上回りました。",
       payday_title: "💰 Compi! 給料日のリマインダー",
       payday_body: "収入を記録して、先取り貯蓄を確保しましょう。",
       debt_soon_title: "📅 支払日まであと2日: {name}",
@@ -84,7 +141,10 @@
       streak_title: "🔥 連続記録を守りましょう！",
       streak_body: "今日の記録がまだです。20秒で支出をチェックしましょう。",
       duo_title: "💑 Compi! デュオが更新されました",
-      duo_body: "パートナーが買い物リストまたは共有目標を更新しました。"
+      duo_body: "パートナーが買い物リストまたは共有目標を更新しました。",
+      duo_contrib_title: "💑 {goal} に新しい貯蓄",
+      duo_contrib_body: "{author} が {amt} を追加：「{note}」",
+      duo_contrib_body_no_note: "{author} が目標に {amt} を追加しました。"
     }
   };
 
@@ -92,8 +152,21 @@
     return BG_I18N[lang] || BG_I18N.es;
   }
 
+  function formatAlertMoney(val, currency = "COP") {
+    if (global.CompiReports && typeof global.CompiReports.formatMoney === "function") {
+      return global.CompiReports.formatMoney(val, currency);
+    }
+    const n = Math.round(Math.abs(Number(val) || 0));
+    const sym = currency === "EUR" ? "€" : (currency === "BRL" ? "R$" : (currency === "JPY" ? "¥" : "$"));
+    return `${sym}${n.toLocaleString("es-CO")}`;
+  }
+
   function isNativeAndroid() {
     return Boolean(global.CompiNative && typeof global.CompiNative.isNative === "function" && global.CompiNative.isNative());
+  }
+
+  function isAppInForeground() {
+    return typeof global.document !== "undefined" && global.document.hidden === false;
   }
 
   async function requestPermissions() {
@@ -139,13 +212,110 @@
     } catch (_) {}
   }
 
-  /* Feature 4: Check 80% / 100% category budget threshold and fire native/web notification */
-  function evaluateBudgetAlerts(stateObj, periodMovs) {
-    if (!stateObj || !stateObj.alert80) return [];
+  function clearSentAlerts() {
+    try {
+      if (global.localStorage) global.localStorage.removeItem(ALERT_DEDUP_KEY);
+    } catch (_) {}
+  }
+
+  function buildCategoryAlertInfo(stateObj, cat, spent, budget) {
     const L = getLangPack(stateObj.language);
+    const cur = stateObj.currency || "COP";
+    const pct = Math.round((spent / budget) * 100);
+    const rem = Math.max(0, budget - spent);
+    const extra = Math.max(0, spent - budget);
+    const fmtRem = formatAlertMoney(rem, cur);
+    const fmtExtra = formatAlertMoney(extra, cur);
+    const fmtAmt = formatAlertMoney(spent, cur);
+
+    if (cat.bucket === "ahorros") {
+      if (spent > budget) {
+        return {
+          level: "100",
+          sublevel: "saving_extra",
+          pct,
+          title: L.saving_extra_title,
+          body: L.saving_extra_body.replace("{cat}", cat.name).replace("{extra}", fmtExtra)
+        };
+      }
+      if (spent >= budget) {
+        return {
+          level: "100",
+          sublevel: "saving_100",
+          pct,
+          title: L.saving100_title,
+          body: L.saving100_body.replace("{cat}", cat.name)
+        };
+      }
+      return null;
+    }
+
+    if (cat.isFixed) {
+      if (spent > budget) {
+        return {
+          level: "100",
+          sublevel: "fixed_over",
+          pct,
+          title: L.fixed_over_title,
+          body: L.fixed_over_body.replace("{cat}", cat.name).replace("{extra}", fmtExtra)
+        };
+      }
+      if (spent >= budget) {
+        return {
+          level: "100",
+          sublevel: "fixed_paid",
+          pct,
+          title: L.fixed_paid_title,
+          body: L.fixed_paid_body.replace("{cat}", cat.name).replace("{amt}", fmtAmt)
+        };
+      }
+      return null;
+    }
+
+    // Deseos / variable expenses
+    if (spent > budget) {
+      return {
+        level: "100",
+        sublevel: "over",
+        pct,
+        title: L.budget100_title,
+        body: L.budget100_body.replace("{cat}", cat.name).replace("{extra}", fmtExtra)
+      };
+    }
+    if (spent === budget) {
+      return {
+        level: "100",
+        sublevel: "exact",
+        pct: 100,
+        title: L.budget100_exact_title,
+        body: L.budget100_exact_body.replace("{cat}", cat.name)
+      };
+    }
+    if (pct >= 80) {
+      return {
+        level: "80",
+        sublevel: "80",
+        pct,
+        title: L.budget80_title.replace("{pct}", String(pct)),
+        body: L.budget80_body.replace("{cat}", cat.name).replace("{pct}", String(pct)).replace("{rem}", fmtRem)
+      };
+    }
+    return {
+      level: "rem",
+      sublevel: "rem",
+      pct,
+      title: L.budget_rem_title.replace("{cat}", cat.name),
+      body: L.budget_rem_body.replace("{cat}", cat.name).replace("{rem}", fmtRem)
+    };
+  }
+
+  /* Feature 4: Smart category-aware alerts (only pushes OS notifications when outside app or from external capture) */
+  function evaluateBudgetAlerts(stateObj, periodMovs, options = {}) {
+    if (!stateObj || !stateObj.alert80) return [];
     const periodTag = `${stateObj.year}-${stateObj.selectedMonth}-${stateObj.period}`;
     const sent = loadSentAlertMap();
     const triggered = [];
+    const allowOsPush = !isAppInForeground() || Boolean(options && options.fromExternal);
 
     const cats = Array.isArray(stateObj.categories) ? stateObj.categories : [];
     const movs = Array.isArray(periodMovs) ? periodMovs : [];
@@ -156,26 +326,33 @@
       const spent = movs
         .filter((m) => m.categoryId === cat.id && (m.type === "expense" || m.type === "saving"))
         .reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
-      const pct = Math.round((spent / budget) * 100);
-      if (pct < 80) continue;
+      if (spent <= 0) continue;
 
-      const level = pct >= 100 ? "100" : "80";
-      const dedupKey = `${periodTag}:${cat.id}:${level}`;
+      const info = buildCategoryAlertInfo(stateObj, cat, spent, budget);
+      if (!info) continue;
+
+      // For variable remaining (<80%), only emit when explicitly triggered for a single movement from external capture
+      if (info.level === "rem") {
+        if (options && options.fromExternal && options.lastCategoryId === cat.id) {
+          const notifId = 4000 + Math.abs(hashSimple(`${periodTag}:${cat.id}:rem:${Date.now()}`) % 5000);
+          if (allowOsPush) showNotification(notifId, "compi_alerts", info.title, info.body);
+          triggered.push({ catId: cat.id, name: cat.name, ...info });
+        }
+        continue;
+      }
+
+      const dedupKey = `${periodTag}:${cat.id}:${info.sublevel}`;
       if (sent[dedupKey]) continue;
 
       sent[dedupKey] = Date.now();
-      const title = (level === "100" ? L.budget100_title : L.budget80_title).replace("{pct}", String(pct));
-      const body = (level === "100" ? L.budget100_body : L.budget80_body)
-        .replace("{cat}", cat.name)
-        .replace("{pct}", String(pct));
-
       const notifId = 4000 + Math.abs(hashSimple(dedupKey) % 5000);
-      showNotification(notifId, "compi_alerts", title, body);
-      triggered.push({ catId: cat.id, name: cat.name, pct, level, title, body });
+      if (allowOsPush) {
+        showNotification(notifId, "compi_alerts", info.title, info.body);
+      }
+      triggered.push({ catId: cat.id, name: cat.name, ...info });
     }
 
     if (triggered.length > 0) {
-      // Keep only last 100 entries
       const keys = Object.keys(sent);
       if (keys.length > 100) {
         keys.slice(0, keys.length - 100).forEach((k) => delete sent[k]);
@@ -183,6 +360,19 @@
       saveSentAlertMap(sent);
     }
     return triggered;
+  }
+
+  function evaluateMovementFeedback(stateObj, periodMovs, mov) {
+    if (!stateObj || !mov || !mov.categoryId) return null;
+    const cat = (stateObj.categories || []).find((c) => c && c.id === mov.categoryId);
+    if (!cat) return null;
+    const budget = Number(cat.budget) || 0;
+    if (budget <= 0) return null;
+    const spent = (periodMovs || [])
+      .filter((m) => m.categoryId === cat.id && (m.type === "expense" || m.type === "saving"))
+      .reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+    if (spent <= 0) return null;
+    return buildCategoryAlertInfo(stateObj, cat, spent, budget);
   }
 
   function hashSimple(str) {
@@ -257,6 +447,9 @@
     requestPermissions,
     showNotification,
     evaluateBudgetAlerts,
+    evaluateMovementFeedback,
+    clearSentAlerts,
+    getLangPack,
     buildNativeSyncPayload,
     syncWithNativeBackground
   };

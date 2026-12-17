@@ -106,9 +106,10 @@
       if (!isKnownBrand && EVERYDAY_NON_SUB_RE.test(combined)) continue;
 
       if (!groups.has(key)) {
+        const subFallback = st.language === "en" ? "Subscription" : (st.language === "pt" ? "Assinatura" : (st.language === "ja" ? "サブスク" : "Suscripción"));
         groups.set(key, {
           key,
-          label: formatDisplayLabel(rawTitle, cat ? cat.name : "Suscripción"),
+          label: formatDisplayLabel(rawTitle, cat ? cat.name : subFallback),
           isKnownBrand,
           entries: []
         });
@@ -234,7 +235,8 @@
       if (SUBSCRIPTION_BRAND_RE.test(normTitle)) continue;
 
       const groupKey = merchantKey || normCat || "otros";
-      const label = formatDisplayLabel(rawTitle, cat ? cat.name : "Gasto pequeño");
+      const smallFallback = st.language === "en" ? "Small expense" : (st.language === "pt" ? "Gasto pequeno" : (st.language === "ja" ? "少額支出" : "Gasto pequeño"));
+      const label = formatDisplayLabel(rawTitle, cat ? cat.name : smallFallback);
 
       antEntries.push({ id: m.id, label, amount: amt, date: m.date || "" });
 

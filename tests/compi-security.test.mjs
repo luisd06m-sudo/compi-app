@@ -1006,3 +1006,112 @@ test("Coherence v3.2.0: transfers excluded from Reports & Affordability, and biw
   assert.deepEqual(q2Bills.map((b) => b.name), ["Mercado", "Arriendo"]);
 });
 
+test("v3.3.0: Smart Notifications (savings, fixed bills, variable remaining/80%/100%/>100%)", () => {
+  globalThis.localStorage.clear();
+  const baseState = {
+    year: 2026,
+    selectedMonth: 11,
+    period: "q1",
+    language: "es",
+    currency: "COP",
+    alert80: true,
+    categories: [
+      { id: "c_sav", name: "Ahorros", bucket: "ahorros", budget: 200000, isFixed: false },
+      { id: "c_fix", name: "Internet", bucket: "necesidades", budget: 85000, isFixed: true },
+      { id: "c_var", name: "Restaurantes", bucket: "deseos", budget: 100000, isFixed: false }
+    ]
+  };
+
+  // Savings at 85% -> no alert; at 100% -> 🎉 Ahorro cumplido; at 120% -> 🚀 Ahorro extra
+  assert.equal(CompiBackground.evaluateBudgetAlerts(baseState, [{ type: "saving", categoryId: "c_sav", amount: 170000 }]).length, 0);
+  const sav100 = CompiBackground.evaluateBudgetAlerts(baseState, [{ type: "saving", categoryId: "c_sav", amount: 200000 }]);
+  assert.equal(sav100.length, 1);
+  assert.ok(sav100[0].title.includes("Ahorro cumplido"));
+
+  const savExtra = CompiBackground.evaluateBudgetAlerts(baseState, [{ type: "saving", categoryId: "c_sav", amount: 250000 }]);
+  assert.equal(savExtra.length, 1);
+  assert.ok(savExtra[0].title.includes("Ahorro extra"));
+
+  // Fixed bill at 100% -> ✅ Pagado; over 100% -> ⚠️ Pago mayor al previsto
+  const fix100 = CompiBackground.evaluateBudgetAlerts(baseState, [{ type: "expense", categoryId: "c_fix", amount: 85000 }]);
+  assert.equal(fix100.length, 1);
+  assert.ok(fix100[0].title.includes("Pagado"));
+
+  const fixOver = CompiBackground.evaluateBudgetAlerts(baseState, [{ type: "expense", categoryId: "c_fix", amount: 95000 }]);
+  assert.equal(fixOver.length, 1);
+  assert.ok(fixOver[0].title.includes("Pago mayor al previsto"));
+
+  // Variable: <80% remaining feedback, 80-99% warning, exact 100% 📌, >100% 🚨 with excess
+  const varRem = CompiBackground.evaluateMovementFeedback(baseState, [{ type: "expense", categoryId: "c_var", amount: 30000 }], { type: "expense", categoryId: "c_var", amount: 30000 });
+  assert.ok(varRem && varRem.body.includes("Te quedan") && varRem.body.includes("Restaurantes"));
+
+  const varExact = CompiBackground.evaluateBudgetAlerts(baseState, [{ type: "expense", categoryId: "c_var", amount: 100000 }]);
+  assert.equal(varExact.length, 1);
+  assert.ok(varExact[0].title.includes("Presupuesto completo"));
+
+  const varOver = CompiBackground.evaluateBudgetAlerts(baseState, [{ type: "expense", categoryId: "c_var", amount: 125000 }]);
+  assert.equal(varOver.length, 1);
+  assert.ok(varOver[0].title.includes("Presupuesto superado") && varOver[0].body.includes("25.000"));
+});
+
+test("v3.3.0: Everyday & History Category Detection + Coherence Fixes (savings accounts, card double-count, paid fixed, discreet reports)", () => {
+  const cats = [
+    { id: "c_food", name: "Restaurantes", bucket: "deseos", budget: 200000 },
+    { id: "c_edu", name: "Educación", bucket: "necesidades", budget: 300000 },
+    { id: "c_health", name: "Salud", bucket: "necesidades", budget: 150000 },
+    { id: "c_net", name: "Internet", bucket: "necesidades", budget: 85000, isFixed: true, payrollScope: "q1", paidMonths: { "2026-11-q1": "m_paid" } },
+    { id: "c_q2", name: "Arriendo", bucket: "necesidades", budget: 900000, isFixed: true, payrollScope: "q2", paidMonths: {} }
+  ];
+
+  // Everyday Colombian keywords
+  assert.equal(CompiSmartCapture.detectCategoryFromText("Tinto y arepa", cats), "c_food");
+  assert.equal(CompiSmartCapture.detectCategoryFromText("Matrícula colegio", cats), "c_edu");
+  assert.equal(CompiSmartCapture.detectCategoryFromText("Veterinaria perro", cats), "c_health");
+
+  // History-based amount & day suggestion
+  const pastMovs = [
+    { type: "expense", title: "Pago mensual", amount: 85000, day: 5, categoryId: "c_net" },
+    { type: "expense", title: "Recibo", amount: 86000, day: 6, categoryId: "c_net" }
+  ];
+  assert.equal(CompiSmartCapture.suggestCategoryByHistory(85000, 5, pastMovs, cats), "c_net");
+
+  // Savings/Duo accounts excluded from spendable Disponible / Saldo Libre & Affordability, paid fixed not double-deducted, card payments not double-counted
+  const st = {
+    language: "es",
+    currency: "COP",
+    year: 2026,
+    selectedMonth: 11,
+    period: "q1",
+    periodFrequency: "biweekly",
+    payday1: 15,
+    payday2: 30,
+    discreetMode: true,
+    accounts: [
+      { id: "a_op", name: "BBVA", type: "Nómina", balance: 1000000 },
+      { id: "a_sav", name: "Cuenta Ahorros", type: "Ahorros", balance: 500000, isSavings: true },
+      { id: "a_duo", name: "Cuenta Dúo", type: "Ahorro Dúo", balance: 300000, isSavings: true }
+    ],
+    categories: cats,
+    debts: [],
+    movements: [
+      { id: "m_inc", type: "income", title: "Nómina 1", amount: 2000000, year: 2026, month: 11, period: "q1", day: 15, accountId: "a_op" },
+      { id: "m_cc_buy", type: "expense", title: "Zapatos (Visa)", amount: 400000, year: 2026, month: 11, period: "q1", day: 10, accountId: "", debtId: "d_visa", isCardPurchase: true },
+      { id: "m_cc_pay", type: "expense", title: "Visa", amount: 400000, year: 2026, month: 11, period: "q1", day: 12, accountId: "a_op", debtId: "d_visa", isCardPayment: true }
+    ]
+  };
+
+  const libre = CompiInsightsV3.computeSaldoLibre(st, new Date(2026, 11, 10));
+  assert.equal(libre.availableTotal, 1000000, "Savings and Duo accounts must NOT be summed into spendable availableTotal");
+  assert.equal(libre.committedTotal, 0, "Paid Q1 fixed bill and Q2-only fixed bill must NOT be committed in Q1");
+
+  const aff = CompiAffordability.evaluatePurchase(st, { title: "Cena", price: 100000, payMode: "cash" }, new Date(2026, 11, 10));
+  assert.equal(aff.totalLiquid, 1000000);
+  assert.equal(aff.unpaidFixed, 0, "Already-paid Q1 fixed bill must NOT be subtracted again");
+
+  const rep = CompiReports.buildReportData(st, "monthly");
+  assert.equal(rep.totalExpense, 400000, "Card purchase + card payment must NOT double-count as 800.000");
+  assert.equal(rep.totalLiquid, 1000000);
+  assert.ok(rep.recommendations.some((r) => r.body.includes("••••")), "Discreet mode must mask amounts in report recommendations");
+});
+
+

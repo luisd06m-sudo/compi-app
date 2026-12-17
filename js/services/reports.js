@@ -403,7 +403,7 @@
     return new Date(year, monthIdx + 1, 0).getDate();
   }
 
-  function buildReportData(stateObj, periodType = "monthly", nowDate = new Date()) {
+  function buildReportData(stateObj, periodType = "monthly", nowDate = new Date(), options = {}) {
     const st = stateObj || {};
     const lang = REPORT_I18N[st.language] ? st.language : "es";
     const currency = st.currency || "COP";
@@ -479,7 +479,7 @@
       timeline = ranges.map((r) => {
         let inc = 0, exp = 0, sav = 0;
         filtered.forEach((m) => {
-          const day = Number(m.day) || r.min;
+          const day = Number(m.day) || (activePeriod === "q2" ? 16 : 1);
           if (day < r.min || day > r.max) return;
           const amt = Number(m.amount) || 0;
           if (m.type === "transfer") return;
@@ -531,6 +531,11 @@
       });
     }
 
+    const cardPurchaseDebtIds = new Set(
+      allMovements.filter((m) => m && m.isCardPurchase && m.debtId).map((m) => m.debtId)
+    );
+    const isDupCardPay = (m) => Boolean(m && m.isCardPayment && m.debtId && cardPurchaseDebtIds.has(m.debtId));
+
     let totalIncome = 0;
     let totalExpense = 0;
     let totalSaving = 0;
@@ -549,7 +554,7 @@
         ? transferLbl
         : (cat ? cat.name : (m.type === "saving" ? rt(lang, "savings") : (m.type === "income" ? rt(lang, "type_income") : rt(lang, "no_cat"))));
       let bucket = "";
-      if (m.type === "transfer") {
+      if (m.type === "transfer" || isDupCardPay(m)) {
         bucket = transferLbl;
       } else if (m.type === "income") {
         totalIncome += amt;
@@ -577,6 +582,7 @@
           name: catName,
           bucket: bKey,
           budget: cat ? (Number(cat.budget) || 0) : 0,
+          payrollScope: cat ? (cat.payrollScope || "both") : "both",
           spent: 0
         };
         prev.spent += amt;
@@ -607,21 +613,33 @@
     const wantsPct = Math.round((wantsActual / baseDenominator) * 100);
     const savingsRate = totalIncome > 0 ? Math.round((totalSaving / totalIncome) * 100) : Math.round((totalSaving / baseDenominator) * 100);
 
-    const budgetMultiplier = periodType === "annual" ? 12 : (periodType === "weekly" ? 0.25 : (periodType === "biweekly" && st.periodFrequency !== "monthly" ? 1 : 1));
+    const isBiweeklyFreq = st.periodFrequency !== "monthly";
     const categoryBreakdown = Array.from(catTotals.values())
       .map((c) => {
-        const cap = Math.round((c.budget || 0) * budgetMultiplier);
+        const cyclesPerMonth = (isBiweeklyFreq && (c.payrollScope || "both") === "both") ? 2 : 1;
+        const mult = periodType === "annual"
+          ? 12 * cyclesPerMonth
+          : (periodType === "monthly"
+            ? cyclesPerMonth
+            : (periodType === "weekly" ? 0.25 * cyclesPerMonth : 1));
+        const cap = Math.round((c.budget || 0) * mult);
         const pct = cap > 0 ? Math.round((c.spent / cap) * 100) : 0;
         return { ...c, cap, pct, sharePct: totalExpense > 0 ? Math.round((c.spent / totalExpense) * 100) : 0 };
       })
       .sort((a, b) => b.spent - a.spent);
 
+    const isSavingsAcc = (a) => {
+      if (!a) return false;
+      if (a.isSavings === true) return true;
+      const tp = String(a.type || "").toLowerCase().trim();
+      return tp === "ahorro" || tp === "ahorros" || tp === "dúo" || tp === "duo" || tp === "ahorro dúo" || tp === "ahorro duo" || tp === "savings";
+    };
     const owedDebts = debts.filter((d) => d.debtType !== "lent" && (Number(d.balance) || 0) > 0);
     const lentDebts = debts.filter((d) => d.debtType === "lent" && (Number(d.balance) || 0) > 0);
     const totalDebtOwed = owedDebts.reduce((s, d) => s + (Number(d.balance) || 0), 0);
     const totalDebtQuota = owedDebts.reduce((s, d) => s + (Number(d.quota) || 0), 0);
     const totalToCollect = lentDebts.reduce((s, d) => s + (Number(d.balance) || 0), 0);
-    const totalLiquid = accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+    const totalLiquid = accounts.filter((a) => !isSavingsAcc(a)).reduce((s, a) => s + (Number(a.balance) || 0), 0);
     const debtToIncomePct = totalIncome > 0 ? Math.round((totalDebtQuota / totalIncome) * 100) : 0;
 
     // Health score (0 - 100)
@@ -683,6 +701,7 @@
       debtToIncomePct,
       healthScore: score,
       healthGrade: grade,
+      discreetMode: Boolean(st.discreetMode && !(options && options.ignoreDiscreet)),
       movements: rows
     };
 
@@ -693,6 +712,7 @@
   function buildRecommendations(m) {
     const lang = m.lang;
     const cur = m.currency;
+    const fmtRec = (v) => (m.discreetMode ? "••••" : formatMoney(v, cur));
     const recs = [];
 
     if (!m.movements || m.movements.length === 0) {
@@ -714,7 +734,7 @@
         level: "alert",
         title: rt(lang, "rec_deficit_title"),
         body: rt(lang, "rec_deficit_body", {
-          amt: formatMoney(Math.abs(m.netBalance), cur),
+          amt: fmtRec(Math.abs(m.netBalance)),
           topCat: topWants ? topWants.name : rt(lang, "wants")
         })
       });
@@ -730,7 +750,7 @@
           body: rt(lang, "rec_sav_low_body", {
             rate: m.savingsRate,
             target: m.split.savings.targetPct,
-            gap: formatMoney(gap, cur)
+            gap: fmtRec(gap)
           })
         });
       } else {
@@ -739,7 +759,7 @@
           title: rt(lang, "rec_sav_great_title"),
           body: rt(lang, "rec_sav_great_body", {
             rate: m.savingsRate,
-            amt: formatMoney(m.totalSaving, cur),
+            amt: fmtRec(m.totalSaving),
             target: m.split.savings.targetPct
           })
         });
@@ -754,9 +774,9 @@
         title: rt(lang, "rec_wants_high_title", { pct: m.split.wants.pct }),
         body: rt(lang, "rec_wants_high_body", {
           target: m.split.wants.targetPct,
-          over: formatMoney(overAmt, cur),
+          over: fmtRec(overAmt),
           topCat: topWants ? topWants.name : rt(lang, "wants"),
-          topAmt: formatMoney(topWants ? topWants.spent : m.split.wants.actual, cur)
+          topAmt: fmtRec(topWants ? topWants.spent : m.split.wants.actual)
         })
       });
     } else if (m.totalIncome > 0 && m.split.needs.pct > m.split.needs.targetPct + 5) {
@@ -790,7 +810,7 @@
         title: rt(lang, "rec_debt_high_title"),
         body: rt(lang, "rec_debt_high_body", {
           pct: m.debtToIncomePct,
-          total: formatMoney(m.totalDebtOwed, cur),
+          total: fmtRec(m.totalDebtOwed),
           topDebt: topDebt ? topDebt.name : rt(lang, "col_debt_name")
         })
       });
@@ -798,7 +818,7 @@
       recs.push({
         level: "good",
         title: rt(lang, "rec_debt_clean_title"),
-        body: rt(lang, "rec_debt_clean_body", { liquid: formatMoney(m.totalLiquid, cur) })
+        body: rt(lang, "rec_debt_clean_body", { liquid: fmtRec(m.totalLiquid) })
       });
     }
 
@@ -807,7 +827,7 @@
       recs.push({
         level: "tip",
         title: rt(lang, "rec_surplus_title"),
-        body: rt(lang, "rec_surplus_body", { amt: formatMoney(m.netBalance, cur) })
+        body: rt(lang, "rec_surplus_body", { amt: fmtRec(m.netBalance) })
       });
     }
 

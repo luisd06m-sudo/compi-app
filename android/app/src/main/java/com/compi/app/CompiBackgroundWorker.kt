@@ -111,6 +111,10 @@ class CompiBackgroundWorker(
 
                 if (dueDay in 1..31) {
                     val clampedDue = dueDay.coerceAtMost(maxDayInMonth)
+                    val inTwoDaysCal = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 2) }
+                    val inTwoDaysMax = inTwoDaysCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                    val inTwoDaysDue = dueDay.coerceAtMost(inTwoDaysMax)
+                    val isDueInTwoDays = inTwoDaysCal.get(Calendar.DAY_OF_MONTH) == inTwoDaysDue
                     if (day == clampedDue) {
                         val key = "debt_due:$dateStamp:$debtId"
                         if (!dedup.getBoolean(key, false)) {
@@ -123,7 +127,7 @@ class CompiBackgroundWorker(
                                 strings.optString("debt_due_body", "Recuerda registrar el pago de {name}.").replace("{name}", name)
                             )
                         }
-                    } else if (clampedDue - day == 2) {
+                    } else if (isDueInTwoDays) {
                         val key = "debt_soon:$dateStamp:$debtId"
                         if (!dedup.getBoolean(key, false)) {
                             dedup.edit().putBoolean(key, true).apply()
@@ -134,7 +138,7 @@ class CompiBackgroundWorker(
                                 strings.optString("debt_soon_title", "📅 Vencimiento próximo: {name}").replace("{name}", name),
                                 strings.optString("debt_soon_body", "Tu cuota de {name} vence en 2 días (día {day}).")
                                     .replace("{name}", name)
-                                    .replace("{day}", clampedDue.toString())
+                                    .replace("{day}", inTwoDaysDue.toString())
                             )
                         }
                     }
@@ -173,14 +177,14 @@ class CompiBackgroundWorker(
         val sbUrl = cloud.optString("supabaseUrl", "").trimEnd('/')
         val anonKey = cloud.optString("supabaseAnonKey", "")
         var accessToken = cloud.optString("accessToken", "")
-        val refreshToken = cloud.optString("refreshToken", "")
+        var refreshToken = cloud.optString("refreshToken", "")
         val userId = cloud.optString("userId", "")
         if (sbUrl.isBlank() || anonKey.isBlank() || accessToken.isBlank()) return
 
-        // Try flushing pending offline encrypted vault upload
+        // Try flushing pending offline encrypted vault upload and clear it once uploaded
         val pendingVault = cloud.optString("pendingVaultUpload", "")
         if (pendingVault.isNotBlank()) {
-            val code = postJson(
+            var code = postJson(
                 "$sbUrl/rest/v1/user_vaults?on_conflict=user_id",
                 anonKey,
                 accessToken,
@@ -188,10 +192,11 @@ class CompiBackgroundWorker(
                 extraPrefer = "resolution=merge-duplicates,return=minimal"
             )
             if (code == 401 && refreshToken.isNotBlank()) {
-                val refreshed = refreshAccessToken(sbUrl, anonKey, refreshToken)
+                val refreshed = refreshAccessToken(sbUrl, anonKey, refreshToken, cfg)
                 if (refreshed != null) {
-                    accessToken = refreshed
-                    postJson(
+                    accessToken = refreshed.first
+                    refreshToken = refreshed.second
+                    code = postJson(
                         "$sbUrl/rest/v1/user_vaults?on_conflict=user_id",
                         anonKey,
                         accessToken,
@@ -199,6 +204,13 @@ class CompiBackgroundWorker(
                         extraPrefer = "resolution=merge-duplicates,return=minimal"
                     )
                 }
+            }
+            if (code in 200..299) {
+                try {
+                    cloud.put("pendingVaultUpload", "")
+                    SecureStore.putString(applicationContext, BG_CONFIG_KEY, cfg.toString())
+                    SecureStore.remove(applicationContext, "compi_pending_vault_upload_v1")
+                } catch (_: Exception) {}
             }
         }
 
@@ -213,9 +225,10 @@ class CompiBackgroundWorker(
                 accessToken
             )
             if (resp.first == 401 && refreshToken.isNotBlank()) {
-                val refreshed = refreshAccessToken(sbUrl, anonKey, refreshToken)
+                val refreshed = refreshAccessToken(sbUrl, anonKey, refreshToken, cfg)
                 if (refreshed != null) {
-                    accessToken = refreshed
+                    accessToken = refreshed.first
+                    refreshToken = refreshed.second
                     resp = getJson(
                         "$sbUrl/rest/v1/duo_rooms?room_hash=eq.$encodedHash&select=client_updated_at,updated_by",
                         anonKey,
@@ -248,7 +261,7 @@ class CompiBackgroundWorker(
         }
     }
 
-    private fun refreshAccessToken(sbUrl: String, anonKey: String, refreshToken: String): String? {
+    private fun refreshAccessToken(sbUrl: String, anonKey: String, refreshToken: String, cfg: JSONObject): Pair<String, String>? {
         return try {
             val body = JSONObject().put("refresh_token", refreshToken).toString()
             val conn = (URL("$sbUrl/auth/v1/token?grant_type=refresh_token").openConnection() as HttpURLConnection).apply {
@@ -264,7 +277,27 @@ class CompiBackgroundWorker(
                 val text = conn.inputStream.bufferedReader().readText()
                 val json = JSONObject(text)
                 val newAccess = json.optString("access_token", "")
-                if (newAccess.isNotBlank()) newAccess else null
+                val newRefresh = json.optString("refresh_token", refreshToken).ifBlank { refreshToken }
+                if (newAccess.isNotBlank()) {
+                    // Persist rotated tokens in both BG_CONFIG_KEY and compi_sb_session_v1 so the app session stays valid
+                    try {
+                        cfg.optJSONObject("cloud")?.apply {
+                            put("accessToken", newAccess)
+                            put("refreshToken", newRefresh)
+                        }
+                        SecureStore.putString(applicationContext, BG_CONFIG_KEY, cfg.toString())
+                        val sessRaw = SecureStore.getString(applicationContext, "compi_sb_session_v1")
+                        if (sessRaw.isNotBlank()) {
+                            val sessObj = JSONObject(sessRaw)
+                            sessObj.put("access_token", newAccess)
+                            sessObj.put("refresh_token", newRefresh)
+                            val expiresIn = json.optLong("expires_in", 3600L)
+                            sessObj.put("expires_at", (System.currentTimeMillis() / 1000L) + expiresIn)
+                            SecureStore.putString(applicationContext, "compi_sb_session_v1", sessObj.toString())
+                        }
+                    } catch (_: Exception) {}
+                    Pair(newAccess, newRefresh)
+                } else null
             } else null
         } catch (_: Exception) {
             null

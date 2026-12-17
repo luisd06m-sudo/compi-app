@@ -196,12 +196,36 @@
     const year = Number(st.year) || nowDate.getFullYear();
     const month = typeof st.selectedMonth === "number" ? st.selectedMonth : nowDate.getMonth();
     const activePeriod = st.period === "q2" ? "q2" : "q1";
-    const fixedPaidKey = `${year}-${month}`;
+    const fixedPaidKey = isMonthly ? `${year}-${month}-monthly` : `${year}-${month}-${activePeriod}`;
 
     const accounts = Array.isArray(st.accounts) ? st.accounts : [];
     const categories = Array.isArray(st.categories) ? st.categories : [];
     const movements = Array.isArray(st.movements) ? st.movements : [];
     const debts = Array.isArray(st.debts) ? st.debts : [];
+
+    const isSavingsAcc = (a) => {
+      if (!a) return false;
+      if (a.isSavings === true) return true;
+      const tp = String(a.type || "").toLowerCase().trim();
+      return tp === "ahorro" || tp === "ahorros" || tp === "dúo" || tp === "duo" || tp === "ahorro dúo" || tp === "ahorro duo" || tp === "savings";
+    };
+
+    const isCatActive = (cat) => {
+      if (!cat) return false;
+      if (!isMonthly) {
+        const scope = cat.payrollScope || "both";
+        if (scope !== "both" && scope !== activePeriod) return false;
+      }
+      if (cat.repeatNextMonths === false && Number.isInteger(cat.createdYear) && Number.isInteger(cat.createdMonth)) {
+        return cat.createdYear === year && cat.createdMonth === month;
+      }
+      return true;
+    };
+
+    const cardPurchaseDebtIds = new Set(
+      movements.filter((m) => m && m.isCardPurchase && m.debtId).map((m) => m.debtId)
+    );
+    const isDupCardPayment = (m) => Boolean(m && m.isCardPayment && m.debtId && cardPurchaseDebtIds.has(m.debtId));
 
     const periodMovs = movements.filter((m) => {
       const my = Number(m.year) || year;
@@ -212,18 +236,21 @@
     const monthMovs = movements.filter((m) => (Number(m.year) || year) === year && m.month === month);
 
     const periodIncome = periodMovs.filter((m) => m.type === "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
-    const periodOutflows = periodMovs.filter((m) => m.type === "expense" || m.type === "saving").reduce((s, m) => s + (Number(m.amount) || 0), 0);
+    const periodOutflows = periodMovs
+      .filter((m) => (m.type === "expense" && !isDupCardPayment(m)) || m.type === "saving")
+      .reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const monthIncome = monthMovs.filter((m) => m.type === "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const monthlyIncomeEstimate = Math.max(monthIncome, isMonthly ? periodIncome : periodIncome * 2);
 
-    // Match Resumen's "Disponible total": use real account balances when configured, else current period net balance
+    // Match Resumen's "Disponible total": operational accounts only (exclude Ahorro/Dúo accounts)
+    const opAccounts = accounts.filter((a) => !isSavingsAcc(a));
     const totalLiquid = accounts.length > 0
-      ? accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0)
+      ? opAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0)
       : Math.max(0, periodIncome - periodOutflows);
 
-    // Unpaid fixed categories remaining in the selected month
+    // Unpaid active fixed categories remaining in the selected cycle (excluding savings bucket)
     const unpaidFixed = categories
-      .filter((c) => c.isFixed && (!c.paidMonths || !c.paidMonths[fixedPaidKey]))
+      .filter((c) => c.isFixed && c.bucket !== "ahorros" && isCatActive(c) && (!c.paidMonths || (!c.paidMonths[fixedPaidKey] && !c.paidMonths[`${year}-${month}`])))
       .reduce((s, c) => s + (Number(c.budget) || 0), 0);
 
     // Active owed debts (excluding money lent to others)

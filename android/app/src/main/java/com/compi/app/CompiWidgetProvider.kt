@@ -56,6 +56,8 @@ class CompiWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private val QUEUE_LOCK = Any()
+
         fun enqueueQuickExpense(
             context: Context,
             title: String,
@@ -64,55 +66,61 @@ class CompiWidgetProvider : AppWidgetProvider() {
             source: String = "widget"
         ) {
             val appCtx = context.applicationContext
-            try {
-                val existingRaw = SecureStore.getString(appCtx, QUEUE_KEY)
-                val queue = try {
-                    if (existingRaw.isNotBlank()) JSONArray(existingRaw) else JSONArray()
-                } catch (_: Exception) {
-                    JSONArray()
-                }
-                val entry = JSONObject().apply {
-                    put("id", "wq_${System.currentTimeMillis()}_${(100..999).random()}")
-                    put("title", title.trim())
-                    put("amount", amount)
-                    put("rawText", rawText.trim())
-                    put("source", source)
-                    put("timestamp", System.currentTimeMillis())
-                }
-                queue.put(entry)
-                SecureStore.putString(appCtx, QUEUE_KEY, queue.toString())
-
-                // Immediately update cached widget balance so user sees feedback without opening app
-                val snapRaw = SecureStore.getString(appCtx, SNAPSHOT_KEY)
-                if (snapRaw.isNotBlank()) {
-                    val snap = JSONObject(snapRaw)
-                    if (snap.has("balanceNumeric") && amount > 0) {
-                        val updatedBal = snap.optDouble("balanceNumeric", 0.0) - amount
-                        snap.put("balanceNumeric", updatedBal)
-                        if (!snap.optBoolean("discreet", false)) {
-                            val sym = snap.optString("currencySymbol", "$").ifBlank { "$" }
-                            val decimals = snap.optInt("currencyDecimals", 0)
-                            snap.put("balanceText", formatBalanceQuick(updatedBal, sym, decimals))
-                        }
-                        SecureStore.putString(appCtx, SNAPSHOT_KEY, snap.toString())
+            synchronized(QUEUE_LOCK) {
+                try {
+                    val existingRaw = SecureStore.getString(appCtx, QUEUE_KEY)
+                    val queue = try {
+                        if (existingRaw.isNotBlank()) JSONArray(existingRaw) else JSONArray()
+                    } catch (_: Exception) {
+                        JSONArray()
                     }
-                }
-                updateAllWidgets(appCtx)
-            } catch (_: Exception) {}
+                    val entry = JSONObject().apply {
+                        put("id", "wq_${System.currentTimeMillis()}_${(100..999).random()}")
+                        put("title", title.trim())
+                        put("amount", amount)
+                        put("rawText", rawText.trim())
+                        put("source", source)
+                        put("timestamp", System.currentTimeMillis())
+                    }
+                    queue.put(entry)
+                    SecureStore.putString(appCtx, QUEUE_KEY, queue.toString())
+
+                    // Immediately update cached widget balance so user sees feedback without opening app
+                    val snapRaw = SecureStore.getString(appCtx, SNAPSHOT_KEY)
+                    if (snapRaw.isNotBlank()) {
+                        val snap = JSONObject(snapRaw)
+                        if (snap.has("balanceNumeric") && amount > 0) {
+                            val updatedBal = snap.optDouble("balanceNumeric", 0.0) - amount
+                            snap.put("balanceNumeric", updatedBal)
+                            if (!snap.optBoolean("discreet", false)) {
+                                val sym = snap.optString("currencySymbol", "$").ifBlank { "$" }
+                                val decimals = snap.optInt("currencyDecimals", 0)
+                                val localeTag = snap.optString("currencyLocale", "es-CO").ifBlank { "es-CO" }
+                                snap.put("balanceText", formatBalanceQuick(updatedBal, sym, decimals, localeTag))
+                            }
+                            SecureStore.putString(appCtx, SNAPSHOT_KEY, snap.toString())
+                        }
+                    }
+                    updateAllWidgets(appCtx)
+                } catch (_: Exception) {}
+            }
         }
 
         fun consumeQueueJson(context: Context): String {
             val appCtx = context.applicationContext
-            val raw = SecureStore.getString(appCtx, QUEUE_KEY)
-            if (raw.isBlank()) return "[]"
-            SecureStore.putString(appCtx, QUEUE_KEY, "")
-            return raw
+            synchronized(QUEUE_LOCK) {
+                val raw = SecureStore.getString(appCtx, QUEUE_KEY)
+                if (raw.isBlank()) return "[]"
+                SecureStore.putString(appCtx, QUEUE_KEY, "")
+                return raw
+            }
         }
 
-        private fun formatBalanceQuick(value: Double, symbol: String, decimals: Int): String {
+        private fun formatBalanceQuick(value: Double, symbol: String, decimals: Int, localeTag: String = "es-CO"): String {
             val sign = if (value < 0) "-" else ""
             val absVal = abs(value)
-            val nf = NumberFormat.getNumberInstance(Locale("es", "CO")).apply {
+            val loc = try { Locale.forLanguageTag(localeTag) } catch (_: Exception) { Locale("es", "CO") }
+            val nf = NumberFormat.getNumberInstance(loc).apply {
                 minimumFractionDigits = decimals.coerceIn(0, 2)
                 maximumFractionDigits = decimals.coerceIn(0, 2)
             }
