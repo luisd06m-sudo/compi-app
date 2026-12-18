@@ -21,7 +21,7 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-3.5.1"
+    fun getPlatformInfo(): String = "android-native-3.6.0"
 
     @JavascriptInterface
     fun updateHomeWidget(jsonPayload: String) {
