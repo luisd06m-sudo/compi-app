@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.4.0";
+const COMPI_APP_VERSION = "3.5.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -1060,6 +1060,8 @@ const DEFAULT_STATE = {
   streakShields: 1,
   monthlyChallengeProgress: { payFirst: 0, noAntSpendDays: 0, homeCookDays: 0 },
   alert80: true,
+  showDailyTip: true,
+  dailyPenaltyEnabled: true,
   splitNeeds: 50,
   splitWants: 30,
   splitSavings: 20,
@@ -4812,6 +4814,31 @@ const SETTINGS_EXTRA_I18N = {
     widget_last_lbl: "Último registro",
     widget_next_lbl: "Próximo pago",
     widget_none_lbl: "Ninguno",
+    purpose_view_detail: "Ver",
+    show_daily_tip_lbl: "Mostrar consejo diario",
+    daily_penalty_toggle_lbl: "Activar castigos rotativos diarios",
+    daily_penalty_next_lbl: "Siguiente castigo si te pasas: {label}",
+    penalty_name_a: "Descuento al día siguiente",
+    penalty_name_b: "Multa a tu ahorro",
+    penalty_name_d: "Día de recuperación",
+    settings_group_widget: "Widget y control diario",
+    settings_group_help: "Ayuda",
+    settings_cloud_ok: "☁️ Copia en la nube al día",
+    settings_cloud_save_now: "Guardar ahora",
+    settings_export_phone: "Exportar copia al celular",
+    settings_import_phone: "Importar copia desde el celular",
+    bank_perm_short_notice: "Activa Compi! para registrar con las notificaciones de tus bancos",
+    welcome_health_msg: "Bienvenido a tu salud financiera 💙",
+    welcome_hello_name: "¡Hola, {name}!",
+    welcome_ask_name: "¿Cómo te gustaría que te llamemos?",
+    welcome_google_ready: "Tu cuenta de Google quedó conectada y tu copia en la nube está activa.",
+    welcome_google_restored: "Recuperamos tu copia de la nube.",
+    welcome_continue_btn: "Continuar",
+    bank_prompt_title: "Registra tus gastos sin esfuerzo",
+    bank_prompt_body: "¿Quieres que Compi! lea las notificaciones de tus bancos para ayudarte a anotar tus movimientos automáticamente?",
+    bank_prompt_yes: "Sí, activar",
+    bank_prompt_no: "Ahora no",
+    bank_perm_enabled_toast: "✅ ¡Listo! Compi! ya puede leer las notificaciones de tus bancos para registrar tus movimientos.",
     insufficient_balance_err: "Saldo insuficiente en {acc} (disponible: {bal})",
     saved_accounts_pill: "🐷 Ahorrado: {amt}",
     duo_msg_label: "💬 Mensaje para tu pareja (opcional)",
@@ -5265,6 +5292,31 @@ const SETTINGS_EXTRA_I18N = {
     widget_last_lbl: "Last entry",
     widget_next_lbl: "Next bill",
     widget_none_lbl: "None",
+    purpose_view_detail: "View",
+    show_daily_tip_lbl: "Show daily tip",
+    daily_penalty_toggle_lbl: "Enable rotating daily penalties",
+    daily_penalty_next_lbl: "Next penalty if you go over: {label}",
+    penalty_name_a: "Next-day deduction",
+    penalty_name_b: "Savings fine",
+    penalty_name_d: "Recovery day",
+    settings_group_widget: "Widget & daily control",
+    settings_group_help: "Help",
+    settings_cloud_ok: "☁️ Cloud backup up to date",
+    settings_cloud_save_now: "Save now",
+    settings_export_phone: "Export backup to phone",
+    settings_import_phone: "Import backup from phone",
+    bank_perm_short_notice: "Enable Compi! to log with your bank notifications",
+    welcome_health_msg: "Welcome to your financial health 💙",
+    welcome_hello_name: "Hi, {name}!",
+    welcome_ask_name: "What would you like us to call you?",
+    welcome_google_ready: "Your Google account is connected and cloud backup is active.",
+    welcome_google_restored: "We restored your cloud backup.",
+    welcome_continue_btn: "Continue",
+    bank_prompt_title: "Log expenses effortlessly",
+    bank_prompt_body: "Would you like Compi! to read notifications from your banks to help log your transactions automatically?",
+    bank_prompt_yes: "Yes, enable",
+    bank_prompt_no: "Not now",
+    bank_perm_enabled_toast: "✅ All set! Compi! can now read your bank notifications to log your transactions.",
     insufficient_balance_err: "Insufficient balance in {acc} (available: {bal})",
     saved_accounts_pill: "🐷 Saved: {amt}",
     duo_msg_label: "💬 Message for your partner (optional)",
@@ -5718,6 +5770,31 @@ const SETTINGS_EXTRA_I18N = {
     widget_last_lbl: "Último registro",
     widget_next_lbl: "Próxima conta",
     widget_none_lbl: "Nenhum",
+    purpose_view_detail: "Ver",
+    show_daily_tip_lbl: "Mostrar dica diária",
+    daily_penalty_toggle_lbl: "Ativar penalidades rotativas diárias",
+    daily_penalty_next_lbl: "Próxima penalidade se ultrapassar: {label}",
+    penalty_name_a: "Desconto no dia seguinte",
+    penalty_name_b: "Multa na poupança",
+    penalty_name_d: "Dia de recuperação",
+    settings_group_widget: "Widget e controle diário",
+    settings_group_help: "Ajuda",
+    settings_cloud_ok: "☁️ Cópia na nuvem em dia",
+    settings_cloud_save_now: "Salvar agora",
+    settings_export_phone: "Exportar cópia para o celular",
+    settings_import_phone: "Importar cópia do celular",
+    bank_perm_short_notice: "Ative o Compi! para registrar com as notificações dos seus bancos",
+    welcome_health_msg: "Bem-vindo à sua saúde financeira 💙",
+    welcome_hello_name: "Olá, {name}!",
+    welcome_ask_name: "Como gostaria que chamássemos você?",
+    welcome_google_ready: "Sua conta Google foi conectada e sua cópia na nuvem está ativa.",
+    welcome_google_restored: "Recuperamos sua cópia da nuvem.",
+    welcome_continue_btn: "Continuar",
+    bank_prompt_title: "Registre seus gastos sem esforço",
+    bank_prompt_body: "Quer que o Compi! leia as notificações dos seus bancos para ajudar a anotar seus movimentos automaticamente?",
+    bank_prompt_yes: "Sim, ativar",
+    bank_prompt_no: "Agora não",
+    bank_perm_enabled_toast: "✅ Pronto! O Compi! já pode ler as notificações dos seus bancos para registrar seus movimentos.",
     insufficient_balance_err: "Saldo insuficiente em {acc} (disponível: {bal})",
     saved_accounts_pill: "🐷 Guardado: {amt}",
     duo_msg_label: "💬 Mensagem para seu par (opcional)",
@@ -6171,6 +6248,31 @@ const SETTINGS_EXTRA_I18N = {
     widget_last_lbl: "最新の記録",
     widget_next_lbl: "次の支払い",
     widget_none_lbl: "なし",
+    purpose_view_detail: "見る",
+    show_daily_tip_lbl: "今日のヒントを表示",
+    daily_penalty_toggle_lbl: "日次ローテーションペナルティを有効化",
+    daily_penalty_next_lbl: "超過時の次回ペナルティ: {label}",
+    penalty_name_a: "翌日の上限から差し引き",
+    penalty_name_b: "貯蓄ペナルティ",
+    penalty_name_d: "リカバリーデー",
+    settings_group_widget: "ウィジェットと日次管理",
+    settings_group_help: "ヘルプ",
+    settings_cloud_ok: "☁️ クラウドバックアップは最新です",
+    settings_cloud_save_now: "今すぐ保存",
+    settings_export_phone: "スマホにコピーを保存",
+    settings_import_phone: "スマホからコピーを読み込む",
+    bank_perm_short_notice: "銀行通知で自動記録するにはCompi!を有効にしてください",
+    welcome_health_msg: "健全な家計管理へようこそ 💙",
+    welcome_hello_name: "こんにちは、{name}さん！",
+    welcome_ask_name: "お名前を教えてください",
+    welcome_google_ready: "Googleアカウントが連携され、クラウド保存が有効になりました。",
+    welcome_google_restored: "クラウドからデータを復元しました。",
+    welcome_continue_btn: "続ける",
+    bank_prompt_title: "支出をかんたん自動記録",
+    bank_prompt_body: "銀行の通知を読み取って、支出の記録を自動でサポートしますか？",
+    bank_prompt_yes: "はい、有効にする",
+    bank_prompt_no: "あとで",
+    bank_perm_enabled_toast: "✅ 準備完了！銀行通知から自動で記録できるようになりました。",
     insufficient_balance_err: "{acc}の残高不足（残高: {bal}）",
     saved_accounts_pill: "🐷 貯蓄口座: {amt}",
     duo_msg_label: "💬 パートナーへのメッセージ（任意）",
@@ -6298,6 +6400,8 @@ function snapshotCurrentSettingsDraft() {
     splitWants: state.splitWants,
     splitSavings: state.splitSavings,
     alert80: Boolean(state.alert80),
+    showDailyTip: state.showDailyTip !== false,
+    dailyPenaltyEnabled: state.dailyPenaltyEnabled !== false,
     categoryRepeatDefault: state.categoryRepeatDefault !== false,
     debtAutoProjectInstallments: state.debtAutoProjectInstallments !== false,
     bgPaydayReminders: state.bgPaydayReminders !== false,
@@ -6308,6 +6412,27 @@ function snapshotCurrentSettingsDraft() {
     bgAutoSync: state.bgAutoSync !== false,
     authUser: state.authUser ? structuredClone(state.authUser) : null
   };
+}
+
+let settingsBaselineSnapshot = null;
+
+function isSettingsDraftDirty() {
+  if (!settingsDraft || !settingsBaselineSnapshot) return false;
+  const keys = [
+    "userName", "language", "currency", "periodFrequency", "payday1", "payday2",
+    "paydayWindowDays", "monthlyStartDay", "themeMode", "splitNeeds", "splitWants",
+    "splitSavings", "alert80", "showDailyTip", "dailyPenaltyEnabled",
+    "categoryRepeatDefault", "debtAutoProjectInstallments", "bgPaydayReminders",
+    "bgDebtReminders", "bgDailyStreakReminder", "bgStreakHour", "bgStreakMinute"
+  ];
+  return keys.some((k) => String(settingsDraft[k]) !== String(settingsBaselineSnapshot[k]));
+}
+
+function updateSettingsDirtyBar() {
+  syncDraftFromInputs();
+  const bar = document.getElementById("settingsStickySaveBar");
+  if (!bar) return;
+  bar.classList.toggle("hidden", !isSettingsDraftDirty());
 }
 
 function syncDraftFromInputs() {
@@ -6323,6 +6448,8 @@ function syncDraftFromInputs() {
   const swEl = document.getElementById("setSplitWants");
   const ssEl = document.getElementById("setSplitSavings");
   const a80El = document.getElementById("setAlert80");
+  const tipEl = document.getElementById("setShowDailyTip");
+  const penEl = document.getElementById("setDailyPenaltyEnabled");
   const rcdEl = document.getElementById("setRepeatCatsDefault");
   const apdEl = document.getElementById("setAutoProjectDebts");
   const bgPayEl = document.getElementById("setBgPayday");
@@ -6342,6 +6469,8 @@ function syncDraftFromInputs() {
   if (swEl) settingsDraft.splitWants = Math.max(0, Number(swEl.value) || 0);
   if (ssEl) settingsDraft.splitSavings = Math.max(0, Number(ssEl.value) || 0);
   if (a80El) settingsDraft.alert80 = Boolean(a80El.checked);
+  if (tipEl) settingsDraft.showDailyTip = Boolean(tipEl.checked);
+  if (penEl) settingsDraft.dailyPenaltyEnabled = Boolean(penEl.checked);
   if (rcdEl) settingsDraft.categoryRepeatDefault = Boolean(rcdEl.checked);
   if (apdEl) settingsDraft.debtAutoProjectInstallments = Boolean(apdEl.checked);
   if (bgPayEl) settingsDraft.bgPaydayReminders = Boolean(bgPayEl.checked);
@@ -6358,16 +6487,17 @@ function syncDraftFromInputs() {
 function openSettingsModal(resetDraft = true) {
   if (resetDraft || !settingsDraft) {
     settingsDraft = snapshotCurrentSettingsDraft();
+    settingsBaselineSnapshot = snapshotCurrentSettingsDraft();
     authStatusFeedback = "";
   }
   const d = settingsDraft;
   const isDraftLight = d.themeMode === "light";
 
   const langOptions = [
-    { val: "es", label: "Español" },
-    { val: "en", label: "English" },
-    { val: "pt", label: "Português" },
-    { val: "ja", label: "日本語" }
+    { val: "es", label: "🇨🇴 Español" },
+    { val: "en", label: "🇺🇸 English" },
+    { val: "pt", label: "🇧🇷 Português" },
+    { val: "ja", label: "🇯🇵 日本語" }
   ].map(o => `<option value="${o.val}" ${d.language === o.val ? "selected" : ""}>${o.label}</option>`).join("");
 
   const currOptions = Object.values(CURRENCIES).map(c =>
@@ -6377,26 +6507,22 @@ function openSettingsModal(resetDraft = true) {
   const sbCfg = window.CompiCloud ? window.CompiCloud.getConfig() : { configured: false, url: "", anonKey: "" };
   const sbUser = window.CompiCloud ? window.CompiCloud.getCurrentUser() : null;
   const activeUser = sbUser ? { provider: sbUser.provider || "email", email: sbUser.email, id: sbUser.id, name: sbUser.name || "" } : d.authUser;
-  const syncSt = window.CompiCloud ? window.CompiCloud.getSyncStatus() : { state: "idle", lastSyncedAt: 0 };
 
   const lockCfg = window.CompiLock ? window.CompiLock.loadConfig() : { enabled: false, biometricEnabled: false, autoLockSeconds: 30 };
   const bioAvailable = window.CompiLock ? window.CompiLock.isNativeBiometricAvailable() : false;
 
   const googleBtnLabel = st("auth_google_btn");
   const orEmailLabel = st("auth_or_email");
-  const activeSubLabel = activeUser && activeUser.provider === "google"
-    ? st("auth_google_active")
-    : st("auth_private_active");
 
   const authBlock = activeUser
     ? `<div class="code-display-box" style="align-items:center; gap:10px;">
          <div style="min-width:0;">
            <div style="font-size:13.5px; font-weight:700; color:var(--ink); word-break:break-all;">${escapeHtml(activeUser.email)}</div>
-           <div class="status-dot-row"><span class="status-dot-green"></span>${escapeHtml(activeSubLabel)}</div>
+           <div class="status-dot-row"><span class="status-dot-green"></span>${escapeHtml(st("settings_cloud_ok"))}</div>
          </div>
          <div style="display:flex; gap:6px; flex-shrink:0;">
-           ${sbCfg.configured ? `<button type="button" class="btn-outline" onclick="manualCloudSyncNow()" title="${escapeHtml(st("auth_sync_now"))}">↻</button>` : ""}
-           <button type="button" class="btn-outline" onclick="signOutSettingsUser()">${dt("signout_btn")}</button>
+           ${sbCfg.configured ? `<button type="button" class="btn-outline" style="font-size:11.5px; padding:6px 10px;" onclick="manualCloudSyncNow()">${escapeHtml(st("settings_cloud_save_now"))}</button>` : ""}
+           <button type="button" class="btn-outline" style="font-size:11.5px; padding:6px 10px;" onclick="signOutSettingsUser()">${dt("signout_btn")}</button>
          </div>
        </div>
        <button type="button" class="settings-link-btn danger" onclick="openDeleteAccountModal()">${escapeHtml(st("delete_account_btn"))}</button>`
@@ -6420,10 +6546,17 @@ function openSettingsModal(resetDraft = true) {
 
   const pad2 = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
   const streakTimeVal = `${pad2(d.bgStreakHour ?? 20)}:${pad2(d.bgStreakMinute ?? 0)}`;
+  const rotIdx = Math.max(0, Number(state.dailyPenalty && state.dailyPenalty.rotationIndex) || 0) % 3;
+  const nextPenKey = rotIdx === 0 ? "penalty_name_a" : (rotIdx === 1 ? "penalty_name_b" : "penalty_name_d");
+  const nextPenText = st("daily_penalty_next_lbl").replace("{label}", st(nextPenKey));
+
+  const accSummaryStyle = "list-style:none; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:14px; font-weight:700; color:var(--ink); padding:2px 0;";
 
   const fsView = document.getElementById("settingsFullscreenView");
   fsView.classList.toggle("light-theme", isDraftLight);
   const isNativeApp = Boolean(window.CompiBackground && window.CompiBackground.isNativeAndroid());
+  const dirtyNow = isSettingsDraftDirty();
+
   fsView.innerHTML = `
     <div class="fs-header">
       <button type="button" class="fs-back-btn" onclick="closeSettingsFullscreen()">←</button>
@@ -6431,91 +6564,160 @@ function openSettingsModal(resetDraft = true) {
       <span style="width:40px;"></span>
     </div>
 
-    <div class="settings-group-title">${dt("account_session_lbl")}</div>
-    <div class="card-box field-group">
+    <details class="card-box field-group" open>
+      <summary style="${accSummaryStyle}"><span>👤 ${dt("account_session_lbl")}</span><span style="color:var(--ink-faint);">▾</span></summary>
       ${authStatusFeedback ? `<div class="security-pill info">${escapeHtml(authStatusFeedback)}</div>` : ""}
       ${authBlock}
-    </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px;">
+        <button type="button" class="btn-outline" style="flex:1; font-size:12px;" onclick="openBackupModal()">💾 ${escapeHtml(st("settings_export_phone"))}</button>
+      </div>
+    </details>
 
-    <div class="settings-group-title">${escapeHtml(st("group_profile"))}</div>
-    <div class="card-box field-group">
+    <details class="card-box field-group" open>
+      <summary style="${accSummaryStyle}"><span>🎨 ${escapeHtml(st("group_profile"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div>
         <label class="field-label">${dt("your_name")}</label>
-        <input id="setGlobalUserName" class="input" type="text" placeholder="${escapeHtml(st("your_name_ph"))}" value="${escapeHtml(d.userName)}" />
+        <input id="setGlobalUserName" class="input" type="text" placeholder="${escapeHtml(st("your_name_ph"))}" value="${escapeHtml(d.userName)}" oninput="updateSettingsDirtyBar()" />
       </div>
       <div class="row-2">
         <div>
           <label class="field-label">${dt("language_label")}</label>
-          <select id="setLanguage" class="select" onchange="liveChangeSettingsLang(this.value)">${langOptions}</select>
+          <select id="setLanguage" class="select" onchange="liveChangeSettingsLang(this.value); updateSettingsDirtyBar();">${langOptions}</select>
         </div>
         <div>
           <label class="field-label">${dt("currency_label")}</label>
-          <select id="setCurrency" class="select">${currOptions}</select>
+          <select id="setCurrency" class="select" onchange="updateSettingsDirtyBar()">${currOptions}</select>
         </div>
       </div>
       <div>
         <label class="field-label">${dt("appearance_lbl")}</label>
         <div class="segmented cols-2">
-          <button type="button" class="seg-btn ${d.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark')">${dt("theme_dark")}</button>
-          <button type="button" class="seg-btn ${d.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light')">${dt("theme_light")}</button>
+          <button type="button" class="seg-btn ${d.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark'); updateSettingsDirtyBar();">${dt("theme_dark")}</button>
+          <button type="button" class="seg-btn ${d.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light'); updateSettingsDirtyBar();">${dt("theme_light")}</button>
         </div>
       </div>
-    </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("show_daily_tip_lbl"))}</span>
+        <label class="switch">
+          <input id="setShowDailyTip" type="checkbox" ${d.showDailyTip !== false ? "checked" : ""} onchange="updateSettingsDirtyBar()" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </details>
 
-    <div class="settings-group-title">${escapeHtml(st("group_cycle"))}</div>
-    <div class="card-box field-group">
+    <details class="card-box field-group">
+      <summary style="${accSummaryStyle}"><span>🗓 ${escapeHtml(st("group_cycle"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div>
         <label class="field-label">${dt("period_freq_lbl")}</label>
         <div class="segmented cols-2">
-          <button type="button" class="seg-btn ${d.periodFrequency !== "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('biweekly')">${dt("freq_biweekly")}</button>
-          <button type="button" class="seg-btn ${d.periodFrequency === "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('monthly')">${dt("freq_monthly")}</button>
+          <button type="button" class="seg-btn ${d.periodFrequency !== "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('biweekly'); updateSettingsDirtyBar();">${dt("freq_biweekly")}</button>
+          <button type="button" class="seg-btn ${d.periodFrequency === "monthly" ? "active" : ""}" onclick="setPeriodFrequencyFromSettings('monthly'); updateSettingsDirtyBar();">${dt("freq_monthly")}</button>
         </div>
       </div>
       <div class="${d.periodFrequency === "monthly" ? "hidden" : ""}">
         <label class="field-label">${dt("payroll_dates_lbl")}</label>
         <div class="row-3">
-          <div><span class="sec-meta">${dt("payday_1_lbl")}</span><input id="setPayday1" class="input" type="number" min="1" max="31" value="${d.payday1 ?? 15}" /></div>
-          <div><span class="sec-meta">${dt("payday_2_lbl")}</span><input id="setPayday2" class="input" type="number" min="1" max="31" value="${d.payday2 ?? 30}" /></div>
-          <div><span class="sec-meta">${dt("payday_window_lbl")}</span><input id="setPaydayWindow" class="input" type="number" min="0" max="5" value="${d.paydayWindowDays ?? 5}" /></div>
+          <div><span class="sec-meta">${dt("payday_1_lbl")}</span><input id="setPayday1" class="input" type="number" min="1" max="31" value="${d.payday1 ?? 15}" oninput="updateSettingsDirtyBar()" /></div>
+          <div><span class="sec-meta">${dt("payday_2_lbl")}</span><input id="setPayday2" class="input" type="number" min="1" max="31" value="${d.payday2 ?? 30}" oninput="updateSettingsDirtyBar()" /></div>
+          <div><span class="sec-meta">${dt("payday_window_lbl")}</span><input id="setPaydayWindow" class="input" type="number" min="0" max="5" value="${d.paydayWindowDays ?? 5}" oninput="updateSettingsDirtyBar()" /></div>
         </div>
       </div>
       <div class="${d.periodFrequency === "monthly" ? "" : "hidden"}">
         <label class="field-label">${dt("monthly_start_day_lbl")}</label>
-        <input id="setMonthlyStartDay" class="input" type="number" min="1" max="31" value="${d.monthlyStartDay ?? 1}" />
+        <input id="setMonthlyStartDay" class="input" type="number" min="1" max="31" value="${d.monthlyStartDay ?? 1}" oninput="updateSettingsDirtyBar()" />
       </div>
       <div>
         <label class="field-label">${dt("split_title")}</label>
         <div class="row-3">
-          <div><span class="sec-meta">${dt("needs")} (%)</span><input id="setSplitNeeds" class="input" type="number" value="${d.splitNeeds}" /></div>
-          <div><span class="sec-meta">${dt("wants")} (%)</span><input id="setSplitWants" class="input" type="number" value="${d.splitWants}" /></div>
-          <div><span class="sec-meta">${dt("savings")} (%)</span><input id="setSplitSavings" class="input" type="number" value="${d.splitSavings}" /></div>
+          <div><span class="sec-meta">${dt("needs")} (%)</span><input id="setSplitNeeds" class="input" type="number" value="${d.splitNeeds}" oninput="updateSettingsDirtyBar()" /></div>
+          <div><span class="sec-meta">${dt("wants")} (%)</span><input id="setSplitWants" class="input" type="number" value="${d.splitWants}" oninput="updateSettingsDirtyBar()" /></div>
+          <div><span class="sec-meta">${dt("savings")} (%)</span><input id="setSplitSavings" class="input" type="number" value="${d.splitSavings}" oninput="updateSettingsDirtyBar()" /></div>
         </div>
       </div>
       <div class="toggle-row">
         <span style="font-size:13px; color:var(--ink-soft);">${dt("notify_80")}</span>
         <label class="switch">
-          <input id="setAlert80" type="checkbox" ${d.alert80 ? "checked" : ""} />
+          <input id="setAlert80" type="checkbox" ${d.alert80 ? "checked" : ""} onchange="updateSettingsDirtyBar()" />
           <span class="slider"></span>
         </label>
       </div>
       <div class="toggle-row">
         <span style="font-size:13px; color:var(--ink-soft);">${d.periodFrequency === "monthly" ? dt("repeat_cats_default_lbl") : escapeHtml(st("repeat_cats_default_biweekly_lbl"))}</span>
         <label class="switch">
-          <input id="setRepeatCatsDefault" type="checkbox" ${d.categoryRepeatDefault !== false ? "checked" : ""} />
+          <input id="setRepeatCatsDefault" type="checkbox" ${d.categoryRepeatDefault !== false ? "checked" : ""} onchange="updateSettingsDirtyBar()" />
           <span class="slider"></span>
         </label>
       </div>
       <div class="toggle-row">
         <span style="font-size:13px; color:var(--ink-soft);">${dt("auto_project_debts_lbl")}</span>
         <label class="switch">
-          <input id="setAutoProjectDebts" type="checkbox" ${d.debtAutoProjectInstallments !== false ? "checked" : ""} />
+          <input id="setAutoProjectDebts" type="checkbox" ${d.debtAutoProjectInstallments !== false ? "checked" : ""} onchange="updateSettingsDirtyBar()" />
           <span class="slider"></span>
         </label>
       </div>
-    </div>
+    </details>
 
-    <div class="settings-group-title">${escapeHtml(st("group_privacy"))}</div>
-    <div class="card-box field-group">
+    <details class="card-box field-group">
+      <summary style="${accSummaryStyle}"><span>📱 ${escapeHtml(st("settings_group_widget"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("daily_penalty_toggle_lbl"))}</span>
+        <label class="switch">
+          <input id="setDailyPenaltyEnabled" type="checkbox" ${d.dailyPenaltyEnabled !== false ? "checked" : ""} onchange="updateSettingsDirtyBar()" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row-sub" style="font-size:12px;">${escapeHtml(nextPenText)}</div>
+    </details>
+
+    <details class="card-box field-group">
+      <summary style="${accSummaryStyle}"><span>🔔 ${escapeHtml(st("group_reminders"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_payday_lbl"))}</span>
+        <label class="switch"><input id="setBgPayday" type="checkbox" ${d.bgPaydayReminders !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions(); updateSettingsDirtyBar();" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_debt_lbl"))}</span>
+        <label class="switch"><input id="setBgDebt" type="checkbox" ${d.bgDebtReminders !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions(); updateSettingsDirtyBar();" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_lbl"))}</span>
+        <label class="switch"><input id="setBgStreak" type="checkbox" ${d.bgDailyStreakReminder !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions(); updateSettingsDirtyBar();" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_time_lbl"))}</span>
+        <input id="setBgStreakTime" class="input" type="time" value="${streakTimeVal}" style="width:auto; min-width:110px;" onchange="updateSettingsDirtyBar()" />
+      </div>
+      <div style="border-top:1px solid var(--line); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        ${isNativeApp ? (() => {
+          const permGranted = Boolean(window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function" && window.CompiNative.isNotificationListenerEnabled());
+          return `
+            <div class="toggle-row">
+              <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bank_push_enable_lbl"))}</span>
+              <label class="switch">
+                <input id="setBankPushEnabled" type="checkbox" ${state.bankPushEnabled ? "checked" : ""} onchange="toggleBankPushCapture(this.checked)" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            ${state.bankPushEnabled ? `
+              <div class="security-pill ${permGranted ? "ok" : "warn"}">${escapeHtml(permGranted ? st("bank_push_perm_ok") : st("bank_perm_short_notice"))}</div>
+              ${!permGranted ? `<button type="button" class="btn-outline block" onclick="openAndroidBankNotifPermission()">${escapeHtml(st("bank_push_open_perm_btn"))}</button>` : ""}
+              <div class="toggle-row">
+                <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bank_push_autosave_lbl"))}</span>
+                <label class="switch">
+                  <input id="setBankPushAutoSave" type="checkbox" ${state.bankPushAutoSave ? "checked" : ""} onchange="toggleBankPushAutoSave(this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            ` : ""}
+          `;
+        })() : `
+          <p style="font-size:12px; color:var(--ink-soft); line-height:1.45;">${escapeHtml(st("bank_push_web_note"))}</p>
+        `}
+      </div>
+    </details>
+
+    <details class="card-box field-group">
+      <summary style="${accSummaryStyle}"><span>🛡️ ${escapeHtml(st("group_privacy"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div class="privacy-hero-box ${lockCfg.enabled ? "protected" : ""}">
         <div class="privacy-shield-ico">${lockCfg.enabled ? UI_SVG.lock : UI_SVG.shield}</div>
         <div style="min-width:0; flex:1;">
@@ -6566,77 +6768,26 @@ function openSettingsModal(resetDraft = true) {
           </label>
         </div>
       ` : ""}
-    </div>
+    </details>
 
-    <div class="settings-group-title">${escapeHtml(st("group_reminders"))}</div>
-    <div class="card-box field-group">
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_payday_lbl"))}</span>
-        <label class="switch"><input id="setBgPayday" type="checkbox" ${d.bgPaydayReminders !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions()" /><span class="slider"></span></label>
+    <details class="card-box" style="padding:12px 14px;">
+      <summary style="${accSummaryStyle}"><span>💡 ${escapeHtml(st("settings_group_help"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
+      <div style="margin-top:8px;">
+        <button type="button" class="settings-row-btn" onclick="openFinancialReportModal()">
+          <span>${escapeHtml(st("reports_menu"))}</span>
+          <span class="settings-row-chevron">›</span>
+        </button>
+        <button type="button" class="settings-row-btn" onclick="discardSettingsAndOpenTutorial()">
+          <span>${dt("view_tutorial_btn")}</span>
+          <span class="settings-row-chevron">›</span>
+        </button>
       </div>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_debt_lbl"))}</span>
-        <label class="switch"><input id="setBgDebt" type="checkbox" ${d.bgDebtReminders !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions()" /><span class="slider"></span></label>
-      </div>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_lbl"))}</span>
-        <label class="switch"><input id="setBgStreak" type="checkbox" ${d.bgDailyStreakReminder !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions()" /><span class="slider"></span></label>
-      </div>
-      <div class="toggle-row">
-        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_streak_time_lbl"))}</span>
-        <input id="setBgStreakTime" class="input" type="time" value="${streakTimeVal}" style="width:auto; min-width:110px;" />
-      </div>
-    </div>
+    </details>
 
-    <div class="settings-group-title">${escapeHtml(st("group_smart_capture"))}</div>
-    <div class="card-box field-group">
-      ${isNativeApp ? (() => {
-        const permGranted = Boolean(window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function" && window.CompiNative.isNotificationListenerEnabled());
-        return `
-          <div class="toggle-row">
-            <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bank_push_enable_lbl"))}</span>
-            <label class="switch">
-              <input id="setBankPushEnabled" type="checkbox" ${state.bankPushEnabled ? "checked" : ""} onchange="toggleBankPushCapture(this.checked)" />
-              <span class="slider"></span>
-            </label>
-          </div>
-          ${state.bankPushEnabled ? `
-            <div class="security-pill ${permGranted ? "ok" : "warn"}">${escapeHtml(permGranted ? st("bank_push_perm_ok") : st("bank_push_perm_needed"))}</div>
-            ${!permGranted ? `<button type="button" class="btn-outline block" onclick="openAndroidBankNotifPermission()">${escapeHtml(st("bank_push_open_perm_btn"))}</button>` : ""}
-            <div class="toggle-row">
-              <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bank_push_autosave_lbl"))}</span>
-              <label class="switch">
-                <input id="setBankPushAutoSave" type="checkbox" ${state.bankPushAutoSave ? "checked" : ""} onchange="toggleBankPushAutoSave(this.checked)" />
-                <span class="slider"></span>
-              </label>
-            </div>
-          ` : ""}
-          <p style="font-size:11.5px; color:var(--ink-faint); line-height:1.45;">${escapeHtml(st("bank_push_note"))}</p>
-        `;
-      })() : `
-        <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.45;">${escapeHtml(st("bank_push_web_note"))}</p>
-        <p style="font-size:11.5px; color:var(--ink-faint); line-height:1.45;">${escapeHtml(st("bank_push_note"))}</p>
-      `}
+    <div class="settings-version-footer" style="padding-bottom:76px;">Compi! v${escapeHtml(COMPI_APP_VERSION)}</div>
+    <div id="settingsStickySaveBar" class="${dirtyNow ? "" : "hidden"}" style="position:sticky; bottom:0; left:0; right:0; padding:10px 0 4px; background:linear-gradient(to top, var(--bg) 75%, transparent); z-index:20;">
+      <button type="button" class="btn-dark" style="width:100%;" onclick="saveGlobalSettings()">${dt("save_settings")}</button>
     </div>
-
-    <div class="settings-group-title">${escapeHtml(st("group_more"))}</div>
-    <div class="card-box" style="padding:10px 14px;">
-      <button type="button" class="settings-row-btn" onclick="openFinancialReportModal()">
-        <span>${escapeHtml(st("reports_menu"))}</span>
-        <span class="settings-row-chevron">›</span>
-      </button>
-      <button type="button" class="settings-row-btn" onclick="openBackupModal()">
-        <span>${escapeHtml(st("backup_menu"))}</span>
-        <span class="settings-row-chevron">›</span>
-      </button>
-      <button type="button" class="settings-row-btn" onclick="discardSettingsAndOpenTutorial()">
-        <span>${dt("view_tutorial_btn")}</span>
-        <span class="settings-row-chevron">›</span>
-      </button>
-    </div>
-
-    <button type="button" class="btn-dark" onclick="saveGlobalSettings()">${dt("save_settings")}</button>
-    <div class="settings-version-footer">Compi! v${escapeHtml(COMPI_APP_VERSION)}</div>
   `;
   fsView.classList.remove("hidden");
   if (resetDraft) fsView.scrollTop = 0;
@@ -7392,6 +7543,8 @@ function saveGlobalSettings() {
   state.splitWants = settingsDraft.splitWants;
   state.splitSavings = settingsDraft.splitSavings;
   state.alert80 = settingsDraft.alert80;
+  state.showDailyTip = settingsDraft.showDailyTip !== false;
+  state.dailyPenaltyEnabled = settingsDraft.dailyPenaltyEnabled !== false;
   state.categoryRepeatDefault = settingsDraft.categoryRepeatDefault;
   state.debtAutoProjectInstallments = settingsDraft.debtAutoProjectInstallments;
   state.bgPaydayReminders = settingsDraft.bgPaydayReminders;
@@ -7671,7 +7824,14 @@ function render() {
   document.getElementById("greetingTitle").textContent = cleanName ? `${greetLead}, ${cleanName}` : greetLead;
   const greetBankKey = hour < 12 ? "greetMorning" : (hour < 19 ? "greetAfternoon" : "greetEvening");
   const greetBankOffset = hour < 12 ? 3 : (hour < 19 ? 7 : 11);
-  document.getElementById("greetingSub").innerHTML = `<span class="greeting-sub-ico" aria-hidden="true">💡</span><span>${escapeHtml(getDailyBankMessage(greetBankKey, greetBankOffset, now))}</span>`;
+  const tipEl = document.getElementById("greetingSub");
+  if (tipEl) {
+    const showTip = state.showDailyTip !== false;
+    tipEl.classList.toggle("hidden", !showTip);
+    if (showTip) {
+      tipEl.innerHTML = `<span class="greeting-sub-ico" aria-hidden="true">💡</span><span>${escapeHtml(getDailyBankMessage(greetBankKey, greetBankOffset, now))}</span>`;
+    }
+  }
 
   // Independent Payroll 1 / Payroll 2 switcher row or Monthly indicator in Resumen
   const pRow = document.getElementById("payrollToggleRow");
@@ -7752,10 +7912,19 @@ function renderResumen() {
     </div>
   `).join("") + `<button class="acc-add" onclick="openAccountModal()">+</button>`;
 
-  const baseFilterHint = state.selectedAccountFilter ? t("filter_active") : (state.accounts.length ? t("filter_tap") : t("filter_first"));
-  document.getElementById("accountFilterHint").textContent = totalSavingsAccBal > 0
-    ? `${tx("saved_accounts_pill").replace("{amt}", formatMoney(totalSavingsAccBal))} · ${baseFilterHint}`
-    : baseFilterHint;
+  const hintEl = document.getElementById("accountFilterHint");
+  if (hintEl) {
+    if (state.selectedAccountFilter) {
+      hintEl.textContent = t("filter_active");
+      hintEl.classList.remove("hidden");
+    } else if (!state.accounts.length) {
+      hintEl.textContent = t("filter_first");
+      hintEl.classList.remove("hidden");
+    } else {
+      hintEl.textContent = "";
+      hintEl.classList.add("hidden");
+    }
+  }
 
   const payrollAccBal = state.accounts.filter(a => a.type === "Nómina").reduce((s, a) => s + (Number(a.balance) || 0), 0);
   const basePool = (income + appliedRollover) > 0
@@ -7777,37 +7946,47 @@ function renderResumen() {
 
   const purposeEl = document.getElementById("payrollPurposeStrip");
   if (purposeEl) {
+    const isCovered = missingSavings === 0 && savTargetAmt > 0;
     const actionBtnHtml = missingSavings > 0 && basePool > 0
       ? `<button type="button" class="purpose-action-pill" onclick="quickAllocatePayrollSavings(${missingSavings})">${t("purpose_save_btn")} (${formatMoney(missingSavings)})</button>`
       : (savTargetAmt > 0 ? `<span class="challenge-pill done">${t("purpose_covered")}</span>` : "");
     const marginCls = cycleMargin > 0 ? "pos" : (cycleMargin < 0 ? "neg" : "");
 
-    purposeEl.innerHTML = `
-      <div class="insight-row" style="align-items:center;">
-        <div class="insight-ico">${UI_SVG.compass}</div>
-        <div class="insight-body">
-          <div class="insight-eyebrow">${t("purpose_title")}</div>
-          <div class="purpose-margin-top">
-            <span class="purpose-margin-title">${cycleLabel}</span>
-            ${actionBtnHtml}
+    if (isCovered && !window._purposeCardExpanded) {
+      purposeEl.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="togglePurposeCardExpand()">
+          <span class="challenge-pill done">${t("purpose_covered")}</span>
+          <span style="font-size:12px; color:var(--ink-faint); white-space:nowrap;">${escapeHtml(tx("purpose_view_detail"))} ▾</span>
+        </div>
+      `;
+    } else {
+      purposeEl.innerHTML = `
+        <div class="insight-row" style="align-items:center; ${isCovered ? "cursor:pointer;" : ""}" ${isCovered ? 'onclick="togglePurposeCardExpand()"' : ""}>
+          <div class="insight-ico">${UI_SVG.compass}</div>
+          <div class="insight-body">
+            <div class="insight-eyebrow">${t("purpose_title")}</div>
+            <div class="purpose-margin-top">
+              <span class="purpose-margin-title">${cycleLabel}</span>
+              ${actionBtnHtml}
+            </div>
           </div>
         </div>
-      </div>
-      <div class="purpose-stats-grid">
-        <div class="purpose-stat-pill">
-          <span>${t("savings")} (${state.splitSavings || 0}%)</span>
-          <strong>${formatMoney(savTargetAmt)}</strong>
+        <div class="purpose-stats-grid">
+          <div class="purpose-stat-pill">
+            <span>${t("savings")} (${state.splitSavings || 0}%)</span>
+            <strong>${formatMoney(savTargetAmt)}</strong>
+          </div>
+          <div class="purpose-stat-pill">
+            <span>${t("saved_metric")}</span>
+            <strong class="${savedCycle > 0 ? "pos" : ""}">${formatMoney(savedCycle)}</strong>
+          </div>
+          <div class="purpose-stat-pill">
+            <span>${t("margin_lbl")}</span>
+            <strong class="${marginCls}">${cycleMargin > 0 ? "+" : (cycleMargin < 0 ? "-" : "")}${formatMoney(Math.abs(cycleMargin))}</strong>
+          </div>
         </div>
-        <div class="purpose-stat-pill">
-          <span>${t("saved_metric")}</span>
-          <strong class="${savedCycle > 0 ? "pos" : ""}">${formatMoney(savedCycle)}</strong>
-        </div>
-        <div class="purpose-stat-pill">
-          <span>${t("margin_lbl")}</span>
-          <strong class="${marginCls}">${cycleMargin > 0 ? "+" : (cycleMargin < 0 ? "-" : "")}${formatMoney(Math.abs(cycleMargin))}</strong>
-        </div>
-      </div>
-    `;
+      `;
+    }
   }
 
   const allActiveCatIds = new Set(state.categories.filter(isCategoryActiveInSelectedMonth).map(c => c.id));
@@ -8012,6 +8191,11 @@ function toggleDebtSummaryStrip() {
   const chevEl = document.getElementById("debtStripChev");
   if (detailsEl) detailsEl.classList.toggle("hidden", !window._debtStripExpanded);
   if (chevEl) chevEl.textContent = window._debtStripExpanded ? "▾" : "▸";
+}
+
+function togglePurposeCardExpand() {
+  window._purposeCardExpanded = !window._purposeCardExpanded;
+  renderResumen();
 }
 
 function renderPresupuesto() {
@@ -9286,249 +9470,249 @@ function renderAnnualDonuts(scopedMovs, expTotal, totalSavings) {
 const WELCOME_SLIDES = {
   es: [
     {
-      icon: "👛",
+      icon: "💰",
       title: "Bienvenido a Compi!",
-      subtitle: "Registra tus movimientos en segundos y entiende a dónde va tu dinero.",
+      subtitle: "Lleva el control de tu dinero en segundos.",
       cards: [
-        { ico: "⚡", text: "Registro rápido: escribe conceptos y valores como Mercado 120k o Ahorro 200.000" },
-        { ico: "👁", text: "Cuentas y modo discreto para ocultar tus saldos cuando quieras" },
-        { ico: "🗓", text: "Ciclo quincenal (Nómina 1 y 2) o mensual configurable en Ajustes" }
+        { ico: "⚡", text: "Anota gastos por texto, voz, foto o con las notificaciones de tus bancos" },
+        { ico: "👁", text: "Oculta tus saldos con un toque cuando estés acompañado" },
+        { ico: "🗓", text: "Organiza tu plata por quincena o por mes" }
       ]
     },
     {
       icon: "📈",
-      title: "Ingresos y presupuestos",
-      subtitle: "Organiza lo que entra y dale propósito claro a cada bloque.",
+      title: "Presupuesto y ahorros claros",
+      subtitle: "Dale un propósito a cada peso que entra.",
       cards: [
-        { ico: "🎯", text: "Propósito al cobrar: aparta tu ahorro al recibir ingreso" },
-        { ico: "📊", text: "Bloques Necesidades, Deseos y Ahorros con alerta al 80% y 100%" },
-        { ico: "🔄", text: "Gastos fijos mensuales que se marcan como pagados con un toque" }
+        { ico: "💵", text: "Revisa tu Saldo libre para saber cuánto puedes gastar hoy" },
+        { ico: "🎯", text: "Separa tus ahorros aparte de tu dinero del día a día" },
+        { ico: "🔄", text: "Marca tus pagos fijos como pagados en un toque" }
       ]
     },
     {
       icon: "🏆",
-      title: "Retos y rachas de ahorro",
-      subtitle: "Construye constancia financiera paso a paso sin presión.",
+      title: "Hábitos que sí se mantienen",
+      subtitle: "Avanza a tu ritmo y sin presión.",
       cards: [
-        { ico: "🔥", text: "Racha semanal diaria con escudos para proteger tu constancia" },
-        { ico: "☕", text: "Retos del mes con progreso real: págate primero y evita gastos hormiga" },
-        { ico: "💎", text: "Ahorros sincronizados que suman sin inflar tus gastos" }
+        { ico: "🔥", text: "Mantén tu racha diaria con escudos de respaldo" },
+        { ico: "☕", text: "Cumple retos para ahorrar y frenar gastos pequeños" },
+        { ico: "📱", text: "Usa el widget en tu inicio para ver tu saldo y anotar al instante" }
       ]
     },
     {
       icon: "💳",
-      title: "Tarjetas y préstamos",
-      subtitle: "Ten claras tus fechas de corte, pago y lo que te deben.",
+      title: "Tarjetas, préstamos y cuentas divididas",
+      subtitle: "Nada de deudas olvidadas ni cuentas enredadas.",
       cards: [
-        { ico: "📅", text: "Tarjetas con día de corte, día de pago y registro rápido de compras" },
-        { ico: "🤝", text: "Sección limpia para controlar Me deben y Debo entre personas" },
-        { ico: "🍩", text: "Gráficas de dona y análisis anual o mensual de tus finanzas" }
+        { ico: "📅", text: "Controla tus tarjetas con fecha de corte y pago" },
+        { ico: "🤝", text: "Lleva claro lo que debes y lo que te deben" },
+        { ico: "🧾", text: "Divide salidas con amigos sin descuadrar tu saldo" }
       ]
     },
     {
-      icon: "👥",
+      icon: "💞",
       title: "Dúo: finanzas en pareja",
-      subtitle: "Conecta un código en tiempo real manteniendo privadas tus cuentas personales.",
+      subtitle: "Compartan sus planes manteniendo cada uno su espacio.",
       cards: [
-        { ico: "🛒", text: "Lista de mercado compartida con acceso rápido a básicos" },
-        { ico: "🌟", text: "Metas juntos donde cada aporte actualiza el progreso al instante" },
-        { ico: "🔗", text: "Sincronización por código fácil de enlazar o desvincular" }
+        { ico: "🛒", text: "Lista de mercado compartida siempre al día" },
+        { ico: "🌟", text: "Metas juntos que avanzan al instante con cada aporte" },
+        { ico: "🔗", text: "Conéctense en segundos con un código único" }
       ]
     },
     {
       icon: "🛡️",
       title: "Tus datos son tuyos",
-      subtitle: "Tu información vive en tu dispositivo con respaldo bajo tu control.",
+      subtitle: "Control total de tu cuenta donde vayas.",
       cards: [
-        { ico: "👤", text: "Cuenta opcional con Google o correo en Ajustes" },
-        { ico: "💾", text: "Exporta e importa un respaldo JSON cuando quieras" },
-        { ico: "🌐", text: "Disponible en 4 idiomas y múltiples monedas" }
+        { ico: "👤", text: "Guarda tu copia en la nube con Google o correo" },
+        { ico: "🔒", text: "Bloquea la app con huella o PIN" },
+        { ico: "🌐", text: "Disponible en varios idiomas y monedas" }
       ]
     }
   ],
   en: [
     {
-      icon: "👛",
+      icon: "💰",
       title: "Welcome to Compi!",
-      subtitle: "Log transactions in seconds and understand where your money goes.",
+      subtitle: "Stay on top of your money in seconds.",
       cards: [
-        { ico: "⚡", text: "Quick entry: type concepts & values like Groceries 120 or Save 200" },
-        { ico: "👁", text: "Accounts and discreet eye mode to hide balances anytime" },
-        { ico: "🗓", text: "Biweekly (Payroll 1 & 2) or monthly cycle configurable in Settings" }
+        { ico: "⚡", text: "Log expenses by text, voice, photo, or with your bank notifications" },
+        { ico: "👁", text: "Hide your balances in one tap whenever someone is nearby" },
+        { ico: "🗓", text: "Organize your money biweekly or monthly" }
       ]
     },
     {
       icon: "📈",
-      title: "Income & budgets",
-      subtitle: "Organize incoming money and give each bucket a clear purpose.",
+      title: "Clear budgets & savings",
+      subtitle: "Give every incoming dollar a clear purpose.",
       cards: [
-        { ico: "🎯", text: "Payday purpose: set aside savings right when you get paid" },
-        { ico: "📊", text: "Needs, Wants & Savings buckets with 80% and 100% alerts" },
-        { ico: "🔄", text: "Monthly fixed bills marked as paid in a single tap" }
+        { ico: "💵", text: "Check your Free Balance to know what you can spend today" },
+        { ico: "🎯", text: "Keep your savings separate from your everyday spending money" },
+        { ico: "🔄", text: "Mark fixed bills as paid in a single tap" }
       ]
     },
     {
       icon: "🏆",
-      title: "Savings streaks & challenges",
-      subtitle: "Build steady financial habits step by step without pressure.",
+      title: "Habits that actually stick",
+      subtitle: "Move forward at your own pace, without pressure.",
       cards: [
-        { ico: "🔥", text: "Weekly daily check-in streak with streak shields" },
-        { ico: "☕", text: "Monthly challenges: pay yourself first and curb impulse buys" },
-        { ico: "💎", text: "Synced savings tracked separately without inflating expenses" }
+        { ico: "🔥", text: "Keep your daily streak going with backup shields" },
+        { ico: "☕", text: "Complete challenges to save more and curb small impulse buys" },
+        { ico: "📱", text: "Use the home screen widget to check your balance and log instantly" }
       ]
     },
     {
       icon: "💳",
-      title: "Cards & personal loans",
-      subtitle: "Keep track of cut-off dates, due dates, and who owes whom.",
+      title: "Cards, loans & split bills",
+      subtitle: "No forgotten due dates or messy group tabs.",
       cards: [
-        { ico: "📅", text: "Credit cards with cut-off day, due day, and quick purchase logging" },
-        { ico: "🤝", text: "Clean view to track Owed to me and I owe entries" },
-        { ico: "🍩", text: "Donut charts and annual or monthly coaching insights" }
+        { ico: "📅", text: "Track your cards with cutoff and payment dates" },
+        { ico: "🤝", text: "Keep track of what you owe and what friends owe you" },
+        { ico: "🧾", text: "Split outings with friends without throwing off your balance" }
       ]
     },
     {
-      icon: "👥",
+      icon: "💞",
       title: "Duo: shared finances",
-      subtitle: "Sync via room code in real time while keeping personal accounts private.",
+      subtitle: "Plan together while each keeping your own space.",
       cards: [
-        { ico: "🛒", text: "Shared grocery list with one-tap essentials" },
-        { ico: "🌟", text: "Shared goals updated live with every contribution" },
-        { ico: "🔗", text: "Simple code pairing you can link or unlink anytime" }
+        { ico: "🛒", text: "Shared grocery list always up to date" },
+        { ico: "🌟", text: "Shared goals that update live with every contribution" },
+        { ico: "🔗", text: "Connect in seconds with a single room code" }
       ]
     },
     {
       icon: "🛡️",
       title: "Your data belongs to you",
-      subtitle: "Everything stays on your device with backup under your control.",
+      subtitle: "Full control of your account wherever you go.",
       cards: [
-        { ico: "👤", text: "Optional Google or email account in Settings" },
-        { ico: "💾", text: "Export and import a JSON backup anytime" },
-        { ico: "🌐", text: "Available in 4 languages and multiple currencies" }
+        { ico: "👤", text: "Keep a cloud backup with Google or email" },
+        { ico: "🔒", text: "Lock the app with fingerprint or PIN" },
+        { ico: "🌐", text: "Available in multiple languages and currencies" }
       ]
     }
   ],
   pt: [
     {
-      icon: "👛",
+      icon: "💰",
       title: "Bem-vindo ao Compi!",
-      subtitle: "Registre seus movimentos em segundos e entenda para onde vai seu dinheiro.",
+      subtitle: "Controle seu dinheiro em segundos.",
       cards: [
-        { ico: "⚡", text: "Registro rápido: digite conceitos e valores como Mercado 120 ou Poupar 200" },
-        { ico: "👁", text: "Contas e modo discreto para ocultar saldos quando quiser" },
-        { ico: "🗓", text: "Ciclo quinzenal (Folha 1 e 2) ou mensal configurável em Ajustes" }
+        { ico: "⚡", text: "Anote gastos por texto, voz, foto ou com as notificações dos seus bancos" },
+        { ico: "👁", text: "Oculte seus saldos com um toque quando estiver acompanhado" },
+        { ico: "🗓", text: "Organize seu dinheiro por quinzena ou por mês" }
       ]
     },
     {
       icon: "📈",
-      title: "Receitas e orçamentos",
-      subtitle: "Organize o que entra e dê propósito claro a cada bloco.",
+      title: "Orçamento e poupança claros",
+      subtitle: "Dê um propósito para cada real que entra.",
       cards: [
-        { ico: "🎯", text: "Propósito ao receber: separe sua poupança ao ganhar" },
-        { ico: "📊", text: "Blocos Necessidades, Desejos e Poupança com alerta aos 80% e 100%" },
-        { ico: "🔄", text: "Gastos fixos mensais marcados como pagos com um toque" }
+        { ico: "💵", text: "Veja seu Saldo livre para saber quanto pode gastar hoje" },
+        { ico: "🎯", text: "Separe sua poupança do dinheiro do dia a dia" },
+        { ico: "🔄", text: "Marque contas fixas como pagas com um toque" }
       ]
     },
     {
       icon: "🏆",
-      title: "Desafios e sequência de poupança",
-      subtitle: "Construa constância financeira passo a passo sem pressão.",
+      title: "Hábitos que realmente ficam",
+      subtitle: "Avance no seu ritmo e sem pressão.",
       cards: [
-        { ico: "🔥", text: "Sequência semanal diária com escudos de proteção" },
-        { ico: "☕", text: "Desafios do mês com progresso real: pague-se primeiro" },
-        { ico: "💎", text: "Poupança sincronizada que soma sem inflar seus gastos" }
+        { ico: "🔥", text: "Mantenha sua sequência diária com escudos de apoio" },
+        { ico: "☕", text: "Cumpra desafios para poupar e frear pequenos gastos" },
+        { ico: "📱", text: "Use o widget na tela inicial para ver seu saldo e anotar na hora" }
       ]
     },
     {
       icon: "💳",
-      title: "Cartões e empréstimos",
-      subtitle: "Tenha claras suas datas de fechamento, vencimento e o que te devem.",
+      title: "Cartões, empréstimos e contas divididas",
+      subtitle: "Nada de dívidas esquecidas nem contas emboladas.",
       cards: [
-        { ico: "📅", text: "Cartões com dia de fechamento, vencimento e registro rápido de compras" },
-        { ico: "🤝", text: "Seção limpa para controlar Me devem e Devo" },
-        { ico: "🍩", text: "Gráficos de rosca e análise anual ou mensal" }
+        { ico: "📅", text: "Controle seus cartões com data de fechamento e pagamento" },
+        { ico: "🤝", text: "Saiba exatamente o que deve e o que te devem" },
+        { ico: "🧾", text: "Divida saídas com amigos sem bagunçar seu saldo" }
       ]
     },
     {
-      icon: "👥",
+      icon: "💞",
       title: "Duo: finanças a dois",
-      subtitle: "Conecte um código em tempo real mantendo suas contas pessoais privadas.",
+      subtitle: "Compartilhem planos mantendo cada um o seu espaço.",
       cards: [
-        { ico: "🛒", text: "Lista de mercado compartilhada com itens básicos" },
-        { ico: "🌟", text: "Metas juntos atualizadas na hora a cada aporte" },
-        { ico: "🔗", text: "Sincronização simples por código" }
+        { ico: "🛒", text: "Lista de mercado compartilhada sempre em dia" },
+        { ico: "🌟", text: "Metas juntos que avançam na hora a cada aporte" },
+        { ico: "🔗", text: "Conectem-se em segundos com um código único" }
       ]
     },
     {
       icon: "🛡️",
       title: "Seus dados são seus",
-      subtitle: "Suas informações ficam no seu dispositivo sob seu controle.",
+      subtitle: "Controle total da sua conta onde estiver.",
       cards: [
-        { ico: "👤", text: "Conta opcional com Google ou e-mail em Ajustes" },
-        { ico: "💾", text: "Exporte e importe backup JSON quando quiser" },
-        { ico: "🌐", text: "Disponível em 4 idiomas e várias moedas" }
+        { ico: "👤", text: "Guarde sua cópia na nuvem com Google ou e-mail" },
+        { ico: "🔒", text: "Bloqueie o app com digital ou PIN" },
+        { ico: "🌐", text: "Disponível em vários idiomas e moedas" }
       ]
     }
   ],
   ja: [
     {
-      icon: "👛",
+      icon: "💰",
       title: "Compi!へようこそ",
-      subtitle: "数秒で収支を記録し、お金の流れをすっきり把握しましょう。",
+      subtitle: "数秒でお金の流れをすっきり管理。",
       cards: [
-        { ico: "⚡", text: "クイック入力：「食料品 5000」や「貯蓄 20000」のように自由に入力" },
-        { ico: "👁", text: "口座管理と残高を隠せるシークレットモード搭載" },
-        { ico: "🗓", text: "設定から隔週（給与1・2）または月次サイクルを選択可能" }
+        { ico: "⚡", text: "テキスト・音声・写真や銀行の通知から支出をかんたん記録" },
+        { ico: "👁", text: "人前でもワンタップで残高を隠せます" },
+        { ico: "🗓", text: "隔週または月次のサイクルでお金を整理" }
       ]
     },
     {
       icon: "📈",
-      title: "収入と予算管理",
-      subtitle: "収入を整理し、各ブロックに明確な目的を持たせます。",
+      title: "予算と貯蓄をクリアに",
+      subtitle: "入るお金すべてに明確な目的を。",
       cards: [
-        { ico: "🎯", text: "給料日の目的配分：収入が入ったらすぐに貯蓄を取り分け" },
-        { ico: "📊", text: "生活費・ゆとり費・貯蓄の3ブロックと80%・100%アラート" },
-        { ico: "🔄", text: "毎月の固定費をワンタップで支払済みにチェック" }
+        { ico: "💵", text: "今日使える余裕残高をひと目で確認" },
+        { ico: "🎯", text: "貯蓄を普段使いのお金と分けて管理" },
+        { ico: "🔄", text: "固定費をワンタップで支払済みにチェック" }
       ]
     },
     {
       icon: "🏆",
-      title: "貯蓄チャレンジと連続記録",
-      subtitle: "無理なく一歩ずつ健全なお金の習慣を育てます。",
+      title: "無理なく続くお金の習慣",
+      subtitle: "自分のペースで着実にステップアップ。",
       cards: [
-        { ico: "🔥", text: "毎日の連続記録ストリークと保護シールド" },
-        { ico: "☕", text: "先取り貯蓄や衝動買いゼロなどの月間チャレンジ" },
-        { ico: "💎", text: "支出を膨らませずに各タブへ連動する貯蓄管理" }
+        { ico: "🔥", text: "シールド付きで毎日の連続記録をキープ" },
+        { ico: "☕", text: "貯蓄や小さな無駄遣いを減らすチャレンジを達成" },
+        { ico: "📱", text: "ホーム画面ウィジェットで残高確認と即記録" }
       ]
     },
     {
       icon: "💳",
-      title: "カードと貸し借り管理",
-      subtitle: "締め日・支払日や個人間の貸し借りをすっきり整理。",
+      title: "カード・貸し借り・割り勘",
+      subtitle: "支払日の忘れや割り勘のズレを防ぎます。",
       cards: [
-        { ico: "📅", text: "クレジットカードの締め日・支払日と利用履歴の簡単追加" },
-        { ico: "🤝", text: "「貸しているお金」と「借りているお金」をシンプルに管理" },
-        { ico: "🍩", text: "ドーナツグラフと年間・月間の改善コーチング" }
+        { ico: "📅", text: "カードの締め日と支払日をすっきり管理" },
+        { ico: "🤝", text: "貸しているお金・借りているお金を明確に" },
+        { ico: "🧾", text: "残高を崩さずに友達との会計を割り勘" }
       ]
     },
     {
-      icon: "👥",
+      icon: "💞",
       title: "デュオ：パートナーと共有",
-      subtitle: "個人口座は非公開のまま、ルームコードでリアルタイム同期。",
+      subtitle: "お互いのプライバシーを保ちながら一緒に計画。",
       cards: [
-        { ico: "🛒", text: "定番アイテムをすぐ追加できる共有買い物リスト" },
-        { ico: "🌟", text: "積立のたびに進捗が更新される共有目標" },
-        { ico: "🔗", text: "いつでも接続・解除できるシンプルなコード同期" }
+        { ico: "🛒", text: "いつでも最新の共有買い物リスト" },
+        { ico: "🌟", text: "積立のたびにリアルタイムで進む共有目標" },
+        { ico: "🔗", text: "専用コードで数秒でかんたん接続" }
       ]
     },
     {
       icon: "🛡️",
       title: "あなたのデータはあなたのもの",
-      subtitle: "データは端末内に安全に保存され、いつでもバックアップ可能。",
+      subtitle: "どこにいても自分のアカウントを完全に管理。",
       cards: [
-        { ico: "👤", text: "設定からGoogleまたはメールアカウントで任意ログイン" },
-        { ico: "💾", text: "JSON形式でいつでもバックアップのエクスポート・復元" },
-        { ico: "🌐", text: "4言語および複数通貨に対応" }
+        { ico: "👤", text: "Googleやメールでクラウドに安全に保存" },
+        { ico: "🔒", text: "指紋やPINでアプリをしっかりロック" },
+        { ico: "🌐", text: "複数の言語と通貨に対応" }
       ]
     }
   ]
@@ -9563,7 +9747,7 @@ function openWelcomeTutorial(slideIdx = 0) {
   if (!overlay) return;
   overlay.innerHTML = `
     <div class="wt-top-bar">
-      ${!isLast ? `<button type="button" class="wt-skip-btn" onclick="completeWelcomeTutorial(false)">${skipLbl}</button>` : ""}
+      ${!isLast ? `<button type="button" class="wt-skip-btn" onclick="completeWelcomeTutorial(false, false, false)">${skipLbl}</button>` : ""}
     </div>
     <div class="wt-center">
       <div class="wt-hero-icon">${heroIcon}</div>
@@ -9575,8 +9759,8 @@ function openWelcomeTutorial(slideIdx = 0) {
       <div class="wt-dots">${dotsHtml}</div>
       ${isLast ? `
         <button type="button" class="wt-google-btn" onclick="startGoogleFromTutorial()">${UI_SVG.googleG}<span>${googleLbl}</span></button>
-        <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false)">${startLbl}</button>
-        <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true)">${authLbl}</button>
+        <button type="button" class="wt-primary-btn" onclick="completeWelcomeTutorial(false, false, true)">${startLbl}</button>
+        <button type="button" class="wt-secondary-btn" onclick="completeWelcomeTutorial(true, false, false)">${authLbl}</button>
       ` : `
         <button type="button" class="wt-primary-btn" onclick="openWelcomeTutorial(${currentTutorialSlide + 1})">→ ${nextLbl}</button>
       `}
@@ -9586,6 +9770,87 @@ function openWelcomeTutorial(slideIdx = 0) {
 }
 
 let pendingPostTutorialPermissions = false;
+let pendingGoogleWelcomePopup = false;
+
+function openWelcomeNameModal() {
+  const curName = (state.userName && state.userName !== "Compi") ? state.userName : "";
+  showModalHtml(`
+    <div style="text-align:center; padding:8px 4px 4px; animation: popInSmooth 0.28s cubic-bezier(0.16,1,0.3,1);">
+      <div style="font-size:38px; line-height:1.1; margin-bottom:10px;">✨</div>
+      <div style="font-size:17px; font-weight:800; color:var(--ink); margin-bottom:4px;">${escapeHtml(tx("welcome_health_msg"))}</div>
+      <div class="row-sub" style="margin-bottom:14px;">${escapeHtml(tx("welcome_ask_name"))}</div>
+      <input id="welcomeNameInput" class="input" type="text" style="text-align:center; margin-bottom:12px;" placeholder="${escapeHtml(tx("your_name_ph"))}" value="${escapeHtml(curName)}" onkeydown="if(event.key==='Enter') confirmWelcomeNameModal()" />
+      <button type="button" class="btn-dark" style="width:100%;" onclick="confirmWelcomeNameModal()">${escapeHtml(tx("welcome_continue_btn"))} →</button>
+    </div>
+  `);
+  setTimeout(() => {
+    const inp = document.getElementById("welcomeNameInput");
+    if (inp) inp.focus();
+  }, 120);
+}
+
+function confirmWelcomeNameModal() {
+  const inp = document.getElementById("welcomeNameInput");
+  const val = inp ? inp.value.trim() : "";
+  if (val) state.userName = val;
+  closeModal();
+  saveState();
+  requestPostTutorialPermissions();
+  maybePromptBankNotifPermissionAfterOnboarding();
+}
+
+function openGoogleWelcomePopup(displayName, restoredFromCloud = false) {
+  const cleanName = (displayName || state.userName || "Compi").trim();
+  const helloTitle = tx("welcome_hello_name").replace("{name}", cleanName);
+  const subText = restoredFromCloud ? tx("welcome_google_restored") : tx("welcome_google_ready");
+  showModalHtml(`
+    <div style="text-align:center; padding:8px 4px 4px; animation: popInSmooth 0.28s cubic-bezier(0.16,1,0.3,1);">
+      <div style="font-size:38px; line-height:1.1; margin-bottom:10px;">💙</div>
+      <div style="font-size:18px; font-weight:800; color:var(--ink); margin-bottom:4px;">${escapeHtml(helloTitle)}</div>
+      <div style="font-size:13.5px; font-weight:700; color:var(--accent); margin-bottom:6px;">${escapeHtml(tx("welcome_health_msg"))}</div>
+      <div class="row-sub" style="margin-bottom:16px;">${escapeHtml(subText)}</div>
+      <button type="button" class="btn-dark" style="width:100%;" onclick="confirmGoogleWelcomePopup()">${escapeHtml(tx("welcome_continue_btn"))} →</button>
+    </div>
+  `);
+}
+
+function confirmGoogleWelcomePopup() {
+  closeModal();
+  requestPostTutorialPermissions();
+  maybePromptBankNotifPermissionAfterOnboarding();
+}
+
+function maybePromptBankNotifPermissionAfterOnboarding() {
+  const isNative = Boolean(window.CompiBackground && typeof window.CompiBackground.isNativeAndroid === "function" && window.CompiBackground.isNativeAndroid());
+  if (!isNative) return;
+  const alreadyGranted = Boolean(window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function" && window.CompiNative.isNotificationListenerEnabled());
+  if (alreadyGranted) return;
+  setTimeout(() => {
+    showModalHtml(`
+      <div style="text-align:center; padding:8px 4px 4px; animation: popInSmooth 0.28s cubic-bezier(0.16,1,0.3,1);">
+        <div style="font-size:36px; line-height:1.1; margin-bottom:10px;">🔔</div>
+        <div style="font-size:16px; font-weight:800; color:var(--ink); margin-bottom:6px;">${escapeHtml(tx("bank_prompt_title"))}</div>
+        <div class="row-sub" style="margin-bottom:16px; line-height:1.45;">${escapeHtml(tx("bank_prompt_body"))}</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-outline" style="flex:1;" onclick="closeModal()">${escapeHtml(tx("bank_prompt_no"))}</button>
+          <button type="button" class="btn-dark" style="flex:1;" onclick="acceptBankNotifFromOnboarding()">${escapeHtml(tx("bank_prompt_yes"))}</button>
+        </div>
+      </div>
+    `);
+  }, 350);
+}
+
+function acceptBankNotifFromOnboarding() {
+  closeModal();
+  state.bankPushEnabled = true;
+  if (window.CompiNative && typeof window.CompiNative.setBankNotificationCaptureEnabled === "function") {
+    try { window.CompiNative.setBankNotificationCaptureEnabled(true); } catch (_) {}
+  }
+  persistLocalStateEncrypted();
+  window._awaitingBankNotifPerm = true;
+  showQuickToast(tx("bank_perm_short_notice"));
+  setTimeout(() => openAndroidBankNotifPermission(), 350);
+}
 
 function requestPostTutorialPermissions() {
   if (!window.CompiBackground) return;
@@ -9606,7 +9871,7 @@ function requestPostTutorialPermissions() {
   }
 }
 
-function completeWelcomeTutorial(openAuthSettings = false, deferPermissions = false) {
+function completeWelcomeTutorial(openAuthSettings = false, deferPermissions = false, askNamePopup = false) {
   state.tutorialSeen = true;
   try {
     localStorage.setItem("compi_tutorial_seen", "1");
@@ -9617,6 +9882,10 @@ function completeWelcomeTutorial(openAuthSettings = false, deferPermissions = fa
   if (openAuthSettings) openSettingsModal();
   if (deferPermissions) {
     pendingPostTutorialPermissions = true;
+    pendingGoogleWelcomePopup = true;
+  } else if (askNamePopup) {
+    pendingPostTutorialPermissions = false;
+    openWelcomeNameModal();
   } else {
     pendingPostTutorialPermissions = false;
     requestPostTutorialPermissions();
@@ -9914,8 +10183,38 @@ function toggleBankPushCapture(enabled) {
   }
   persistLocalStateEncrypted();
   scheduleCloudVaultPush();
+  if (state.bankPushEnabled && window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function") {
+    const alreadyGranted = Boolean(window.CompiNative.isNotificationListenerEnabled());
+    if (!alreadyGranted) {
+      window._awaitingBankNotifPerm = true;
+      showQuickToast(tx("bank_perm_short_notice"));
+      setTimeout(() => openAndroidBankNotifPermission(), 350);
+    } else {
+      showQuickToast(tx("bank_perm_enabled_toast"));
+    }
+  }
   openSettingsModal(false);
 }
+
+function checkBankNotifPermissionReturn() {
+  if (!window._awaitingBankNotifPerm) return;
+  if (window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function" && window.CompiNative.isNotificationListenerEnabled()) {
+    window._awaitingBankNotifPerm = false;
+    state.bankPushEnabled = true;
+    if (typeof window.CompiNative.setBankNotificationCaptureEnabled === "function") {
+      try { window.CompiNative.setBankNotificationCaptureEnabled(true); } catch (_) {}
+    }
+    persistLocalStateEncrypted();
+    showQuickToast(tx("bank_perm_enabled_toast"));
+    const fsView = document.getElementById("settingsFullscreenView");
+    if (fsView && !fsView.classList.contains("hidden")) openSettingsModal(false);
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkBankNotifPermissionReturn();
+});
+window.addEventListener("focus", checkBankNotifPermissionReturn);
 
 function toggleBankPushAutoSave(enabled) {
   state.bankPushAutoSave = Boolean(enabled);
@@ -10242,7 +10541,18 @@ function handleAppForegroundResume() {
   scheduleNativeBackgroundSync();
   if (pendingPostTutorialPermissions) {
     pendingPostTutorialPermissions = false;
-    setTimeout(requestPostTutorialPermissions, 450);
+    if (pendingGoogleWelcomePopup) {
+      pendingGoogleWelcomePopup = false;
+      const gUser = (window.CompiCloud && typeof window.CompiCloud.getCurrentUser === "function") ? window.CompiCloud.getCurrentUser() : state.authUser;
+      const gName = (gUser && gUser.name) ? gUser.name : state.userName;
+      if (gUser && gUser.name && (!state.userName || state.userName === "Compi")) {
+        state.userName = gUser.name;
+        persistLocalStateEncrypted();
+      }
+      setTimeout(() => openGoogleWelcomePopup(gName, Boolean(state.movements && state.movements.length > 0)), 380);
+    } else {
+      setTimeout(requestPostTutorialPermissions, 450);
+    }
   }
 }
 
@@ -10541,13 +10851,14 @@ function evaluateDailyPenaltyState(now = new Date()) {
   const dp = state.dailyPenalty;
   const ROTATION = ["A", "B", "D"]; // Rotating penalties: A (deduct tomorrow), B (savings fine), D (recovery day). C (streak) excluded.
 
+  const penaltiesEnabled = state.dailyPenaltyEnabled !== false;
   let effectiveDailyCap = baseDailyCap;
   let activePenaltyType = "";
   let activePenaltyText = "";
   let penaltyBFineAmt = 0;
 
   // Apply yesterday's triggered penalty today
-  if (dp.lastOverDayKey === yesterdayKey && (Number(dp.lastOverExcess) || 0) > 0 && dp.pendingNextDayType) {
+  if (penaltiesEnabled && dp.lastOverDayKey === yesterdayKey && (Number(dp.lastOverExcess) || 0) > 0 && dp.pendingNextDayType) {
     const excess = Math.round(Number(dp.lastOverExcess) || 0);
     if (dp.pendingNextDayType === "A") {
       activePenaltyType = "A";
