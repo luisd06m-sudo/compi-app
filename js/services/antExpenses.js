@@ -219,11 +219,12 @@
 
     for (const m of periodMovs) {
       if (!m || m.type !== "expense") continue;
+      if (m.isDebtPayment || m.isCardPayment) continue;
       const amt = Number(m.amount) || 0;
       if (amt <= 0 || amt > threshold) continue;
 
       const cat = catById.get(m.categoryId);
-      if (cat && cat.isFixed) continue;
+      if (cat && (cat.isFixed || cat.bucket === "necesidades")) continue;
 
       const rawTitle = String(m.title || "").trim();
       const normTitle = normalizeText(rawTitle);

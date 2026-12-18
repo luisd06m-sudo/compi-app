@@ -3,12 +3,12 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg_dark_green"
     android:orientation="vertical"
     android:paddingLeft="14dp"
-    android:paddingTop="12dp"
+    android:paddingTop="11dp"
     android:paddingRight="14dp"
-    android:paddingBottom="12dp">
+    android:paddingBottom="11dp">
 
     <LinearLayout
         android:id="@+id/widget_header_tap"
@@ -19,15 +19,47 @@
 
         <TextView
             android:id="@+id/widget_brand"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
             android:singleLine="true"
             android:text="Compi!"
             android:textColor="#60A5FA"
             android:textSize="13sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_sem_pill"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:layout_marginRight="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_banner_green"
+            android:ellipsize="end"
+            android:paddingLeft="8dp"
+            android:paddingTop="2dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="2dp"
+            android:singleLine="true"
+            android:text="🟢 Vas bien hoy"
+            android:textColor="#34D399"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_btn_eye"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="5dp"
+            android:background="@drawable/widget_pill_bg"
+            android:clickable="true"
+            android:paddingLeft="8dp"
+            android:paddingTop="3dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="3dp"
+            android:text="👁"
+            android:textColor="#F8FAFC"
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/widget_streak"
@@ -55,25 +87,81 @@
         android:paddingTop="4dp"
         android:paddingBottom="6dp">
 
-        <TextView
-            android:id="@+id/widget_balance_label"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text="Disponible"
-            android:textColor="#94A3B8"
-            android:textSize="11sp" />
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_balance_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="Saldo libre"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/widget_balance_value"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="$0"
+                    android:textColor="#F8FAFC"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_today_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="Hoy"
+                    android:textColor="#94A3B8"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/widget_today_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="$0"
+                    android:textColor="#34D399"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_balance_value"
+            android:id="@+id/widget_sem_banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:background="@drawable/widget_banner_green"
             android:ellipsize="end"
+            android:paddingLeft="9dp"
+            android:paddingTop="4dp"
+            android:paddingRight="9dp"
+            android:paddingBottom="4dp"
             android:singleLine="true"
-            android:text="$0"
-            android:textColor="#F8FAFC"
-            android:textSize="22sp"
+            android:text="🟢 Vas bien hoy"
+            android:textColor="#34D399"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -136,5 +224,4 @@
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
-
 </LinearLayout>

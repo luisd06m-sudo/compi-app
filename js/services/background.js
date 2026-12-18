@@ -366,7 +366,15 @@
     if (!stateObj || !mov || !mov.categoryId) return null;
     const cat = (stateObj.categories || []).find((c) => c && c.id === mov.categoryId);
     if (!cat) return null;
-    const budget = Number(cat.budget) || 0;
+    let budget = Number(cat.budget) || 0;
+    if (cat.bucket === "ahorros") {
+      const periodIncome = (periodMovs || [])
+        .filter((m) => m && m.type === "income")
+        .reduce((s, m) => s + (Number(m.amount) || 0), 0);
+      const splitSavPct = Math.max(0, Number(stateObj.splitSavings) || 20) / 100;
+      const periodSavTarget = periodIncome > 0 ? Math.round(periodIncome * splitSavPct) : 0;
+      if (periodSavTarget > budget) budget = periodSavTarget;
+    }
     if (budget <= 0) return null;
     const spent = (periodMovs || [])
       .filter((m) => m.categoryId === cat.id && (m.type === "expense" || m.type === "saving"))
