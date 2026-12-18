@@ -1,4 +1,4 @@
-const CACHE_NAME = "compi-pwa-v3.5.0-b25";
+const CACHE_NAME = "compi-pwa-v3.5.1-b26";
 const ASSETS = [
   "./",
   "./index.html",
