@@ -176,12 +176,15 @@
 
         <div id="monthlyChallengesCard" class="monthly-challenges-card" style="cursor:default;"></div>
 
-        <div id="debtSummaryStrip" class="slim-strip hidden" onclick="switchTab('deudas')">
-          <div class="slim-strip-left">
-            <span>💳</span>
-            <span id="debtStripText">Deudas y tarjetas</span>
+        <div id="debtSummaryStrip" class="slim-strip hidden" style="flex-direction:column; align-items:stretch; gap:0; padding:0; overflow:hidden;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 14px; cursor:pointer;" onclick="toggleDebtSummaryStrip()">
+            <div class="slim-strip-left">
+              <span>💳</span>
+              <span id="debtStripText">Deudas y tarjetas</span>
+            </div>
+            <span id="debtStripChev" style="color:var(--ink-faint); font-size:13px;">▸</span>
           </div>
-          <span style="color:var(--ink-faint);">›</span>
+          <div id="debtStripDetails" class="hidden" style="border-top:1px solid var(--line);"></div>
         </div>
 
         <div>

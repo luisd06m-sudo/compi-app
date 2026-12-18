@@ -1114,4 +1114,41 @@ test("v3.3.0: Everyday & History Category Detection + Coherence Fixes (savings a
   assert.ok(rep.recommendations.some((r) => r.body.includes("••••")), "Discreet mode must mask amounts in report recommendations");
 });
 
+test("v3.4.0: AntExpenses excludes Necesidades & debt payments, and partial savings skips Ahorro cumplido", () => {
+  const st = {
+    year: 2026,
+    selectedMonth: 11,
+    period: "q1",
+    periodFrequency: "biweekly",
+    language: "es",
+    currency: "COP",
+    splitSavings: 20,
+    categories: [
+      { id: "c_need", name: "Mercado", bucket: "necesidades", budget: 300000, isFixed: false },
+      { id: "c_sav", name: "Ahorros", bucket: "ahorros", budget: 100000, isFixed: false }
+    ],
+    movements: [
+      { id: "m1", type: "income", title: "Nómina 1", amount: 1000000, year: 2026, month: 11, period: "q1", day: 15 },
+      { id: "m2", type: "expense", title: "Compra mercado", amount: 15000, categoryId: "c_need", year: 2026, month: 11, period: "q1", day: 16 },
+      { id: "m3", type: "expense", title: "Carlos", amount: 10000, categoryId: "", isDebtPayment: true, year: 2026, month: 11, period: "q1", day: 16 },
+      { id: "m4", type: "expense", title: "Tinto", amount: 5000, categoryId: "", year: 2026, month: 11, period: "q1", day: 16 },
+      { id: "m5", type: "saving", title: "Ahorro parcial", amount: 100000, categoryId: "c_sav", year: 2026, month: 11, period: "q1", day: 16 }
+    ]
+  };
+
+  const antReport = CompiAntExpenses.analyzeAll(st);
+  assert.equal(antReport.ant.count, 1, "Only Tinto should count as ant expense (Mercado/Necesidades and debt payment excluded)");
+  assert.equal(antReport.ant.cycleTotal, 5000);
+
+  // Period income is 1.000.000 -> 20% target is 200.000; saving 100.000 (50%) must NOT fire 'Ahorro cumplido'
+  const partialFb = CompiBackground.evaluateMovementFeedback(st, st.movements, st.movements[4]);
+  assert.equal(partialFb, null, "Partial saving (100k of 200k target) must not trigger Ahorro cumplido");
+
+  // Once total saving reaches 200.000 (100% of period target), it SHOULD fire 'Ahorro cumplido'
+  const movsFull = [...st.movements, { id: "m6", type: "saving", title: "Ahorro 2", amount: 100000, categoryId: "c_sav", year: 2026, month: 11, period: "q1", day: 16 }];
+  const fullFb = CompiBackground.evaluateMovementFeedback(st, movsFull, movsFull[5]);
+  assert.ok(fullFb && fullFb.title.includes("Ahorro cumplido"), "Full 200k saving should trigger Ahorro cumplido");
+});
+
+
 
