@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.5.0";
+const COMPI_APP_VERSION = "3.5.1";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -1173,6 +1173,7 @@ function detectDeviceLanguage() {
 function mergeWithDefaults(parsed) {
   const merged = { ...structuredClone(DEFAULT_STATE), ...(parsed || {}) };
   if (merged.period !== "q1" && merged.period !== "q2") merged.period = "q1";
+  if ((merged.userName || "").trim() === "Compi") merged.userName = "";
   return merged;
 }
 
@@ -4450,6 +4451,8 @@ async function saveDuoSync() {
 /* Fullscreen Settings: draft-only until "Guardar ajustes" is clicked */
 let settingsDraft = null;
 let authUiMode = "signin"; // "signin" | "signup" | "reset"
+let emailAuthFormOpen = false;
+let settingsOpenSection = "account"; // exclusive open section in Ajustes
 let authStatusFeedback = "";
 
 const SETTINGS_EXTRA_I18N = {
@@ -4838,7 +4841,20 @@ const SETTINGS_EXTRA_I18N = {
     bank_prompt_body: "¿Quieres que Compi! lea las notificaciones de tus bancos para ayudarte a anotar tus movimientos automáticamente?",
     bank_prompt_yes: "Sí, activar",
     bank_prompt_no: "Ahora no",
+    bank_prompt_privacy: "🔒 Solo lee avisos de tus bancos en tu celular; nunca lee chats ni mensajes personales.",
     bank_perm_enabled_toast: "✅ ¡Listo! Compi! ya puede leer las notificaciones de tus bancos para registrar tus movimientos.",
+    settings_account_short: "Cuenta",
+    auth_continue_email_btn: "Continuar con correo",
+    auth_back_btn: "← Volver",
+    welcome_email_ready: "Tu cuenta quedó creada y tu copia en la nube está activa.",
+    bank_xfer_detected_title: "Transferencia detectada",
+    bank_xfer_detected_ask: "¿Cómo quieres registrarla?",
+    bank_xfer_as_saving_btn: "🐷 Es ahorro",
+    bank_xfer_as_transfer_btn: "⇄ Transferencia",
+    bank_xfer_notif_title: "⇄ Transferencia detectada ({amt})",
+    bank_xfer_notif_body: "{route} · Toca para indicar si es ahorro o transferencia.",
+    bank_xfer_saved_as_saving_toast: "🐷 Guardado como ahorro del período",
+    bank_xfer_saved_as_transfer_toast: "⇄ Registrado como transferencia entre cuentas",
     insufficient_balance_err: "Saldo insuficiente en {acc} (disponible: {bal})",
     saved_accounts_pill: "🐷 Ahorrado: {amt}",
     duo_msg_label: "💬 Mensaje para tu pareja (opcional)",
@@ -5316,7 +5332,20 @@ const SETTINGS_EXTRA_I18N = {
     bank_prompt_body: "Would you like Compi! to read notifications from your banks to help log your transactions automatically?",
     bank_prompt_yes: "Yes, enable",
     bank_prompt_no: "Not now",
+    bank_prompt_privacy: "🔒 Only reads alerts from your banks on your phone; never reads chats or personal messages.",
     bank_perm_enabled_toast: "✅ All set! Compi! can now read your bank notifications to log your transactions.",
+    settings_account_short: "Account",
+    auth_continue_email_btn: "Continue with email",
+    auth_back_btn: "← Back",
+    welcome_email_ready: "Your account is ready and cloud backup is active.",
+    bank_xfer_detected_title: "Transfer detected",
+    bank_xfer_detected_ask: "How would you like to log it?",
+    bank_xfer_as_saving_btn: "🐷 It's savings",
+    bank_xfer_as_transfer_btn: "⇄ Transfer",
+    bank_xfer_notif_title: "⇄ Transfer detected ({amt})",
+    bank_xfer_notif_body: "{route} · Tap to mark as savings or transfer.",
+    bank_xfer_saved_as_saving_toast: "🐷 Saved as period savings",
+    bank_xfer_saved_as_transfer_toast: "⇄ Logged as transfer between accounts",
     insufficient_balance_err: "Insufficient balance in {acc} (available: {bal})",
     saved_accounts_pill: "🐷 Saved: {amt}",
     duo_msg_label: "💬 Message for your partner (optional)",
@@ -5794,7 +5823,20 @@ const SETTINGS_EXTRA_I18N = {
     bank_prompt_body: "Quer que o Compi! leia as notificações dos seus bancos para ajudar a anotar seus movimentos automaticamente?",
     bank_prompt_yes: "Sim, ativar",
     bank_prompt_no: "Agora não",
+    bank_prompt_privacy: "🔒 Lê apenas avisos dos seus bancos no celular; nunca lê conversas nem mensagens pessoais.",
     bank_perm_enabled_toast: "✅ Pronto! O Compi! já pode ler as notificações dos seus bancos para registrar seus movimentos.",
+    settings_account_short: "Conta",
+    auth_continue_email_btn: "Continuar com e-mail",
+    auth_back_btn: "← Voltar",
+    welcome_email_ready: "Sua conta foi criada e sua cópia na nuvem está ativa.",
+    bank_xfer_detected_title: "Transferência detectada",
+    bank_xfer_detected_ask: "Como você quer registrá-la?",
+    bank_xfer_as_saving_btn: "🐷 É poupança",
+    bank_xfer_as_transfer_btn: "⇄ Transferência",
+    bank_xfer_notif_title: "⇄ Transferência detectada ({amt})",
+    bank_xfer_notif_body: "{route} · Toque para indicar se é poupança ou transferência.",
+    bank_xfer_saved_as_saving_toast: "🐷 Guardado como poupança do período",
+    bank_xfer_saved_as_transfer_toast: "⇄ Registrado como transferência entre contas",
     insufficient_balance_err: "Saldo insuficiente em {acc} (disponível: {bal})",
     saved_accounts_pill: "🐷 Guardado: {amt}",
     duo_msg_label: "💬 Mensagem para seu par (opcional)",
@@ -6272,7 +6314,20 @@ const SETTINGS_EXTRA_I18N = {
     bank_prompt_body: "銀行の通知を読み取って、支出の記録を自動でサポートしますか？",
     bank_prompt_yes: "はい、有効にする",
     bank_prompt_no: "あとで",
+    bank_prompt_privacy: "🔒 スマホ内の銀行通知のみを読み取り、チャットや個人メッセージは一切読みません。",
     bank_perm_enabled_toast: "✅ 準備完了！銀行通知から自動で記録できるようになりました。",
+    settings_account_short: "アカウント",
+    auth_continue_email_btn: "メールで続ける",
+    auth_back_btn: "← 戻る",
+    welcome_email_ready: "アカウントが作成され、クラウド保存が有効になりました。",
+    bank_xfer_detected_title: "振替を検出しました",
+    bank_xfer_detected_ask: "どのように記録しますか？",
+    bank_xfer_as_saving_btn: "🐷 貯蓄にする",
+    bank_xfer_as_transfer_btn: "⇄ 振替にする",
+    bank_xfer_notif_title: "⇄ 振替を検出 ({amt})",
+    bank_xfer_notif_body: "{route} · タップして貯蓄か振替かを選んでください。",
+    bank_xfer_saved_as_saving_toast: "🐷 今期の貯蓄として記録しました",
+    bank_xfer_saved_as_transfer_toast: "⇄ 口座間の振替として記録しました",
     insufficient_balance_err: "{acc}の残高不足（残高: {bal}）",
     saved_accounts_pill: "🐷 貯蓄口座: {amt}",
     duo_msg_label: "💬 パートナーへのメッセージ（任意）",
@@ -6489,6 +6544,8 @@ function openSettingsModal(resetDraft = true) {
     settingsDraft = snapshotCurrentSettingsDraft();
     settingsBaselineSnapshot = snapshotCurrentSettingsDraft();
     authStatusFeedback = "";
+    settingsOpenSection = "account";
+    emailAuthFormOpen = false;
   }
   const d = settingsDraft;
   const isDraftLight = d.themeMode === "light";
@@ -6512,7 +6569,6 @@ function openSettingsModal(resetDraft = true) {
   const bioAvailable = window.CompiLock ? window.CompiLock.isNativeBiometricAvailable() : false;
 
   const googleBtnLabel = st("auth_google_btn");
-  const orEmailLabel = st("auth_or_email");
 
   const authBlock = activeUser
     ? `<div class="code-display-box" style="align-items:center; gap:10px;">
@@ -6526,23 +6582,30 @@ function openSettingsModal(resetDraft = true) {
          </div>
        </div>
        <button type="button" class="settings-link-btn danger" onclick="openDeleteAccountModal()">${escapeHtml(st("delete_account_btn"))}</button>`
-    : `<div class="field-group">
-         <button type="button" class="btn-google" onclick="startGoogleSignInAction()">
-           ${UI_SVG.googleG}
-           <span>${escapeHtml(googleBtnLabel)}</span>
-         </button>
-         <div class="auth-divider"><span>${escapeHtml(orEmailLabel)}</span></div>
-         <div class="segmented cols-2">
-           <button type="button" class="seg-btn ${authUiMode === "signin" ? "active" : ""}" onclick="setAuthUiMode('signin')">${escapeHtml(st("auth_signin_tab"))}</button>
-           <button type="button" class="seg-btn ${authUiMode === "signup" ? "active" : ""}" onclick="setAuthUiMode('signup')">${escapeHtml(st("auth_signup_tab"))}</button>
-         </div>
-         <input id="authEmailInput" class="input" type="email" autocomplete="email" placeholder="${escapeHtml(st("auth_email_ph"))}" />
-         ${authUiMode !== "reset" ? `<input id="authPassInput" class="input" type="password" autocomplete="${authUiMode === "signup" ? "new-password" : "current-password"}" placeholder="${escapeHtml(st("auth_pass_ph"))}" />` : ""}
-         <button type="button" class="btn-dark" onclick="submitEmailAuthAction()">${escapeHtml(
-           authUiMode === "signup" ? st("auth_signup_btn") : (authUiMode === "reset" ? st("auth_reset_send") : st("auth_signin_btn"))
-         )}</button>
-         ${authUiMode === "signin" ? `<button type="button" class="settings-link-btn" onclick="setAuthUiMode('reset')">${escapeHtml(st("auth_reset_btn"))}</button>` : ""}
-       </div>`;
+    : (!emailAuthFormOpen
+      ? `<div class="field-group">
+           <button type="button" class="btn-google" onclick="startGoogleSignInAction()">
+             ${UI_SVG.googleG}
+             <span>${escapeHtml(googleBtnLabel)}</span>
+           </button>
+           <button type="button" class="btn-outline block" style="padding:11px 14px; font-size:13.5px; font-weight:700;" onclick="openEmailAuthForm('signin')">✉️ ${escapeHtml(st("auth_continue_email_btn"))}</button>
+         </div>`
+      : `<div class="field-group">
+           <div style="display:flex; align-items:center; justify-content:space-between;">
+             <button type="button" class="settings-link-btn" style="padding:0; font-size:12.5px;" onclick="closeEmailAuthForm()">${escapeHtml(st("auth_back_btn"))}</button>
+           </div>
+           <div class="segmented cols-2">
+             <button type="button" class="seg-btn ${authUiMode === "signin" ? "active" : ""}" onclick="setAuthUiMode('signin')">${escapeHtml(st("auth_signin_tab"))}</button>
+             <button type="button" class="seg-btn ${authUiMode === "signup" ? "active" : ""}" onclick="setAuthUiMode('signup')">${escapeHtml(st("auth_signup_tab"))}</button>
+           </div>
+           ${authUiMode === "signup" ? `<input id="authNameInput" class="input" type="text" autocomplete="name" placeholder="${escapeHtml(st("your_name_ph"))}" value="${escapeHtml(d.userName || "")}" />` : ""}
+           <input id="authEmailInput" class="input" type="email" autocomplete="email" placeholder="${escapeHtml(st("auth_email_ph"))}" />
+           ${authUiMode !== "reset" ? `<input id="authPassInput" class="input" type="password" autocomplete="${authUiMode === "signup" ? "new-password" : "current-password"}" placeholder="${escapeHtml(st("auth_pass_ph"))}" />` : ""}
+           <button type="button" class="btn-dark" onclick="submitEmailAuthAction()">${escapeHtml(
+             authUiMode === "signup" ? st("auth_signup_btn") : (authUiMode === "reset" ? st("auth_reset_send") : st("auth_signin_btn"))
+           )}</button>
+           ${authUiMode === "signin" ? `<button type="button" class="settings-link-btn" onclick="setAuthUiMode('reset')">${escapeHtml(st("auth_reset_btn"))}</button>` : ""}
+         </div>`);
 
   const pad2 = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
   const streakTimeVal = `${pad2(d.bgStreakHour ?? 20)}:${pad2(d.bgStreakMinute ?? 0)}`;
@@ -6564,8 +6627,8 @@ function openSettingsModal(resetDraft = true) {
       <span style="width:40px;"></span>
     </div>
 
-    <details class="card-box field-group" open>
-      <summary style="${accSummaryStyle}"><span>👤 ${dt("account_session_lbl")}</span><span style="color:var(--ink-faint);">▾</span></summary>
+    <details class="card-box field-group" data-sec="account" ${settingsOpenSection === "account" ? "open" : ""} ontoggle="onSettingsAccordionToggle('account', this)">
+      <summary style="${accSummaryStyle}"><span>👤 ${escapeHtml(st("settings_account_short"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       ${authStatusFeedback ? `<div class="security-pill info">${escapeHtml(authStatusFeedback)}</div>` : ""}
       ${authBlock}
       <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px;">
@@ -6573,7 +6636,7 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </details>
 
-    <details class="card-box field-group" open>
+    <details class="card-box field-group" data-sec="profile" ${settingsOpenSection === "profile" ? "open" : ""} ontoggle="onSettingsAccordionToggle('profile', this)">
       <summary style="${accSummaryStyle}"><span>🎨 ${escapeHtml(st("group_profile"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div>
         <label class="field-label">${dt("your_name")}</label>
@@ -6605,7 +6668,7 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </details>
 
-    <details class="card-box field-group">
+    <details class="card-box field-group" data-sec="cycle" ${settingsOpenSection === "cycle" ? "open" : ""} ontoggle="onSettingsAccordionToggle('cycle', this)">
       <summary style="${accSummaryStyle}"><span>🗓 ${escapeHtml(st("group_cycle"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div>
         <label class="field-label">${dt("period_freq_lbl")}</label>
@@ -6657,7 +6720,7 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </details>
 
-    <details class="card-box field-group">
+    <details class="card-box field-group" data-sec="widget" ${settingsOpenSection === "widget" ? "open" : ""} ontoggle="onSettingsAccordionToggle('widget', this)">
       <summary style="${accSummaryStyle}"><span>📱 ${escapeHtml(st("settings_group_widget"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div class="toggle-row">
         <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("daily_penalty_toggle_lbl"))}</span>
@@ -6669,7 +6732,7 @@ function openSettingsModal(resetDraft = true) {
       <div class="row-sub" style="font-size:12px;">${escapeHtml(nextPenText)}</div>
     </details>
 
-    <details class="card-box field-group">
+    <details class="card-box field-group" data-sec="reminders" ${settingsOpenSection === "reminders" ? "open" : ""} ontoggle="onSettingsAccordionToggle('reminders', this)">
       <summary style="${accSummaryStyle}"><span>🔔 ${escapeHtml(st("group_reminders"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div class="toggle-row">
         <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_payday_lbl"))}</span>
@@ -6716,7 +6779,7 @@ function openSettingsModal(resetDraft = true) {
       </div>
     </details>
 
-    <details class="card-box field-group">
+    <details class="card-box field-group" data-sec="privacy" ${settingsOpenSection === "privacy" ? "open" : ""} ontoggle="onSettingsAccordionToggle('privacy', this)">
       <summary style="${accSummaryStyle}"><span>🛡️ ${escapeHtml(st("group_privacy"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div class="privacy-hero-box ${lockCfg.enabled ? "protected" : ""}">
         <div class="privacy-shield-ico">${lockCfg.enabled ? UI_SVG.lock : UI_SVG.shield}</div>
@@ -6770,7 +6833,7 @@ function openSettingsModal(resetDraft = true) {
       ` : ""}
     </details>
 
-    <details class="card-box" style="padding:12px 14px;">
+    <details class="card-box" style="padding:12px 14px;" data-sec="help" ${settingsOpenSection === "help" ? "open" : ""} ontoggle="onSettingsAccordionToggle('help', this)">
       <summary style="${accSummaryStyle}"><span>💡 ${escapeHtml(st("settings_group_help"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div style="margin-top:8px;">
         <button type="button" class="settings-row-btn" onclick="openFinancialReportModal()">
@@ -7006,8 +7069,44 @@ function setPeriodFrequencyFromSettings(freq) {
   openSettingsModal(false);
 }
 
+function onSettingsAccordionToggle(secKey, el) {
+  if (!el) return;
+  if (el.open) {
+    settingsOpenSection = secKey;
+    const fsView = document.getElementById("settingsFullscreenView");
+    if (fsView) {
+      fsView.querySelectorAll("details[data-sec]").forEach((other) => {
+        if (other !== el && other.open) {
+          other.open = false;
+        }
+      });
+    }
+  } else if (settingsOpenSection === secKey) {
+    settingsOpenSection = "";
+  }
+}
+
+function openEmailAuthForm(mode = "signin") {
+  syncDraftFromInputs();
+  settingsOpenSection = "account";
+  emailAuthFormOpen = true;
+  authUiMode = mode;
+  authStatusFeedback = "";
+  openSettingsModal(false);
+}
+
+function closeEmailAuthForm() {
+  syncDraftFromInputs();
+  settingsOpenSection = "account";
+  emailAuthFormOpen = false;
+  authStatusFeedback = "";
+  openSettingsModal(false);
+}
+
 function setAuthUiMode(mode) {
   syncDraftFromInputs();
+  settingsOpenSection = "account";
+  emailAuthFormOpen = true;
   authUiMode = mode;
   authStatusFeedback = "";
   openSettingsModal(false);
@@ -7115,6 +7214,7 @@ window.__compiOnAuthCallback = async function (callbackUrl) {
 
 async function submitEmailAuthAction() {
   syncDraftFromInputs();
+  const signupName = (document.getElementById("authNameInput")?.value || "").trim();
   const email = (document.getElementById("authEmailInput")?.value || "").trim();
   const pass = (document.getElementById("authPassInput")?.value || "");
   const vaultKey = (document.getElementById("authVaultKeyInput")?.value || "").trim();
@@ -7136,7 +7236,12 @@ async function submitEmailAuthAction() {
 
     if (authUiMode === "signup") {
       const res = await window.CompiCloud.signUpWithEmail(email, pass, vaultKey);
+      if (signupName) {
+        state.userName = signupName;
+        settingsDraft.userName = signupName;
+      }
       if (res.needsEmailConfirmation) {
+        persistLocalStateEncrypted();
         authStatusFeedback = st("auth_signup_confirm");
         authUiMode = "signin";
         openSettingsModal(false);
@@ -7146,15 +7251,18 @@ async function submitEmailAuthAction() {
         settingsDraft.authUser = { provider: "email", email: res.session.user.email, id: res.session.user.id };
         state.authUser = settingsDraft.authUser;
         if (state.userName === "Luis" && state.accounts.length === 2 && state.accounts[0]?.id === "acc_nomina") {
-          state = createCleanStarterState(settingsDraft.userName !== "Luis" ? settingsDraft.userName : "", state.language, res.session.user.email);
+          state = createCleanStarterState(signupName || (settingsDraft.userName !== "Luis" ? settingsDraft.userName : ""), state.language, res.session.user.email);
           state.authUser = settingsDraft.authUser;
           settingsDraft.userName = state.userName;
         }
+        emailAuthFormOpen = false;
         await window.CompiCloud.pushEncryptedVault(state);
         persistLocalStateEncrypted();
         scheduleNativeBackgroundSync();
         authStatusFeedback = st("auth_signup_ok");
         openSettingsModal(false);
+        render();
+        openGoogleWelcomePopup(state.userName || signupName || "", false, true);
       }
       return;
     }
@@ -7520,7 +7628,7 @@ function discardSettingsAndOpenTutorial() {
 function saveGlobalSettings() {
   syncDraftFromInputs();
   if (!settingsDraft) return;
-  state.userName = (settingsDraft.userName || "").trim() || "Compi";
+  state.userName = (settingsDraft.userName || "").trim();
   state.language = settingsDraft.language;
   state.currency = settingsDraft.currency;
   state.periodFrequency = settingsDraft.periodFrequency;
@@ -7820,8 +7928,17 @@ function render() {
   const rawDateStr = now.toLocaleDateString(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" });
   const dateStr = rawDateStr ? rawDateStr.charAt(0).toUpperCase() + rawDateStr.slice(1) : "";
   document.getElementById("greetingDate").textContent = dateStr;
-  const cleanName = (state.userName || "").trim();
-  document.getElementById("greetingTitle").textContent = cleanName ? `${greetLead}, ${cleanName}` : greetLead;
+  const cleanName = ((state.userName || "").trim() === "Compi") ? "" : (state.userName || "").trim();
+  const langCode = state.language || "es";
+  let greetingText = greetLead;
+  if (langCode === "es") {
+    greetingText = cleanName ? `¡${greetLead}, ${cleanName}!` : `¡${greetLead}!`;
+  } else if (langCode === "ja") {
+    greetingText = cleanName ? `${greetLead}、${cleanName}さん` : greetLead;
+  } else {
+    greetingText = cleanName ? `${greetLead}, ${cleanName}!` : `${greetLead}!`;
+  }
+  document.getElementById("greetingTitle").textContent = greetingText;
   const greetBankKey = hour < 12 ? "greetMorning" : (hour < 19 ? "greetAfternoon" : "greetEvening");
   const greetBankOffset = hour < 12 ? 3 : (hour < 19 ? 7 : 11);
   const tipEl = document.getElementById("greetingSub");
@@ -9771,6 +9888,39 @@ function openWelcomeTutorial(slideIdx = 0) {
 
 let pendingPostTutorialPermissions = false;
 let pendingGoogleWelcomePopup = false;
+let pendingBankNotifPromptAfterSystemPerm = false;
+let bankNotifFallbackTimer = null;
+
+function scheduleSequentialOnboardingPermissions() {
+  requestPostTutorialPermissions();
+  const isNative = Boolean(window.CompiBackground && typeof window.CompiBackground.isNativeAndroid === "function" && window.CompiBackground.isNativeAndroid());
+  if (!isNative) return;
+  const alreadyGranted = Boolean(window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function" && window.CompiNative.isNotificationListenerEnabled());
+  if (alreadyGranted) return;
+
+  pendingBankNotifPromptAfterSystemPerm = true;
+  if (bankNotifFallbackTimer) {
+    clearTimeout(bankNotifFallbackTimer);
+    bankNotifFallbackTimer = null;
+  }
+  const onAppBackgroundedForDialog = () => {
+    if (bankNotifFallbackTimer) {
+      clearTimeout(bankNotifFallbackTimer);
+      bankNotifFallbackTimer = null;
+    }
+  };
+  window.addEventListener("blur", onAppBackgroundedForDialog, { once: true });
+  document.addEventListener("visibilitychange", onAppBackgroundedForDialog, { once: true });
+
+  // If Android did NOT open a system dialog (already granted or Android < 13), show step 2 cleanly after 1.2s
+  bankNotifFallbackTimer = setTimeout(() => {
+    bankNotifFallbackTimer = null;
+    if (pendingBankNotifPromptAfterSystemPerm && document.visibilityState === "visible") {
+      pendingBankNotifPromptAfterSystemPerm = false;
+      maybePromptBankNotifPermissionAfterOnboarding();
+    }
+  }, 1200);
+}
 
 function openWelcomeNameModal() {
   const curName = (state.userName && state.userName !== "Compi") ? state.userName : "";
@@ -9795,29 +9945,32 @@ function confirmWelcomeNameModal() {
   if (val) state.userName = val;
   closeModal();
   saveState();
-  requestPostTutorialPermissions();
-  maybePromptBankNotifPermissionAfterOnboarding();
+  scheduleSequentialOnboardingPermissions();
 }
 
-function openGoogleWelcomePopup(displayName, restoredFromCloud = false) {
-  const cleanName = (displayName || state.userName || "Compi").trim();
-  const helloTitle = tx("welcome_hello_name").replace("{name}", cleanName);
-  const subText = restoredFromCloud ? tx("welcome_google_restored") : tx("welcome_google_ready");
+function openGoogleWelcomePopup(displayName, restoredFromCloud = false, isEmailSignup = false) {
+  const rawName = (displayName || state.userName || "").trim();
+  const cleanName = rawName === "Compi" ? "" : rawName;
+  const helloTitle = cleanName ? tx("welcome_hello_name").replace("{name}", cleanName) : tx("welcome_health_msg");
+  const subText = isEmailSignup
+    ? tx("welcome_email_ready")
+    : (restoredFromCloud ? tx("welcome_google_restored") : tx("welcome_google_ready"));
   showModalHtml(`
     <div style="text-align:center; padding:8px 4px 4px; animation: popInSmooth 0.28s cubic-bezier(0.16,1,0.3,1);">
       <div style="font-size:38px; line-height:1.1; margin-bottom:10px;">💙</div>
       <div style="font-size:18px; font-weight:800; color:var(--ink); margin-bottom:4px;">${escapeHtml(helloTitle)}</div>
-      <div style="font-size:13.5px; font-weight:700; color:var(--accent); margin-bottom:6px;">${escapeHtml(tx("welcome_health_msg"))}</div>
+      ${cleanName ? `<div style="font-size:13.5px; font-weight:700; color:var(--accent); margin-bottom:6px;">${escapeHtml(tx("welcome_health_msg"))}</div>` : ""}
       <div class="row-sub" style="margin-bottom:16px;">${escapeHtml(subText)}</div>
-      <button type="button" class="btn-dark" style="width:100%;" onclick="confirmGoogleWelcomePopup()">${escapeHtml(tx("welcome_continue_btn"))} →</button>
+      <button type="button" class="btn-dark" style="width:100%;" onclick="confirmGoogleWelcomePopup(${isEmailSignup ? "true" : "false"})">${escapeHtml(tx("welcome_continue_btn"))} →</button>
     </div>
   `);
 }
 
-function confirmGoogleWelcomePopup() {
+function confirmGoogleWelcomePopup(skipOnboardingPerms = false) {
   closeModal();
-  requestPostTutorialPermissions();
-  maybePromptBankNotifPermissionAfterOnboarding();
+  if (!skipOnboardingPerms) {
+    scheduleSequentialOnboardingPermissions();
+  }
 }
 
 function maybePromptBankNotifPermissionAfterOnboarding() {
@@ -9828,16 +9981,19 @@ function maybePromptBankNotifPermissionAfterOnboarding() {
   setTimeout(() => {
     showModalHtml(`
       <div style="text-align:center; padding:8px 4px 4px; animation: popInSmooth 0.28s cubic-bezier(0.16,1,0.3,1);">
-        <div style="font-size:36px; line-height:1.1; margin-bottom:10px;">🔔</div>
+        <div style="font-size:36px; line-height:1.1; margin-bottom:10px;">🏦</div>
         <div style="font-size:16px; font-weight:800; color:var(--ink); margin-bottom:6px;">${escapeHtml(tx("bank_prompt_title"))}</div>
-        <div class="row-sub" style="margin-bottom:16px; line-height:1.45;">${escapeHtml(tx("bank_prompt_body"))}</div>
+        <div class="row-sub" style="margin-bottom:12px; line-height:1.45;">${escapeHtml(tx("bank_prompt_body"))}</div>
+        <div style="font-size:12px; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:16px; text-align:left; line-height:1.45;">
+          ${escapeHtml(tx("bank_prompt_privacy"))}
+        </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-outline" style="flex:1;" onclick="closeModal()">${escapeHtml(tx("bank_prompt_no"))}</button>
           <button type="button" class="btn-dark" style="flex:1;" onclick="acceptBankNotifFromOnboarding()">${escapeHtml(tx("bank_prompt_yes"))}</button>
         </div>
       </div>
     `);
-  }, 350);
+  }, 300);
 }
 
 function acceptBankNotifFromOnboarding() {
@@ -10293,6 +10449,16 @@ function ingestNativeBankPushNotifications() {
     } else {
       state.pendingBankExpenses.unshift(exp);
       added++;
+      if (exp.kind === "self_transfer") {
+        const route = exp.title || `${exp.bankName || "Banco"} → ${exp.toBankName || "Cuenta"}`;
+        const nTitle = tx("bank_xfer_notif_title").replace("{amt}", formatMoney(exp.amount));
+        const nBody = tx("bank_xfer_notif_body").replace("{route}", route);
+        if (window.CompiBackground && typeof window.CompiBackground.showNotification === "function" && (document.hidden || (typeof window.CompiBackground.isNativeAndroid === "function" && window.CompiBackground.isNativeAndroid()))) {
+          try {
+            window.CompiBackground.showNotification(7200 + (Date.now() % 2000), "compi_alerts", nTitle, nBody);
+          } catch (_) {}
+        }
+      }
     }
   }
 
@@ -10336,13 +10502,35 @@ function renderBankPushInbox() {
     <div>
       ${list.slice(0, 6).map((item) => {
         const isSelfTransfer = item.kind === "self_transfer";
-        const catName = !isSelfTransfer ? ((item.categoryId && catById.get(item.categoryId)) || item.categoryName || "") : "";
-        const badges = [];
         if (isSelfTransfer) {
-          badges.push(`<span class="bank-transfer-pill">🔄 ${escapeHtml(item.isAtmWithdrawal ? tx("xfer_atm_badge") : tx("bank_badge_transfer"))}</span>`);
-        } else {
-          badges.push(`<span class="bank-chip">${escapeHtml(item.bankName || "Banco")}</span>`);
+          return `
+            <div class="bank-inbox-item" style="flex-direction:column; align-items:stretch; gap:8px;">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                <div style="min-width:0; flex:1;" onclick="openBankTransferEditModal('${escapeHtml(item.id)}')">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
+                    <span class="bank-transfer-pill">🔔 ${escapeHtml(tx("bank_xfer_detected_title"))}</span>
+                    ${item.isAtmWithdrawal ? `<span class="bank-chip">${escapeHtml(tx("xfer_atm_badge"))}</span>` : ""}
+                    ${item.isBreB ? `<span class="bank-chip">Bre-B</span>` : ""}
+                  </div>
+                  <div style="font-size:13.5px; font-weight:700; color:var(--ink);">${escapeHtml(item.title)}</div>
+                  <div class="bank-inbox-meta">
+                    <strong style="font-size:12.5px; color:var(--accent);">⇄ ${escapeHtml(formatMoney(item.amount))}</strong>
+                    <span style="font-size:11.5px; color:var(--ink-soft);">${escapeHtml(tx("bank_xfer_detected_ask"))}</span>
+                  </div>
+                </div>
+                <button type="button" class="wish-del-btn" aria-label="Descartar" onclick="dismissPendingBankExpense('${escapeHtml(item.id)}')">✕</button>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="bank-confirm-btn" style="flex:1; justify-content:center; padding:8px 10px;" onclick="confirmBankSelfTransfer('${escapeHtml(item.id)}', 'saving')">${escapeHtml(tx("bank_xfer_as_saving_btn"))}</button>
+                <button type="button" class="bank-move-btn" style="flex:1; justify-content:center; padding:8px 10px;" onclick="confirmBankSelfTransfer('${escapeHtml(item.id)}', 'transfer')">${escapeHtml(tx("bank_xfer_as_transfer_btn"))}</button>
+              </div>
+            </div>
+          `;
         }
+
+        const catName = (item.categoryId && catById.get(item.categoryId)) || item.categoryName || "";
+        const badges = [];
+        badges.push(`<span class="bank-chip">${escapeHtml(item.bankName || "Banco")}</span>`);
         if (item.isBreB) {
           badges.push(`<span class="bank-chip">Bre-B</span>`);
         }
@@ -10361,18 +10549,15 @@ function renderBankPushInbox() {
 
         return `
           <div class="bank-inbox-item">
-            <div style="min-width:0; flex:1;" onclick="${isSelfTransfer ? `openBankTransferEditModal('${escapeHtml(item.id)}')` : `editPendingBankExpense('${escapeHtml(item.id)}')`}">
+            <div style="min-width:0; flex:1;" onclick="editPendingBankExpense('${escapeHtml(item.id)}')">
               <div style="font-size:13.5px; font-weight:700; color:var(--ink);">${escapeHtml(item.title)}</div>
               <div class="bank-inbox-meta">
-                <strong style="font-size:12.5px; color:${isSelfTransfer ? "var(--accent)" : "var(--red)"};">${isSelfTransfer ? "⇄ " : "-"}${escapeHtml(formatMoney(item.amount))}</strong>
+                <strong style="font-size:12.5px; color:var(--red);">-${escapeHtml(formatMoney(item.amount))}</strong>
                 ${badges.join("")}
               </div>
             </div>
             <div class="wish-actions">
-              ${isSelfTransfer
-                ? `<button type="button" class="bank-move-btn" onclick="confirmBankSelfTransfer('${escapeHtml(item.id)}')">🔄 ${escapeHtml(tx("bank_move_balance_btn"))}</button>`
-                : `<button type="button" class="bank-confirm-btn" onclick="confirmPendingBankExpense('${escapeHtml(item.id)}')">✓ ${escapeHtml(tx("bank_inbox_confirm"))}</button>`
-              }
+              <button type="button" class="bank-confirm-btn" onclick="confirmPendingBankExpense('${escapeHtml(item.id)}')">✓ ${escapeHtml(tx("bank_inbox_confirm"))}</button>
               <button type="button" class="wish-del-btn" aria-label="Descartar" onclick="dismissPendingBankExpense('${escapeHtml(item.id)}')">✕</button>
             </div>
           </div>
@@ -10382,40 +10567,81 @@ function renderBankPushInbox() {
   `;
 }
 
-function confirmBankSelfTransfer(itemId) {
+function confirmBankSelfTransfer(itemId, mode = "transfer") {
   if (!Array.isArray(state.pendingBankExpenses)) return;
   const item = state.pendingBankExpenses.find((x) => x.id === itemId);
   if (!item) return;
   const amt = Number(item.amount) || 0;
-  if (!item.accountId || !item.toAccountId || item.accountId === item.toAccountId) {
+  const isSaving = mode === "saving";
+
+  if (isSaving) {
+    if (!item.accountId) {
+      openBankTransferEditModal(itemId);
+      return;
+    }
+  } else if (!item.accountId || !item.toAccountId || item.accountId === item.toAccountId) {
     openBankTransferEditModal(itemId);
     return;
   }
+
   state.pendingBankExpenses = state.pendingBankExpenses.filter((x) => x.id !== itemId);
   const accFrom = state.accounts.find((a) => a.id === item.accountId);
-  const accTo = state.accounts.find((a) => a.id === item.toAccountId);
-  const title = item.title || `${accFrom ? accFrom.name : item.bankName} → ${accTo ? accTo.name : item.toBankName}`;
+  const accTo = item.toAccountId ? state.accounts.find((a) => a.id === item.toAccountId) : null;
+  const title = item.title || `${accFrom ? accFrom.name : item.bankName} → ${accTo ? accTo.name : (item.toBankName || "")}`;
   const d = item.timestamp ? new Date(Number(item.timestamp)) : new Date();
+  let createdMov = null;
+
   if (amt > 0) {
     applyAccountDelta(item.accountId, -amt);
-    applyAccountDelta(item.toAccountId, amt);
-    state.movements.unshift({
-      id: uid("mov"),
-      type: "transfer",
-      title,
-      amount: amt,
-      year: state.year,
-      month: state.selectedMonth,
-      period: state.periodFrequency === "monthly" ? "q1" : state.period,
-      day: d.getDate(),
-      accountId: item.accountId,
-      toAccountId: item.toAccountId,
-      categoryId: "",
-      tag: ""
-    });
+    if (item.toAccountId && item.toAccountId !== item.accountId) {
+      applyAccountDelta(item.toAccountId, amt);
+    }
+    if (isSaving) {
+      const savCat = (state.categories || []).find((c) => c.bucket === "ahorros" && isCategoryActiveInSelectedMonth(c))
+        || (state.categories || []).find((c) => c.bucket === "ahorros");
+      createdMov = {
+        id: uid("mov"),
+        type: "saving",
+        title,
+        amount: amt,
+        actualDeducted: amt,
+        year: state.year,
+        month: state.selectedMonth,
+        period: state.periodFrequency === "monthly" ? "q1" : state.period,
+        day: d.getDate(),
+        accountId: item.accountId,
+        toAccountId: (item.toAccountId && item.toAccountId !== item.accountId) ? item.toAccountId : "",
+        categoryId: savCat ? savCat.id : "",
+        tag: ""
+      };
+      state.movements.unshift(createdMov);
+      if (createdMov.toAccountId) {
+        state.lastSavingDestAccountId = createdMov.toAccountId;
+      }
+    } else {
+      state.movements.unshift({
+        id: uid("mov"),
+        type: "transfer",
+        title,
+        amount: amt,
+        year: state.year,
+        month: state.selectedMonth,
+        period: state.periodFrequency === "monthly" ? "q1" : state.period,
+        day: d.getDate(),
+        accountId: item.accountId,
+        toAccountId: item.toAccountId,
+        categoryId: "",
+        tag: ""
+      });
+    }
   }
   saveState();
-  showQuickToast(tx("bank_transfer_done_toast"));
+  if (isSaving) {
+    const shown = createdMov && typeof showInAppBudgetFeedback === "function" ? showInAppBudgetFeedback(createdMov) : false;
+    if (!shown) showQuickToast(tx("bank_xfer_saved_as_saving_toast"));
+  } else {
+    showQuickToast(tx("bank_xfer_saved_as_transfer_toast"));
+  }
 }
 
 function confirmPendingBankExpense(itemId) {
@@ -10551,8 +10777,15 @@ function handleAppForegroundResume() {
       }
       setTimeout(() => openGoogleWelcomePopup(gName, Boolean(state.movements && state.movements.length > 0)), 380);
     } else {
-      setTimeout(requestPostTutorialPermissions, 450);
+      setTimeout(scheduleSequentialOnboardingPermissions, 450);
     }
+  } else if (pendingBankNotifPromptAfterSystemPerm) {
+    pendingBankNotifPromptAfterSystemPerm = false;
+    if (bankNotifFallbackTimer) {
+      clearTimeout(bankNotifFallbackTimer);
+      bankNotifFallbackTimer = null;
+    }
+    maybePromptBankNotifPermissionAfterOnboarding();
   }
 }
 
