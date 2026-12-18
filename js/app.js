@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.5.1";
+const COMPI_APP_VERSION = "3.6.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -4248,6 +4248,435 @@ function deleteDuoContribution(contribId, e) {
   saveState(true);
 }
 
+/* --- v3.6.0: Duo Goal "En uso" Mode (Only for 100% reached Duo goals) --- */
+function getDuoGoalUsageStats(g) {
+  const contribs = (state.duoContributions || []).filter(c => c.goalId === g.id);
+  const saved = Math.max(0, contribs.reduce((s, c) => s + (Number(c.amount) || 0), 0));
+  const budgetTotal = Number(g.usageBudgetTotal) > 0 ? Number(g.usageBudgetTotal) : saved;
+  const expenses = Array.isArray(g.usageExpenses) ? g.usageExpenses : [];
+  const spent = expenses.reduce((s, x) => s + Math.max(0, Number(x.amount) || 0), 0);
+  const movedToPersonal = Math.max(0, Number(g.usageMovedToPersonal) || 0);
+  const remaining = Math.max(0, budgetTotal - spent - movedToPersonal);
+  const meName = (state.userName || "").trim() || tx("author_me");
+  const meKey = meName.toLowerCase();
+  let myPaid = 0;
+  let partnerPaid = 0;
+  let partnerName = tx("duo_goal_partner_lbl");
+  expenses.forEach((x) => {
+    const a = Math.max(0, Number(x.amount) || 0);
+    if (x.payerKey === "partner" || (x.payer && x.payer.toLowerCase() !== meKey && x.payer.toLowerCase() !== tx("author_me").toLowerCase() && x.payer.toLowerCase() !== tx("duo_use_exp_me").toLowerCase())) {
+      partnerPaid += a;
+      if (x.payer && x.payer !== tx("duo_use_exp_partner")) partnerName = x.payer;
+    } else {
+      myPaid += a;
+    }
+  });
+  return { saved, budgetTotal, expenses, spent, movedToPersonal, remaining, myPaid, partnerPaid, meName, partnerName };
+}
+
+function openDuoStartUsageModal(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const stats = getDuoGoalUsageStats(g);
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(g.icon || "🎯")} ${escapeHtml(tx("duo_use_modal_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub">${escapeHtml(g.title)} · <strong>${formatMoney(stats.saved)}</strong></div>
+      <div class="row-sub" style="line-height:1.45;">${escapeHtml(tx("duo_use_modal_sub"))}</div>
+      <label class="field-label">${escapeHtml(tx("duo_use_days_lbl"))}</label>
+      <input id="duoUseDaysInput" class="input" type="number" min="0" max="365" placeholder="${escapeHtml(tx("duo_use_days_ph"))}" value="${g.usageDays ? Number(g.usageDays) : ""}" />
+      <button type="button" class="btn-dark" onclick="confirmDuoStartUsage('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_start_btn"))}</button>
+    </div>
+  `);
+}
+
+function confirmDuoStartUsage(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const stats = getDuoGoalUsageStats(g);
+  const days = Math.max(0, Math.min(365, parseInt(document.getElementById("duoUseDaysInput")?.value || "0", 10) || 0));
+  g.usageMode = "in_use";
+  g.usageBudgetTotal = stats.saved;
+  g.usageDays = days;
+  if (!Array.isArray(g.usageExpenses)) g.usageExpenses = [];
+  if (!Number.isFinite(Number(g.usageMovedToPersonal))) g.usageMovedToPersonal = 0;
+  g.updatedAt = Date.now();
+  closeModal();
+  saveState(true);
+}
+
+function openDuoGoalExpenseModal(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const stats = getDuoGoalUsageStats(g);
+  const fundedAccs = (state.accounts || []).filter(a => (Number(a.balance) || 0) > 0);
+  const linkedGoalMov = (state.movements || []).find(m => m && m.duoGoalId === g.id && m.toAccountId);
+  const preferredAccId = (linkedGoalMov && fundedAccs.some(a => a.id === linkedGoalMov.toAccountId))
+    ? linkedGoalMov.toAccountId
+    : ((fundedAccs.find(a => isSavingsAccount(a) && (String(a.type || "").toLowerCase().includes("dúo") || String(a.type || "").toLowerCase().includes("duo"))) || fundedAccs[0])?.id || "");
+  const accOpts = fundedAccs.map(a =>
+    `<option value="${escapeHtml(a.id)}" ${a.id === preferredAccId ? "selected" : ""}>${isSavingsAccount(a) ? "🐷 " : ""}${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
+  ).join("") + `<option value="">${escapeHtml(tx("duo_use_exp_partner_acc"))}</option>`;
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(g.icon || "🎯")} ${escapeHtml(tx("duo_use_exp_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
+        <span class="row-sub">${escapeHtml(g.title)}</span>
+        <strong style="color:var(--green);">${escapeHtml(tx("duo_use_avail_lbl"))}: ${formatMoney(stats.remaining)}</strong>
+      </div>
+      <input id="duoGoalExpConcept" class="input" type="text" maxlength="80" placeholder="${escapeHtml(tx("duo_use_exp_concept_ph"))}" />
+      <input id="duoGoalExpAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" oninput="syncDuoGoalExpensePreview('${escapeHtml(g.id)}')" />
+      <div class="row-2">
+        <div>
+          <label class="field-label">${escapeHtml(tx("duo_use_exp_who_lbl"))}</label>
+          <select id="duoGoalExpWho" class="select" onchange="onDuoGoalExpWhoChange(this.value)">
+            <option value="me">${escapeHtml(stats.meName)} (${escapeHtml(tx("duo_use_exp_me"))})</option>
+            <option value="partner">${escapeHtml(tx("duo_use_exp_partner"))}</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">${escapeHtml(tx("duo_use_exp_acc_lbl"))}</label>
+          <select id="duoGoalExpAcc" class="select">${accOpts}</select>
+        </div>
+      </div>
+      <div id="duoGoalExpNotice" class="security-pill ok" style="font-size:12px;">${escapeHtml(tx("duo_use_exp_covered_note"))}</div>
+      <div id="duoGoalExpErr" class="row-sub hidden" style="color:var(--red);"></div>
+      <button type="button" class="btn-dark" onclick="confirmDuoGoalExpense('${escapeHtml(g.id)}')">${t("save_btn")}</button>
+    </div>
+  `);
+}
+
+function onDuoGoalExpWhoChange(val) {
+  const accEl = document.getElementById("duoGoalExpAcc");
+  if (!accEl) return;
+  if (val === "partner") {
+    accEl.value = "";
+  } else if (!accEl.value && accEl.options.length > 1) {
+    accEl.selectedIndex = 0;
+  }
+}
+
+function syncDuoGoalExpensePreview(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  const notice = document.getElementById("duoGoalExpNotice");
+  if (!g || !notice) return;
+  const stats = getDuoGoalUsageStats(g);
+  const amt = parseRawNumberInput(document.getElementById("duoGoalExpAmt")?.value || "");
+  if (amt > stats.remaining) {
+    const extra = amt - stats.remaining;
+    notice.className = "security-pill warn";
+    notice.textContent = tx("duo_use_exp_excess_note").replace("{extra}", formatMoney(extra));
+  } else {
+    notice.className = "security-pill ok";
+    notice.textContent = tx("duo_use_exp_covered_note");
+  }
+}
+
+function confirmDuoGoalExpense(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const concept = (document.getElementById("duoGoalExpConcept")?.value || "").trim() || g.title;
+  const amt = parseRawNumberInput(document.getElementById("duoGoalExpAmt")?.value || "");
+  if (!amt || amt <= 0) return;
+
+  const whoKey = document.getElementById("duoGoalExpWho")?.value || "me";
+  const accId = document.getElementById("duoGoalExpAcc")?.value || "";
+  const errEl = document.getElementById("duoGoalExpErr");
+
+  if (accId) {
+    const acc = (state.accounts || []).find(a => a.id === accId);
+    const avail = Number(acc && acc.balance) || 0;
+    if (acc && amt > avail) {
+      if (errEl) {
+        errEl.textContent = tx("insufficient_balance_err").replace("{acc}", acc.name).replace("{bal}", formatMoney(avail));
+        errEl.classList.remove("hidden");
+      }
+      return;
+    }
+  }
+
+  const stats = getDuoGoalUsageStats(g);
+  const coveredAmt = Math.min(amt, stats.remaining);
+  const excessAmt = Math.max(0, amt - stats.remaining);
+  const expId = uid("dexp");
+  const now = new Date();
+  const day = now.getDate();
+  const dateLabel = `${day} ${t("months")[state.selectedMonth].slice(0, 3).toLowerCase()}`;
+  const accObj = accId ? (state.accounts || []).find(a => a.id === accId) : null;
+  const payerName = whoKey === "partner" ? tx("duo_use_exp_partner") : stats.meName;
+
+  if (!Array.isArray(g.usageExpenses)) g.usageExpenses = [];
+  g.usageExpenses.unshift({
+    id: expId,
+    title: concept,
+    amount: amt,
+    coveredAmt,
+    excessAmt,
+    payerKey: whoKey,
+    payer: payerName,
+    accountId: accId,
+    accountName: accObj ? accObj.name : "",
+    dateLabel,
+    createdAt: Date.now()
+  });
+  g.updatedAt = Date.now();
+
+  if (accId) {
+    if (coveredAmt > 0) {
+      applyAccountDelta(accId, -coveredAmt);
+      state.movements.unshift({
+        id: uid("mov"),
+        type: "transfer",
+        title: `${g.icon || "🎯"} ${g.title} · ${concept}`,
+        amount: coveredAmt,
+        actualDeducted: coveredAmt,
+        year: state.year,
+        month: state.selectedMonth,
+        period: state.periodFrequency === "monthly" ? "q1" : state.period,
+        day,
+        accountId: accId,
+        toAccountId: "",
+        categoryId: "",
+        duoGoalId: g.id,
+        duoGoalExpenseId: expId,
+        isDuoGoalExpense: true
+      });
+    }
+    if (excessAmt > 0) {
+      applyAccountDelta(accId, -excessAmt);
+      state.movements.unshift({
+        id: uid("mov"),
+        type: "expense",
+        title: `${g.icon || "🎯"} ${concept} (${tx("duo_use_extra_tag")})`,
+        amount: excessAmt,
+        actualDeducted: excessAmt,
+        year: state.year,
+        month: state.selectedMonth,
+        period: state.periodFrequency === "monthly" ? "q1" : state.period,
+        day,
+        accountId: accId,
+        categoryId: "",
+        duoGoalId: g.id,
+        duoGoalExpenseId: expId
+      });
+    }
+  }
+
+  closeModal();
+  saveState(true);
+  showQuickToast(tx("duo_use_exp_saved_toast").replace("{name}", g.title));
+}
+
+function deleteDuoGoalExpense(goalId, expId, e) {
+  if (e) e.stopPropagation();
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g || !Array.isArray(g.usageExpenses)) return;
+  g.usageExpenses = g.usageExpenses.filter(x => x.id !== expId);
+  g.updatedAt = Date.now();
+  const linked = (state.movements || []).filter(m => m && m.duoGoalExpenseId === expId);
+  linked.forEach((m) => {
+    const refund = Number(m.actualDeducted) || Number(m.amount) || 0;
+    if (m.accountId && refund > 0) applyAccountDelta(m.accountId, refund);
+  });
+  state.movements = (state.movements || []).filter(m => !m || m.duoGoalExpenseId !== expId);
+  saveState(true);
+  showQuickToast(tx("duo_use_exp_deleted_toast"));
+}
+
+function openDuoGoalToPersonalModal(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const stats = getDuoGoalUsageStats(g);
+  const fundedSavings = (state.accounts || []).filter(a => isSavingsAccount(a) && (Number(a.balance) || 0) > 0);
+  const linkedGoalMov = (state.movements || []).find(m => m && m.duoGoalId === g.id && m.toAccountId);
+  const preferredFromId = (linkedGoalMov && fundedSavings.some(a => a.id === linkedGoalMov.toAccountId))
+    ? linkedGoalMov.toAccountId
+    : ((fundedSavings.find(a => String(a.type || "").toLowerCase().includes("dúo") || String(a.type || "").toLowerCase().includes("duo")) || fundedSavings[0])?.id || "");
+  const fromSavOpts = fundedSavings.map(a =>
+    `<option value="${escapeHtml(a.id)}" ${a.id === preferredFromId ? "selected" : ""}>🐷 ${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
+  ).join("") + `<option value="">${escapeHtml(tx("duo_withdraw_no_source"))}</option>`;
+
+  const opAccs = (state.accounts || []).filter(a => !isSavingsAccount(a));
+  const destPool = opAccs.length ? opAccs : (state.accounts || []);
+  const destOpts = destPool.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`).join("");
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">↩️ ${escapeHtml(tx("duo_use_personal_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub">${escapeHtml(g.icon || "🎯")} ${escapeHtml(g.title)} · <strong>${formatMoney(stats.remaining)}</strong></div>
+      <label class="field-label">${escapeHtml(tx("duo_use_personal_amt_lbl"))}</label>
+      <input id="duoToPersonalAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" value="${stats.remaining > 0 ? stats.remaining : ""}" />
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-outline" style="flex:1; font-size:12px;" onclick="setDuoPersonalAmtRatio('${escapeHtml(g.id)}', 0.5)">${escapeHtml(tx("duo_use_personal_half"))}</button>
+        <button type="button" class="btn-outline" style="flex:1; font-size:12px;" onclick="setDuoPersonalAmtRatio('${escapeHtml(g.id)}', 1)">${escapeHtml(tx("duo_use_personal_all"))}</button>
+      </div>
+      ${fundedSavings.length ? `
+        <label class="field-label">${escapeHtml(tx("duo_withdraw_from_lbl"))}</label>
+        <select id="duoToPersonalFromAcc" class="select">${fromSavOpts}</select>
+      ` : `<input type="hidden" id="duoToPersonalFromAcc" value="" />`}
+      ${destPool.length ? `
+        <label class="field-label">${escapeHtml(tx("duo_use_personal_to_lbl"))}</label>
+        <select id="duoToPersonalToAcc" class="select">${destOpts}</select>
+      ` : ""}
+      <div class="row-sub" style="font-size:12px; line-height:1.4;">${escapeHtml(tx("duo_use_personal_hint"))}</div>
+      <div id="duoToPersonalErr" class="row-sub hidden" style="color:var(--red);"></div>
+      <button type="button" class="btn-dark" onclick="confirmDuoGoalToPersonal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_personal_btn"))}</button>
+    </div>
+  `);
+}
+
+function setDuoPersonalAmtRatio(goalId, ratio) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  const inp = document.getElementById("duoToPersonalAmt");
+  if (!g || !inp) return;
+  const stats = getDuoGoalUsageStats(g);
+  inp.value = String(Math.round(stats.remaining * ratio));
+}
+
+function confirmDuoGoalToPersonal(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const stats = getDuoGoalUsageStats(g);
+  const amount = parseRawNumberInput(document.getElementById("duoToPersonalAmt")?.value || "");
+  const errEl = document.getElementById("duoToPersonalErr");
+  if (!amount || amount <= 0 || amount > stats.remaining) {
+    if (errEl) {
+      errEl.textContent = tx("duo_goal_withdraw_err");
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+  const fromAccId = document.getElementById("duoToPersonalFromAcc")?.value || "";
+  const toAccId = document.getElementById("duoToPersonalToAcc")?.value || "";
+  if (fromAccId && toAccId && fromAccId === toAccId) {
+    if (errEl) {
+      errEl.textContent = tx("same_account_err");
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+
+  g.usageMovedToPersonal = (Number(g.usageMovedToPersonal) || 0) + amount;
+  g.updatedAt = Date.now();
+
+  let actualMoved = amount;
+  if (fromAccId) {
+    actualMoved = deductFromAccountSafe(fromAccId, amount).actualDeducted;
+  }
+  if (toAccId) {
+    applyAccountDelta(toAccId, fromAccId ? actualMoved : amount);
+  }
+  const day = new Date().getDate();
+  state.movements.unshift({
+    id: uid("mov"),
+    type: "transfer",
+    title: `${tx("withdrawal_history_prefix")} · ${g.icon || "🎯"} ${g.title}`,
+    amount,
+    actualDeducted: fromAccId ? actualMoved : amount,
+    year: state.year,
+    month: state.selectedMonth,
+    period: state.periodFrequency === "monthly" ? "q1" : state.period,
+    day,
+    accountId: fromAccId,
+    toAccountId: toAccId,
+    categoryId: "",
+    duoGoalId: g.id,
+    isNeutralWithdrawal: true
+  });
+
+  closeModal();
+  saveState(true);
+  showQuickToast(tx("duo_use_personal_toast").replace("{amt}", formatMoney(amount)));
+}
+
+function openDuoGoalCloseModal(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  const stats = getDuoGoalUsageStats(g);
+  const otherGoals = (state.duoGoals || []).filter(x => x.id !== g.id && !x.completed);
+  const otherOpts = otherGoals.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.icon || "🎯")} ${escapeHtml(x.title)}</option>`).join("");
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(g.icon || "🎯")} ${escapeHtml(tx("duo_use_close_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="card-box" style="padding:12px; margin:0;">
+        <div style="font-size:14px; font-weight:700; color:var(--ink); margin-bottom:4px;">${escapeHtml(g.title)}</div>
+        <div class="row-sub">${escapeHtml(tx("duo_use_close_summary").replace("{spent}", formatMoney(stats.spent)).replace("{n}", String(stats.expenses.length)))}</div>
+        ${(stats.myPaid > 0 || stats.partnerPaid > 0) ? `
+          <div class="row-sub" style="margin-top:4px;">${escapeHtml(stats.meName)}: <strong>${formatMoney(stats.myPaid)}</strong>${stats.partnerPaid > 0 ? ` · ${escapeHtml(stats.partnerName)}: <strong>${formatMoney(stats.partnerPaid)}</strong>` : ""}</div>
+        ` : ""}
+      </div>
+      ${stats.remaining > 0 ? `
+        <div class="security-pill info" style="font-size:12.5px;">${escapeHtml(tx("duo_use_close_leftover").replace("{rem}", formatMoney(stats.remaining)))}</div>
+        <button type="button" class="btn-outline block" onclick="openDuoGoalToPersonalModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_to_personal_btn"))}</button>
+        ${otherGoals.length ? `
+          <label class="field-label">${escapeHtml(tx("duo_use_move_other_lbl"))}</label>
+          <select id="duoMoveOtherGoalSel" class="select">${otherOpts}</select>
+          <button type="button" class="btn-outline block" onclick="moveDuoGoalRemainingToOther('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_move_other_btn"))}</button>
+        ` : ""}
+      ` : ""}
+      <button type="button" class="btn-dark" onclick="confirmDuoGoalClose('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_finish_btn"))}</button>
+    </div>
+  `);
+}
+
+function moveDuoGoalRemainingToOther(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  const targetId = document.getElementById("duoMoveOtherGoalSel")?.value || "";
+  const targetGoal = state.duoGoals.find(x => x.id === targetId);
+  if (!g || !targetGoal) return;
+  const stats = getDuoGoalUsageStats(g);
+  if (stats.remaining <= 0) return;
+
+  g.usageMovedToPersonal = (Number(g.usageMovedToPersonal) || 0) + stats.remaining;
+  g.completed = true;
+  g.usageMode = "closed";
+  g.updatedAt = Date.now();
+
+  const day = new Date().getDate();
+  const authorName = (state.userName || "").trim() || tx("author_me");
+  state.duoContributions.unshift({
+    id: uid("cnt"),
+    goalId: targetGoal.id,
+    goalTitle: targetGoal.title,
+    amount: stats.remaining,
+    author: authorName,
+    note: `${g.icon || "🎯"} ${g.title}`,
+    reactions: [],
+    updatedAt: Date.now(),
+    month: state.selectedMonth,
+    dateLabel: `${day} ${t("months")[state.selectedMonth].slice(0, 3).toLowerCase()}`
+  });
+
+  closeModal();
+  saveState(true);
+  showQuickToast(tx("duo_use_move_other_toast").replace("{name}", targetGoal.title));
+}
+
+function confirmDuoGoalClose(goalId) {
+  const g = state.duoGoals.find(x => x.id === goalId);
+  if (!g) return;
+  g.completed = true;
+  g.usageMode = "closed";
+  g.updatedAt = Date.now();
+  closeModal();
+  saveState(true);
+  showQuickToast(tx("duo_use_finished_toast"));
+}
+
 /* Private End-to-End Encrypted Duo Cloud Sync (Supabase + AES-256-GCM + Realtime) */
 let lastNotifiedPartnerEventId = "";
 
@@ -4855,6 +5284,48 @@ const SETTINGS_EXTRA_I18N = {
     bank_xfer_notif_body: "{route} · Toca para indicar si es ahorro o transferencia.",
     bank_xfer_saved_as_saving_toast: "🐷 Guardado como ahorro del período",
     bank_xfer_saved_as_transfer_toast: "⇄ Registrado como transferencia entre cuentas",
+    duo_use_goal_btn: "🎉 Usar meta",
+    duo_in_use_badge: "🔓 En uso",
+    duo_use_modal_title: "Empezar a usar esta meta",
+    duo_use_modal_sub: "Lleva el control de tus gastos sin afectar tu Saldo libre de la quincena.",
+    duo_use_days_lbl: "¿Cuántos días dura el plan? (opcional, para ver cuánto gastar por día)",
+    duo_use_days_ph: "Ej. 4 días",
+    duo_use_start_btn: "🎉 Activar modo En uso",
+    duo_use_avail_lbl: "Disponible de la meta",
+    duo_use_spent_lbl: "Gastado",
+    duo_use_per_day_lbl: "Por día ({n} días)",
+    duo_use_paid_by_lbl: "Pagado en Dúo",
+    duo_use_add_exp_btn: "+ Gasto",
+    duo_use_to_personal_btn: "↩️ A personal",
+    duo_use_close_btn: "✅ Cerrar",
+    duo_use_exp_title: "Gasto de la meta",
+    duo_use_exp_concept_ph: "Ej. Hotel, cena, entradas...",
+    duo_use_exp_who_lbl: "¿Quién paga?",
+    duo_use_exp_me: "Yo",
+    duo_use_exp_partner: "Mi pareja",
+    duo_use_exp_acc_lbl: "Sale de la cuenta",
+    duo_use_exp_partner_acc: "Cuenta de mi pareja (no afecta mis saldos)",
+    duo_use_exp_covered_note: "✅ Cubierto por la meta · No afecta tu Saldo libre de la quincena.",
+    duo_use_exp_excess_note: "⚠️ Supera la meta por {extra} · Solo ese extra afectará tu Saldo libre.",
+    duo_use_exp_saved_toast: "✅ Gasto registrado en {name}",
+    duo_use_exp_deleted_toast: "↩️ Gasto eliminado y saldo restaurado",
+    duo_use_personal_title: "Pasar monto a cuenta personal",
+    duo_use_personal_amt_lbl: "Monto a pasar",
+    duo_use_personal_half: "Mitad (50%)",
+    duo_use_personal_all: "Todo lo que queda",
+    duo_use_personal_to_lbl: "Va hacia tu cuenta personal",
+    duo_use_personal_hint: "💡 Se descuenta del fondo de la meta y suma a tu cuenta personal sin inflar tus ingresos.",
+    duo_use_personal_btn: "↩️ Pasar monto",
+    duo_use_personal_toast: "↩️ {amt} pasados a tu cuenta personal",
+    duo_use_close_title: "Cerrar meta",
+    duo_use_close_summary: "Total gastado: {spent} en {n} gasto(s)",
+    duo_use_close_leftover: "Aún quedan {rem} sin usar. ¿Qué quieres hacer con este sobrante?",
+    duo_use_move_other_lbl: "Mover sobrante a otra meta Dúo",
+    duo_use_move_other_btn: "🎯 Mover a otra meta",
+    duo_use_move_other_toast: "🎯 Sobrante movido a {name}",
+    duo_use_finish_btn: "✅ Finalizar meta",
+    duo_use_finished_toast: "🏆 Meta finalizada correctamente",
+    duo_use_extra_tag: "extra meta",
     insufficient_balance_err: "Saldo insuficiente en {acc} (disponible: {bal})",
     saved_accounts_pill: "🐷 Ahorrado: {amt}",
     duo_msg_label: "💬 Mensaje para tu pareja (opcional)",
@@ -5346,6 +5817,48 @@ const SETTINGS_EXTRA_I18N = {
     bank_xfer_notif_body: "{route} · Tap to mark as savings or transfer.",
     bank_xfer_saved_as_saving_toast: "🐷 Saved as period savings",
     bank_xfer_saved_as_transfer_toast: "⇄ Logged as transfer between accounts",
+    duo_use_goal_btn: "🎉 Use goal",
+    duo_in_use_badge: "🔓 In use",
+    duo_use_modal_title: "Start using this goal",
+    duo_use_modal_sub: "Track expenses from this fund without affecting your regular Free balance.",
+    duo_use_days_lbl: "How many days? (optional, to see daily allowance)",
+    duo_use_days_ph: "e.g. 4 days",
+    duo_use_start_btn: "🎉 Enable In use mode",
+    duo_use_avail_lbl: "Goal balance left",
+    duo_use_spent_lbl: "Spent",
+    duo_use_per_day_lbl: "Per day ({n} days)",
+    duo_use_paid_by_lbl: "Paid in Duo",
+    duo_use_add_exp_btn: "+ Expense",
+    duo_use_to_personal_btn: "↩️ To personal",
+    duo_use_close_btn: "✅ Close",
+    duo_use_exp_title: "Goal expense",
+    duo_use_exp_concept_ph: "e.g. Hotel, dinner, tickets...",
+    duo_use_exp_who_lbl: "Who pays?",
+    duo_use_exp_me: "Me",
+    duo_use_exp_partner: "My partner",
+    duo_use_exp_acc_lbl: "From account",
+    duo_use_exp_partner_acc: "Partner's account (doesn't change my balances)",
+    duo_use_exp_covered_note: "✅ Covered by goal · Does not affect your regular Free balance.",
+    duo_use_exp_excess_note: "⚠️ Exceeds goal by {extra} · Only the extra will count against Free balance.",
+    duo_use_exp_saved_toast: "✅ Expense logged in {name}",
+    duo_use_exp_deleted_toast: "↩️ Expense removed and balance restored",
+    duo_use_personal_title: "Move amount to personal account",
+    duo_use_personal_amt_lbl: "Amount to move",
+    duo_use_personal_half: "Half (50%)",
+    duo_use_personal_all: "All remaining",
+    duo_use_personal_to_lbl: "To your personal account",
+    duo_use_personal_hint: "💡 Deducted from the Duo goal and added to your personal account without inflating income.",
+    duo_use_personal_btn: "↩️ Move amount",
+    duo_use_personal_toast: "↩️ {amt} moved to your personal account",
+    duo_use_close_title: "Close goal",
+    duo_use_close_summary: "Total spent: {spent} across {n} expense(s)",
+    duo_use_close_leftover: "{rem} remaining. What would you like to do with it?",
+    duo_use_move_other_lbl: "Move remaining to another Duo goal",
+    duo_use_move_other_btn: "🎯 Move to another goal",
+    duo_use_move_other_toast: "🎯 Remaining moved to {name}",
+    duo_use_finish_btn: "✅ Finish goal",
+    duo_use_finished_toast: "🏆 Goal completed!",
+    duo_use_extra_tag: "goal extra",
     insufficient_balance_err: "Insufficient balance in {acc} (available: {bal})",
     saved_accounts_pill: "🐷 Saved: {amt}",
     duo_msg_label: "💬 Message for your partner (optional)",
@@ -5837,6 +6350,48 @@ const SETTINGS_EXTRA_I18N = {
     bank_xfer_notif_body: "{route} · Toque para indicar se é poupança ou transferência.",
     bank_xfer_saved_as_saving_toast: "🐷 Guardado como poupança do período",
     bank_xfer_saved_as_transfer_toast: "⇄ Registrado como transferência entre contas",
+    duo_use_goal_btn: "🎉 Usar meta",
+    duo_in_use_badge: "🔓 Em uso",
+    duo_use_modal_title: "Começar a usar esta meta",
+    duo_use_modal_sub: "Controle seus gastos sem afetar seu Saldo livre do período.",
+    duo_use_days_lbl: "Quantos dias dura o plano? (opcional, para ver o valor por dia)",
+    duo_use_days_ph: "Ex. 4 dias",
+    duo_use_start_btn: "🎉 Ativar modo Em uso",
+    duo_use_avail_lbl: "Disponível da meta",
+    duo_use_spent_lbl: "Gasto",
+    duo_use_per_day_lbl: "Por dia ({n} dias)",
+    duo_use_paid_by_lbl: "Pago no Duo",
+    duo_use_add_exp_btn: "+ Gasto",
+    duo_use_to_personal_btn: "↩️ Para pessoal",
+    duo_use_close_btn: "✅ Encerrar",
+    duo_use_exp_title: "Gasto da meta",
+    duo_use_exp_concept_ph: "Ex. Hotel, jantar, ingressos...",
+    duo_use_exp_who_lbl: "Quem paga?",
+    duo_use_exp_me: "Eu",
+    duo_use_exp_partner: "Meu par",
+    duo_use_exp_acc_lbl: "Sai da conta",
+    duo_use_exp_partner_acc: "Conta do meu par (não altera meus saldos)",
+    duo_use_exp_covered_note: "✅ Coberto pela meta · Não afeta seu Saldo livre do período.",
+    duo_use_exp_excess_note: "⚠️ Passa da meta em {extra} · Apenas esse extra afetará seu Saldo livre.",
+    duo_use_exp_saved_toast: "✅ Gasto registrado em {name}",
+    duo_use_exp_deleted_toast: "↩️ Gasto removido e saldo restaurado",
+    duo_use_personal_title: "Passar valor para conta pessoal",
+    duo_use_personal_amt_lbl: "Valor a passar",
+    duo_use_personal_half: "Metade (50%)",
+    duo_use_personal_all: "Tudo o que resta",
+    duo_use_personal_to_lbl: "Vai para sua conta pessoal",
+    duo_use_personal_hint: "💡 Desconta do fundo da meta e soma à sua conta pessoal sem inflar sua renda.",
+    duo_use_personal_btn: "↩️ Passar valor",
+    duo_use_personal_toast: "↩️ {amt} passados para sua conta pessoal",
+    duo_use_close_title: "Encerrar meta",
+    duo_use_close_summary: "Total gasto: {spent} em {n} gasto(s)",
+    duo_use_close_leftover: "Restam {rem} sem uso. O que deseja fazer?",
+    duo_use_move_other_lbl: "Mover sobra para outra meta Duo",
+    duo_use_move_other_btn: "🎯 Mover para outra meta",
+    duo_use_move_other_toast: "🎯 Sobra movida para {name}",
+    duo_use_finish_btn: "✅ Finalizar meta",
+    duo_use_finished_toast: "🏆 Meta finalizada!",
+    duo_use_extra_tag: "extra meta",
     insufficient_balance_err: "Saldo insuficiente em {acc} (disponível: {bal})",
     saved_accounts_pill: "🐷 Guardado: {amt}",
     duo_msg_label: "💬 Mensagem para seu par (opcional)",
@@ -6328,6 +6883,48 @@ const SETTINGS_EXTRA_I18N = {
     bank_xfer_notif_body: "{route} · タップして貯蓄か振替かを選んでください。",
     bank_xfer_saved_as_saving_toast: "🐷 今期の貯蓄として記録しました",
     bank_xfer_saved_as_transfer_toast: "⇄ 口座間の振替として記録しました",
+    duo_use_goal_btn: "🎉 目標を使う",
+    duo_in_use_badge: "🔓 利用中",
+    duo_use_modal_title: "この目標を使い始める",
+    duo_use_modal_sub: "通常の自由残高に影響せず、この目標の支出を管理できます。",
+    duo_use_days_lbl: "何日間の予定ですか？（任意・1日あたりの目安表示用）",
+    duo_use_days_ph: "例: 4日間",
+    duo_use_start_btn: "🎉 利用中モードにする",
+    duo_use_avail_lbl: "目標の残り予算",
+    duo_use_spent_lbl: "使用済み",
+    duo_use_per_day_lbl: "1日あたり（{n}日）",
+    duo_use_paid_by_lbl: "デュオ支払い内訳",
+    duo_use_add_exp_btn: "+ 支出",
+    duo_use_to_personal_btn: "↩️ 個人口座へ",
+    duo_use_close_btn: "✅ 終了",
+    duo_use_exp_title: "目標の支出",
+    duo_use_exp_concept_ph: "例: ホテル、夕食、チケット...",
+    duo_use_exp_who_lbl: "誰が払いますか？",
+    duo_use_exp_me: "自分",
+    duo_use_exp_partner: "パートナー",
+    duo_use_exp_acc_lbl: "出金口座",
+    duo_use_exp_partner_acc: "パートナーの口座（自分の残高は変えない）",
+    duo_use_exp_covered_note: "✅ 目標予算内 · 通常の自由残高には影響しません。",
+    duo_use_exp_excess_note: "⚠️ 目標を {extra} 超過 · 超過分のみ自由残高に反映されます。",
+    duo_use_exp_saved_toast: "✅ {name} に支出を記録しました",
+    duo_use_exp_deleted_toast: "↩️ 支出を削除し残高を戻しました",
+    duo_use_personal_title: "個人口座へ移す",
+    duo_use_personal_amt_lbl: "移す金額",
+    duo_use_personal_half: "半分 (50%)",
+    duo_use_personal_all: "残額すべて",
+    duo_use_personal_to_lbl: "入金先の個人口座",
+    duo_use_personal_hint: "💡 デュオ目標から差し引き、収入を増やさず個人口座に加算します。",
+    duo_use_personal_btn: "↩️ 金額を移す",
+    duo_use_personal_toast: "↩️ {amt} を個人口座へ移しました",
+    duo_use_close_title: "目標を終了する",
+    duo_use_close_summary: "合計支出: {spent}（{n}件）",
+    duo_use_close_leftover: "残り {rem} あります。どうしますか？",
+    duo_use_move_other_lbl: "残額を別のデュオ目標へ移す",
+    duo_use_move_other_btn: "🎯 別の目標へ移す",
+    duo_use_move_other_toast: "🎯 残額を {name} へ移しました",
+    duo_use_finish_btn: "✅ 目標を完了にする",
+    duo_use_finished_toast: "🏆 目標を完了しました！",
+    duo_use_extra_tag: "目標超過分",
     insufficient_balance_err: "{acc}の残高不足（残高: {bal}）",
     saved_accounts_pill: "🐷 貯蓄口座: {amt}",
     duo_msg_label: "💬 パートナーへのメッセージ（任意）",
@@ -8860,6 +9457,60 @@ function renderDuo() {
       const remaining = Math.max(0, target - saved);
       const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
 
+      // v3.6.0: Active "En uso" card for completed/unlocked Duo goals
+      if (g.usageMode === "in_use" && !g.completed) {
+        const stats = getDuoGoalUsageStats(g);
+        const remPct = stats.budgetTotal > 0 ? Math.min(100, Math.max(0, Math.round((stats.remaining / stats.budgetTotal) * 100))) : 0;
+        const perDayHtml = Number(g.usageDays) > 0
+          ? `<div style="flex:1; min-width:0; padding:7px 9px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line);"><div style="font-size:11px; color:var(--ink-soft);">${escapeHtml(tx("duo_use_per_day_lbl").replace("{n}", String(g.usageDays)))}</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">${formatMoney(Math.round(stats.remaining / Math.max(1, Number(g.usageDays))))}</div></div>`
+          : "";
+        const whoPaidHtml = `<div style="flex:1; min-width:0; padding:7px 9px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line);"><div style="font-size:11px; color:var(--ink-soft);">${escapeHtml(tx("duo_use_paid_by_lbl"))}</div><div style="font-size:12.5px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(stats.meName)} ${formatMoney(stats.myPaid)}${stats.partnerPaid > 0 ? ` · ${escapeHtml(stats.partnerName)} ${formatMoney(stats.partnerPaid)}` : ""}</div></div>`;
+        const recentExpHtml = stats.expenses.length
+          ? `<div style="display:flex; flex-direction:column; gap:4px; margin-top:2px;">${stats.expenses.slice(0, 3).map((ex) => `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:12.5px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ex.title)}</div>
+                  <div style="font-size:11px; color:var(--ink-soft);">${escapeHtml(ex.payer)}${ex.accountName ? ` · ${escapeHtml(ex.accountName)}` : ""}${ex.dateLabel ? ` · ${escapeHtml(ex.dateLabel)}` : ""}</div>
+                </div>
+                <strong style="color:var(--ink); white-space:nowrap;">-${formatMoney(ex.amount)}</strong>
+                <button type="button" class="wish-del-btn" aria-label="Eliminar" onclick="deleteDuoGoalExpense('${escapeHtml(g.id)}', '${escapeHtml(ex.id)}', event)">✕</button>
+              </div>
+            `).join("")}</div>`
+          : "";
+
+        return `
+          <div class="duo-goal-card completed">
+            <div class="duo-goal-top">
+              <div class="duo-goal-id" onclick="openGoalModal('${escapeHtml(g.id)}')">
+                <div class="duo-goal-ico" aria-hidden="true">${escapeHtml(g.icon || "🎯")}</div>
+                <div style="min-width:0;">
+                  <div class="pocket-name">${escapeHtml(g.title)}</div>
+                  <div class="pocket-meta">${escapeHtml(tx("duo_use_spent_lbl"))}: <strong>${formatMoney(stats.spent)}</strong> / ${formatMoney(stats.budgetTotal)}</div>
+                </div>
+              </div>
+              <span class="duo-milestone-pill" style="margin:0;">${escapeHtml(tx("duo_in_use_badge"))}</span>
+            </div>
+            <div style="display:flex; align-items:baseline; justify-content:space-between; margin:2px 0 4px;">
+              <span style="font-size:12px; color:var(--ink-soft);">${escapeHtml(tx("duo_use_avail_lbl"))}</span>
+              <strong style="font-size:17px; color:var(--green);">${formatMoney(stats.remaining)}</strong>
+            </div>
+            <div class="duo-split-track">
+              <div class="duo-split-seg p1" style="width:${remPct}%"></div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              ${perDayHtml}
+              ${whoPaidHtml}
+            </div>
+            ${recentExpHtml}
+            <div class="duo-goal-actions">
+              <button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openDuoGoalExpenseModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_add_exp_btn"))}</button>
+              <button type="button" class="pocket-btn" ${stats.remaining <= 0 ? 'disabled style="opacity:0.45; cursor:not-allowed;"' : ""} onclick="event.stopPropagation(); openDuoGoalToPersonalModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_to_personal_btn"))}</button>
+              <button type="button" class="pocket-btn" onclick="event.stopPropagation(); openDuoGoalCloseModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_close_btn"))}</button>
+            </div>
+          </div>
+        `;
+      }
+
       // Split positive contributions between current user (p1) and partner(s) (p2)
       let myTotal = 0;
       let partnerTotal = 0;
@@ -8926,8 +9577,9 @@ function renderDuo() {
         `
         : (remaining > 0 ? `<div class="duo-split-legend">${escapeHtml(tx("duo_goal_remaining").replace("{amt}", formatMoney(remaining)))}</div>` : "");
 
+      const canUseGoal = pct >= 100 && target > 0 && !g.completed;
       const quickAmt = Number(g.quickAmount) || 0;
-      const quickBtnHtml = quickAmt > 0 && !g.completed
+      const quickBtnHtml = quickAmt > 0 && !g.completed && !canUseGoal
         ? `<button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}', ${quickAmt})">⚡ +${formatMoney(quickAmt)}</button>`
         : "";
 
@@ -8951,8 +9603,9 @@ function renderDuo() {
           ${legendHtml}
           ${paceHtml}
           <div class="duo-goal-actions">
+            ${canUseGoal ? `<button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openDuoStartUsageModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_goal_btn"))}</button>` : ""}
             ${quickBtnHtml}
-            <button type="button" class="pocket-btn ${quickBtnHtml ? "" : "primary"}" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_contrib_btn"))}</button>
+            ${!g.completed ? `<button type="button" class="pocket-btn ${quickBtnHtml || canUseGoal ? "" : "primary"}" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_contrib_btn"))}</button>` : ""}
             <button type="button" class="pocket-btn" ${saved <= 0 ? 'disabled style="opacity:0.45; cursor:not-allowed;"' : ""} onclick="event.stopPropagation(); openDuoWithdrawModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_withdraw_btn"))}</button>
           </div>
         </div>
@@ -9889,37 +10542,20 @@ function openWelcomeTutorial(slideIdx = 0) {
 let pendingPostTutorialPermissions = false;
 let pendingGoogleWelcomePopup = false;
 let pendingBankNotifPromptAfterSystemPerm = false;
-let bankNotifFallbackTimer = null;
+
+window.__compiOnPostNotifResult = function () {
+  if (!pendingBankNotifPromptAfterSystemPerm) return;
+  pendingBankNotifPromptAfterSystemPerm = false;
+  maybePromptBankNotifPermissionAfterOnboarding();
+};
 
 function scheduleSequentialOnboardingPermissions() {
-  requestPostTutorialPermissions();
   const isNative = Boolean(window.CompiBackground && typeof window.CompiBackground.isNativeAndroid === "function" && window.CompiBackground.isNativeAndroid());
-  if (!isNative) return;
   const alreadyGranted = Boolean(window.CompiNative && typeof window.CompiNative.isNotificationListenerEnabled === "function" && window.CompiNative.isNotificationListenerEnabled());
-  if (alreadyGranted) return;
-
-  pendingBankNotifPromptAfterSystemPerm = true;
-  if (bankNotifFallbackTimer) {
-    clearTimeout(bankNotifFallbackTimer);
-    bankNotifFallbackTimer = null;
+  if (isNative && !alreadyGranted) {
+    pendingBankNotifPromptAfterSystemPerm = true;
   }
-  const onAppBackgroundedForDialog = () => {
-    if (bankNotifFallbackTimer) {
-      clearTimeout(bankNotifFallbackTimer);
-      bankNotifFallbackTimer = null;
-    }
-  };
-  window.addEventListener("blur", onAppBackgroundedForDialog, { once: true });
-  document.addEventListener("visibilitychange", onAppBackgroundedForDialog, { once: true });
-
-  // If Android did NOT open a system dialog (already granted or Android < 13), show step 2 cleanly after 1.2s
-  bankNotifFallbackTimer = setTimeout(() => {
-    bankNotifFallbackTimer = null;
-    if (pendingBankNotifPromptAfterSystemPerm && document.visibilityState === "visible") {
-      pendingBankNotifPromptAfterSystemPerm = false;
-      maybePromptBankNotifPermissionAfterOnboarding();
-    }
-  }, 1200);
+  requestPostTutorialPermissions();
 }
 
 function openWelcomeNameModal() {
@@ -10779,13 +11415,6 @@ function handleAppForegroundResume() {
     } else {
       setTimeout(scheduleSequentialOnboardingPermissions, 450);
     }
-  } else if (pendingBankNotifPromptAfterSystemPerm) {
-    pendingBankNotifPromptAfterSystemPerm = false;
-    if (bankNotifFallbackTimer) {
-      clearTimeout(bankNotifFallbackTimer);
-      bankNotifFallbackTimer = null;
-    }
-    maybePromptBankNotifPermissionAfterOnboarding();
   }
 }
 

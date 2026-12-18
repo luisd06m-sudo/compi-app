@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) NotificationHelper.ensureChannels(this)
+        dispatchPostNotifResultToJs(granted)
     }
 
     private val audioPermissionLauncher = registerForActivityResult(
@@ -501,11 +502,25 @@ class MainActivity : AppCompatActivity() {
             ) == PackageManager.PERMISSION_GRANTED
             if (granted) {
                 NotificationHelper.ensureChannels(this)
+                dispatchPostNotifResultToJs(true)
             } else {
                 notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
             NotificationHelper.ensureChannels(this)
+            dispatchPostNotifResultToJs(true)
+        }
+    }
+
+    private fun dispatchPostNotifResultToJs(granted: Boolean) {
+        val flag = if (granted) "true" else "false"
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "if (window.__compiOnPostNotifResult) { window.__compiOnPostNotifResult($flag); }",
+                    null
+                )
+            }
         }
     }
 
