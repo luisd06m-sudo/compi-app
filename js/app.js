@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.6.1";
+const COMPI_APP_VERSION = "3.7.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -11497,13 +11497,26 @@ function handleAppForegroundResume() {
     pendingPostTutorialPermissions = false;
     if (pendingGoogleWelcomePopup) {
       pendingGoogleWelcomePopup = false;
-      const gUser = (window.CompiCloud && typeof window.CompiCloud.getCurrentUser === "function") ? window.CompiCloud.getCurrentUser() : state.authUser;
-      const gName = (gUser && gUser.name) ? gUser.name : state.userName;
-      if (gUser && gUser.name && (!state.userName || state.userName === "Compi")) {
-        state.userName = gUser.name;
-        persistLocalStateEncrypted();
-      }
-      setTimeout(() => openGoogleWelcomePopup(gName, Boolean(state.movements && state.movements.length > 0)), 380);
+      const checkGoogleResult = (attempt = 0) => {
+        if (oauthCallbackInFlight && attempt < 8) {
+          setTimeout(() => checkGoogleResult(attempt + 1), 300);
+          return;
+        }
+        const gUser = (window.CompiCloud && typeof window.CompiCloud.getCurrentUser === "function") ? window.CompiCloud.getCurrentUser() : state.authUser;
+        const isSignedIn = Boolean(gUser && (gUser.email || gUser.id));
+        if (isSignedIn) {
+          const gName = (gUser && gUser.name) ? gUser.name : state.userName;
+          if (gUser && gUser.name && (!state.userName || state.userName === "Compi")) {
+            state.userName = gUser.name;
+            persistLocalStateEncrypted();
+          }
+          openGoogleWelcomePopup(gName, Boolean(state.movements && state.movements.length > 0));
+        } else {
+          // User cancelled Google sign-in: never claim Google is connected!
+          scheduleSequentialOnboardingPermissions();
+        }
+      };
+      setTimeout(() => checkGoogleResult(0), 400);
     } else {
       setTimeout(scheduleSequentialOnboardingPermissions, 450);
     }

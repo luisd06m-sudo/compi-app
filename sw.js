@@ -1,4 +1,4 @@
-const CACHE_NAME = "compi-pwa-v3.6.1-b28";
+const CACHE_NAME = "compi-pwa-v3.7.0-b29";
 const ASSETS = [
   "./",
   "./index.html",
@@ -20,7 +20,8 @@ const ASSETS = [
   "./data/daily-banks.js",
   "./js/app.js",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./icons/capibara-badge.png"
 ];
 
 self.addEventListener("install", (event) => {

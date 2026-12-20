@@ -4026,4 +4026,50 @@ details > summary::-webkit-details-marker {
   display: none;
 }
 
+/* v3.7.0: Subtle Capibara mascot badges (additive only — preserves existing design) */
+.greeting-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.greeting-text-col {
+  min-width: 0;
+  flex: 1;
+}
+@keyframes capyFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+.capy-greeting-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  animation: capyFloat 3.6s ease-in-out infinite;
+}
+.hero-label-with-capy {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.capy-tab-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+}
+.hero-amount,
+.metric-item strong,
+.row-amt {
+  font-variant-numeric: tabular-nums;
+}
+
+
 
