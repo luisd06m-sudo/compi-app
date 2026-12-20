@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.6.0";
+const COMPI_APP_VERSION = "3.6.1";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -1341,10 +1341,10 @@ function computeNetSavings(movs, categoryId = null) {
   for (const m of list) {
     if (!m) continue;
     if (m.type === "saving") {
-      if (!categoryId || m.categoryId === categoryId || !m.categoryId) {
+      if (!categoryId || m.categoryId === categoryId) {
         total += Number(m.amount) || 0;
       }
-    } else if (m.isNeutralWithdrawal && m.pocketId) {
+    } else if (!categoryId && m.isNeutralWithdrawal && m.pocketId) {
       total -= Number(m.amount) || 0;
     }
   }
@@ -2388,14 +2388,15 @@ function syncLinkedRecordOnEditOrDelete(mov, newAmount = 0) {
 
 function saveMovement(movId) {
   const type = document.getElementById("movTypeVal").value;
-  const fallbackTitle = type === "income" ? t("incomes") : (type === "saving" ? t("savings") : t("expenses"));
+  const categoryId = type === "income" ? "" : document.getElementById("movCategory").value;
+  const selectedCatObj = categoryId ? state.categories.find(c => c.id === categoryId) : null;
+  const fallbackTitle = selectedCatObj ? selectedCatObj.name : (type === "income" ? t("incomes") : (type === "saving" ? t("savings") : t("expenses")));
   const title = document.getElementById("movTitle").value.trim() || fallbackTitle;
   const amount = parseRawNumberInput(document.getElementById("movAmount").value);
   const rawPeriod = document.getElementById("movPeriod").value;
   const period = (type === "income" && isBonusOrExtraIncomeTitle(title)) ? state.period : rawPeriod;
   const day = Math.min(31, Math.max(1, Number(document.getElementById("movDay").value) || new Date().getDate()));
   const accountId = document.getElementById("movAccount") ? document.getElementById("movAccount").value : "";
-  const categoryId = type === "income" ? "" : document.getElementById("movCategory").value;
   const duoGoalEl = document.getElementById("movDuoGoal");
   const duoGoalId = type === "saving" && duoGoalEl ? duoGoalEl.value : "";
   const moodEl = document.getElementById("movDesireMood");
@@ -4274,6 +4275,15 @@ function getDuoGoalUsageStats(g) {
   return { saved, budgetTotal, expenses, spent, movedToPersonal, remaining, myPaid, partnerPaid, meName, partnerName };
 }
 
+function computeDuoGoalEffectiveBalance(g) {
+  if (!g) return 0;
+  const stats = getDuoGoalUsageStats(g);
+  if (g.usageMode === "in_use" || g.usageMode === "closed" || g.completed) {
+    return stats.remaining;
+  }
+  return stats.saved;
+}
+
 function openDuoStartUsageModal(goalId) {
   const g = state.duoGoals.find(x => x.id === goalId);
   if (!g) return;
@@ -5076,7 +5086,7 @@ const SETTINGS_EXTRA_I18N = {
     widget_voice_lbl: "🎙 Voz",
     widget_photo_lbl: "📷 Foto",
     widget_expense_lbl: "+ Gasto",
-    ant_title: "Gastos hormigas",
+    ant_title: "Gastos hormiga",
     ant_sub_biweekly: "Esta quincena",
     ant_sub_monthly: "Este mes",
     ant_alert_line: "Llevas {total} en gastos hormigas ({count} pagos) · Al año: {annual}",
@@ -5086,6 +5096,13 @@ const SETTINGS_EXTRA_I18N = {
     ant_annual_est_lbl: "Al año",
     ant_top_title: "Lo que más se repite",
     ant_times_short: "{n} veces",
+    ant_times_one: "1 vez",
+    debt_plan_month_one: "1 mes",
+    debt_strip_lent_only: "Te deben {amt} ({n})",
+    debt_strip_lent_suffix: " · Te deben {amt}",
+    debt_strip_collect_btn: "Cobrar",
+    voice_btn_aria: "Registrar por voz",
+    photo_btn_aria: "Foto o galería de recibo",
     ant_subs_title: "Suscripciones detectadas",
     ant_subs_summary: "{monthly}/mes · {annual}/año",
     ant_subs_hike: "↑ Subió +{pct}%",
@@ -5619,6 +5636,13 @@ const SETTINGS_EXTRA_I18N = {
     ant_annual_est_lbl: "Yearly",
     ant_top_title: "Most repeated",
     ant_times_short: "{n}x",
+    ant_times_one: "1 time",
+    debt_plan_month_one: "1 month",
+    debt_strip_lent_only: "Owed to you {amt} ({n})",
+    debt_strip_lent_suffix: " · Owed to you {amt}",
+    debt_strip_collect_btn: "Collect",
+    voice_btn_aria: "Record by voice",
+    photo_btn_aria: "Receipt photo or gallery",
     ant_subs_title: "Detected subscriptions",
     ant_subs_summary: "{monthly}/mo · {annual}/yr",
     ant_subs_hike: "↑ Up +{pct}%",
@@ -6152,6 +6176,13 @@ const SETTINGS_EXTRA_I18N = {
     ant_annual_est_lbl: "Ao ano",
     ant_top_title: "O que mais se repete",
     ant_times_short: "{n} vezes",
+    ant_times_one: "1 vez",
+    debt_plan_month_one: "1 mês",
+    debt_strip_lent_only: "A receber {amt} ({n})",
+    debt_strip_lent_suffix: " · A receber {amt}",
+    debt_strip_collect_btn: "Cobrar",
+    voice_btn_aria: "Registrar por voz",
+    photo_btn_aria: "Foto ou galeria do recibo",
     ant_subs_title: "Assinaturas detectadas",
     ant_subs_summary: "{monthly}/mês · {annual}/ano",
     ant_subs_hike: "↑ Subiu +{pct}%",
@@ -6685,6 +6716,13 @@ const SETTINGS_EXTRA_I18N = {
     ant_annual_est_lbl: "年間換算",
     ant_top_title: "よくある小さな出費",
     ant_times_short: "{n}回",
+    ant_times_one: "1回",
+    debt_plan_month_one: "1か月",
+    debt_strip_lent_only: "受取予定 {amt} ({n}件)",
+    debt_strip_lent_suffix: " · 受取予定 {amt}",
+    debt_strip_collect_btn: "回収",
+    voice_btn_aria: "音声で記録",
+    photo_btn_aria: "レシート写真・ギャラリー",
     ant_subs_title: "検出された定期支払い",
     ant_subs_summary: "{monthly}/月 · {annual}/年",
     ant_subs_hike: "↑ +{pct}%値上がり",
@@ -8457,13 +8495,32 @@ function applyStaticTranslations() {
   if (segSavings) segSavings.textContent = t("savings");
 
   const eyeBtn = document.getElementById("discreetModeBtn");
-  if (eyeBtn) eyeBtn.title = t("discreet_title");
+  if (eyeBtn) {
+    eyeBtn.title = t("discreet_title");
+    eyeBtn.setAttribute("aria-label", t("discreet_title"));
+  }
   const gearBtn = document.getElementById("headerSettingsBtn");
-  if (gearBtn) gearBtn.title = t("settings_title_attr");
+  if (gearBtn) {
+    gearBtn.title = t("settings_title_attr");
+    gearBtn.setAttribute("aria-label", t("settings_title_attr"));
+  }
   const monthSel = document.getElementById("monthSelectBtn");
   if (monthSel) monthSel.setAttribute("aria-label", t("month_aria"));
+  const voiceBtn = document.getElementById("quickVoiceBtn");
+  if (voiceBtn) {
+    voiceBtn.title = tx("voice_btn_aria");
+    voiceBtn.setAttribute("aria-label", tx("voice_btn_aria"));
+  }
+  const photoBtn = document.getElementById("quickPhotoBtn");
+  if (photoBtn) {
+    photoBtn.title = tx("photo_btn_aria");
+    photoBtn.setAttribute("aria-label", tx("photo_btn_aria"));
+  }
   const quickSaveBtn = document.querySelector(".quick-icon");
-  if (quickSaveBtn) quickSaveBtn.title = t("save_icon_title");
+  if (quickSaveBtn) {
+    quickSaveBtn.title = t("save_icon_title");
+    quickSaveBtn.setAttribute("aria-label", t("save_icon_title"));
+  }
 
   const tutOverlay = document.getElementById("welcomeTutorialOverlay");
   if (tutOverlay && !tutOverlay.classList.contains("hidden")) {
@@ -8713,7 +8770,14 @@ function renderResumen() {
     const spent = b.key === "ahorros"
       ? savedCycle
       : periodMovs
-          .filter(m => m.type === "expense" && !isExcludedFromExpenses(m, cardDebtIds) && (catIds.has(m.categoryId) || (b.key === "deseos" && (!m.categoryId || !allActiveCatIds.has(m.categoryId)))))
+          .filter(m => {
+            if (m.type !== "expense" || isExcludedFromExpenses(m, cardDebtIds)) return false;
+            if (catIds.has(m.categoryId)) return true;
+            const isUncat = !m.categoryId || !allActiveCatIds.has(m.categoryId);
+            if (!isUncat) return false;
+            const isDebtPay = Boolean(m.debtId);
+            return (b.key === "necesidades" && isDebtPay) || (b.key === "deseos" && !isDebtPay);
+          })
           .reduce((s, m) => s + (Number(m.amount) || 0), 0);
     const left = Math.max(0, cap - spent);
     const ratio = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
@@ -8736,17 +8800,27 @@ function renderResumen() {
   const detailsEl = document.getElementById("debtStripDetails");
   const chevEl = document.getElementById("debtStripChev");
   const owedDebts = state.debts.filter(d => d.balance > 0 && d.debtType !== "lent");
-  if (owedDebts.length > 0) {
+  const lentDebts = state.debts.filter(d => d.balance > 0 && d.debtType === "lent");
+  if (owedDebts.length > 0 || lentDebts.length > 0) {
     strip.classList.remove("hidden");
     const sortedDebts = [...owedDebts].sort((a, b) => (a.dueDay || 31) - (b.dueDay || 31));
     const monthlyQuota = sortedDebts.reduce((s, d) => s + (d.quota || d.balance || 0), 0);
-    const stripTitle = sortedDebts.length === 1
-      ? tx("debt_strip_one").replace("{amt}", formatMoney(monthlyQuota))
-      : tx("debt_strip_many").replace("{n}", String(sortedDebts.length)).replace("{amt}", formatMoney(monthlyQuota));
+    const lentTotal = lentDebts.reduce((s, d) => s + (Number(d.balance) || 0), 0);
+    let stripTitle = "";
+    if (sortedDebts.length > 0) {
+      stripTitle = sortedDebts.length === 1
+        ? tx("debt_strip_one").replace("{amt}", formatMoney(monthlyQuota))
+        : tx("debt_strip_many").replace("{n}", String(sortedDebts.length)).replace("{amt}", formatMoney(monthlyQuota));
+      if (lentDebts.length > 0) {
+        stripTitle += tx("debt_strip_lent_suffix").replace("{amt}", formatMoney(lentTotal));
+      }
+    } else {
+      stripTitle = tx("debt_strip_lent_only").replace("{amt}", formatMoney(lentTotal)).replace("{n}", String(lentDebts.length));
+    }
     document.getElementById("debtStripText").textContent = stripTitle;
     if (detailsEl) {
       detailsEl.classList.toggle("hidden", !window._debtStripExpanded);
-      detailsEl.innerHTML = sortedDebts.map(d => {
+      const owedRows = sortedDebts.map(d => {
         const qAmt = Math.min(d.quota || d.balance, d.balance);
         const dueMeta = d.dueDay ? ` · ${t("pay_day_lbl")} ${d.dueDay}` : "";
         return `
@@ -8759,6 +8833,16 @@ function renderResumen() {
           </div>
         `;
       }).join("");
+      const lentRows = lentDebts.map(d => `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 14px; border-top:1px solid var(--line);">
+            <div style="min-width:0; cursor:pointer;" onclick="switchTab('deudas')">
+              <div style="font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🤝 ${escapeHtml(d.name)}</div>
+              <div class="row-sub" style="color:var(--green);">${formatMoney(d.balance)}</div>
+            </div>
+            <button type="button" class="btn-outline" style="padding:4px 10px; font-size:11px; flex-shrink:0; border-color:var(--green); color:var(--green);" onclick="event.stopPropagation(); openPayDebtModal('${escapeHtml(d.id)}')">${escapeHtml(tx("debt_strip_collect_btn"))}</button>
+          </div>
+        `).join("");
+      detailsEl.innerHTML = owedRows + lentRows;
     }
     if (chevEl) chevEl.textContent = window._debtStripExpanded ? "▾" : "▸";
   } else {
@@ -9439,8 +9523,10 @@ function renderDuo() {
     `;
   }
 
-  const totalTarget = state.duoGoals.reduce((s, g) => s + (Number(g.target) || 0), 0);
-  const totalSaved = Math.max(0, state.duoContributions.reduce((s, c) => s + (Number(c.amount) || 0), 0));
+  const activeDuoGoals = state.duoGoals.filter(g => !g.completed);
+  const targetPool = activeDuoGoals.length ? activeDuoGoals : state.duoGoals;
+  const totalTarget = targetPool.reduce((s, g) => s + (Number(g.target) || 0), 0);
+  const totalSaved = Math.max(0, state.duoGoals.reduce((s, g) => s + computeDuoGoalEffectiveBalance(g), 0));
   const globalPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
   document.getElementById("duoSavedTotal").textContent = formatMoney(totalSaved);
   document.getElementById("duoGoalGlobalSub").textContent = `${t("global_goal")}: ${formatMoney(totalTarget)} · ${globalPct}% ${t("completed")}`;
@@ -9503,9 +9589,9 @@ function renderDuo() {
             </div>
             ${recentExpHtml}
             <div class="duo-goal-actions">
-              <button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openDuoGoalExpenseModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_add_exp_btn"))}</button>
-              <button type="button" class="pocket-btn" ${stats.remaining <= 0 ? 'disabled style="opacity:0.45; cursor:not-allowed;"' : ""} onclick="event.stopPropagation(); openDuoGoalToPersonalModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_to_personal_btn"))}</button>
-              <button type="button" class="pocket-btn" onclick="event.stopPropagation(); openDuoGoalCloseModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_close_btn"))}</button>
+              <button type="button" class="pocket-btn primary" style="white-space:nowrap; font-size:11.5px; padding:7px 6px;" onclick="event.stopPropagation(); openDuoGoalExpenseModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_add_exp_btn"))}</button>
+              <button type="button" class="pocket-btn" style="white-space:nowrap; font-size:11.5px; padding:7px 6px;${stats.remaining <= 0 ? " opacity:0.45; cursor:not-allowed;" : ""}" ${stats.remaining <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); openDuoGoalToPersonalModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_to_personal_btn"))}</button>
+              <button type="button" class="pocket-btn" style="white-space:nowrap; font-size:11.5px; padding:7px 6px;" onclick="event.stopPropagation(); openDuoGoalCloseModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_close_btn"))}</button>
             </div>
           </div>
         `;
@@ -9606,7 +9692,7 @@ function renderDuo() {
             ${canUseGoal ? `<button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openDuoStartUsageModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_goal_btn"))}</button>` : ""}
             ${quickBtnHtml}
             ${!g.completed ? `<button type="button" class="pocket-btn ${quickBtnHtml || canUseGoal ? "" : "primary"}" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_contrib_btn"))}</button>` : ""}
-            <button type="button" class="pocket-btn" ${saved <= 0 ? 'disabled style="opacity:0.45; cursor:not-allowed;"' : ""} onclick="event.stopPropagation(); openDuoWithdrawModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_withdraw_btn"))}</button>
+            ${!g.completed ? `<button type="button" class="pocket-btn" ${saved <= 0 ? 'disabled style="opacity:0.45; cursor:not-allowed;"' : ""} onclick="event.stopPropagation(); openDuoWithdrawModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_withdraw_btn"))}</button>` : ""}
           </div>
         </div>
       `;
@@ -9756,8 +9842,14 @@ function clampDayToMonth(yr, mo, d) {
 }
 
 function formatShortMonthDay(yr, mo, d) {
-  const mShort = t("months")[((mo % 12) + 12) % 12].slice(0, 3).toLowerCase();
-  return `${clampDayToMonth(yr, mo, d)} ${mShort}`;
+  const dayNum = clampDayToMonth(yr, mo, d);
+  const mIdx = ((mo % 12) + 12) % 12;
+  if (state.language === "ja") {
+    return `${mIdx + 1}月${dayNum}日`;
+  }
+  const rawShort = t("months")[mIdx].slice(0, 3);
+  const mShort = state.language === "en" ? rawShort : rawShort.toLowerCase();
+  return `${dayNum} ${mShort}`;
 }
 
 function findActualPayrollDayInWindow(baseDay, targetYear, targetMonth, periodKey) {
@@ -9862,7 +9954,7 @@ function renderAnual() {
 
   document.getElementById("annualNetBalance").textContent = `${netVal >= 0 ? "+" : "-"}${formatMoney(Math.abs(netVal))}`;
   document.getElementById("annualIncome").textContent = `+${formatMoney(incTotal)}`;
-  document.getElementById("annualExpense").textContent = `-${formatMoney(expTotal)}`;
+  document.getElementById("annualExpense").textContent = `${expTotal > 0 ? "-" : ""}${formatMoney(expTotal)}`;
   document.getElementById("annualSavings").textContent = formatMoney(totalSavings);
 
   const monthlyData = months.map((m, idx) => {
@@ -9968,8 +10060,8 @@ function renderAnual() {
     const clickAttr = p.monthIdx !== null ? `style="cursor:pointer;" onclick="inspectMonthInCoach(${p.monthIdx})"` : "";
     return `
       <div class="period-clean-row" ${clickAttr}>
-        <div class="row-main"><div class="row-title">${p.title}</div><div class="row-sub">${t("incomes")}: +${formatMoney(p.inc)} · ${t("expenses")}: -${formatMoney(p.exp)}</div></div>
-        <div class="row-right"><div class="period-net-val ${cls}">${net >= 0 ? "+" : "-"}${formatMoney(Math.abs(net))}</div></div>
+        <div class="row-main"><div class="row-title">${p.title}</div><div class="row-sub">${t("incomes")}: ${p.inc > 0 ? "+" : ""}${formatMoney(p.inc)} · ${t("expenses")}: ${p.exp > 0 ? "-" : ""}${formatMoney(p.exp)}</div></div>
+        <div class="row-right"><div class="period-net-val ${cls}">${net > 0 ? "+" : (net < 0 ? "-" : "")}${formatMoney(Math.abs(net))}</div></div>
       </div>
     `;
   }).join("");
@@ -10017,8 +10109,8 @@ function renderAnual() {
   const totalDebtPaid = state.debts.filter(d => d.debtType !== "lent").reduce((s, d) => s + (d.paidHistory || []).reduce((a, b) => a + b.amount, 0), 0);
   document.getElementById("annualDebtsSub").textContent = formatMoney(totalDebtPaid);
 
-  const duoSavingsAll = state.duoContributions.reduce((s, c) => s + c.amount, 0);
-  const completedGoals = state.duoGoals.filter(g => state.duoContributions.filter(c => c.goalId === g.id).reduce((s, c) => s + c.amount, 0) >= g.target && g.target > 0).length;
+  const duoSavingsAll = Math.max(0, state.duoGoals.reduce((s, g) => s + computeDuoGoalEffectiveBalance(g), 0));
+  const completedGoals = state.duoGoals.filter(g => g.completed || (state.duoContributions.filter(c => c.goalId === g.id).reduce((s, c) => s + c.amount, 0) >= g.target && g.target > 0)).length;
   document.getElementById("annualDuoSub").textContent = `${formatMoney(duoSavingsAll)} · ${completedGoals} ${t("completed")}`;
 }
 
@@ -12020,7 +12112,7 @@ function renderAntExpensesCard() {
       <div class="ant-list-row">
         <div class="row-main">
           <div class="row-title">${escapeHtml(item.label)}</div>
-          <div class="row-sub">${escapeHtml(tx("ant_times_short").replace("{n}", String(item.count)))}</div>
+          <div class="row-sub">${escapeHtml(Number(item.count) === 1 ? tx("ant_times_one") : tx("ant_times_short").replace("{n}", String(item.count)))}</div>
         </div>
         <div class="row-right">
           <strong style="font-size:13.5px; color:var(--amber);">${formatMoney(item.total)}</strong>
@@ -12856,7 +12948,7 @@ function renderDebtStrategyCard(skipInputValue = false) {
       </div>
       <div class="ant-metric-pill">
         <span>${escapeHtml(tx("debt_plan_time"))}</span>
-        <strong>${escapeHtml(tx("debt_plan_months").replace("{n}", String(plan.newMonths)))}</strong>
+        <strong>${escapeHtml(Number(plan.newMonths) === 1 ? tx("debt_plan_month_one") : tx("debt_plan_months").replace("{n}", String(plan.newMonths)))}</strong>
       </div>
     `;
     const badgeSlot = el.querySelector("#debtPlanSavedSlot");
@@ -12882,7 +12974,7 @@ function renderDebtStrategyCard(skipInputValue = false) {
         </div>
         <div class="ant-metric-pill">
           <span>${escapeHtml(tx("debt_plan_time"))}</span>
-          <strong>${escapeHtml(tx("debt_plan_months").replace("{n}", String(plan.newMonths)))}</strong>
+          <strong>${escapeHtml(Number(plan.newMonths) === 1 ? tx("debt_plan_month_one") : tx("debt_plan_months").replace("{n}", String(plan.newMonths)))}</strong>
         </div>
       </div>
     </div>
