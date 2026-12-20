@@ -43,9 +43,12 @@
 
       <!-- Independent clean greeting block -->
       <div id="greetingBlock" class="greeting-block">
-        <span id="greetingDate" class="greeting-date"></span>
-        <div id="greetingTitle" class="greeting-title"></div>
-        <div id="greetingSub" class="greeting-sub"></div>
+        <div class="greeting-text-col">
+          <span id="greetingDate" class="greeting-date"></span>
+          <div id="greetingTitle" class="greeting-title"></div>
+          <div id="greetingSub" class="greeting-sub"></div>
+        </div>
+        <img class="capy-greeting-badge" src="./icons/capibara-badge.png" alt="Compi!" />
       </div>
 
       <!-- Independent payroll cycle switcher / monthly indicator -->
@@ -215,7 +218,7 @@
 
         <div class="hero-card">
           <div class="hero-top">
-            <span class="hero-label" data-i18n="budget_cut">Presupuesto</span>
+            <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" data-i18n="budget_cut">Presupuesto</span></span>
             <button class="hero-action-btn accent" onclick="openCategoryModal()" data-i18n="add_category">+ Agregar categoría</button>
           </div>
           <div class="hero-amount">
@@ -236,7 +239,7 @@
       <section id="tab-deudas" class="tab-view hidden">
         <div class="hero-card">
           <div class="hero-top">
-            <span class="hero-label" data-i18n="debt_total_label">Saldo total de deudas</span>
+            <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" data-i18n="debt_total_label">Saldo total de deudas</span></span>
             <button id="debtAddHeroBtn" class="hero-action-btn accent" onclick="openDebtModal()" data-i18n="new_debt">+ Nueva deuda</button>
           </div>
           <div class="hero-amount">
@@ -315,7 +318,7 @@
         <div id="duo-metas-view" class="duo-subview hidden">
           <div class="hero-card">
             <div class="hero-top">
-              <span class="hero-label" data-i18n="shared_savings_total">Ahorro compartido total</span>
+              <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" data-i18n="shared_savings_total">Ahorro compartido total</span></span>
               <button class="hero-action-btn accent" onclick="openGoalModal()" data-i18n="create_goal">+ Crear meta</button>
             </div>
             <div class="hero-amount">
@@ -348,7 +351,7 @@
 
         <div class="hero-card">
           <div class="hero-top">
-            <span class="hero-label" id="annualHeroLabel" data-i18n="annual_net_balance">Balance neto anual</span>
+            <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" id="annualHeroLabel" data-i18n="annual_net_balance">Balance neto anual</span></span>
             <div class="hero-actions-wrap">
               <button type="button" class="hero-action-btn" id="annualWrappedBtn" onclick="openMonthlyWrappedModal()">✨ Tu mes</button>
               <button type="button" class="hero-action-btn accent" id="annualExportReportBtn" onclick="openContextualFinancialReport()">📊 Exportar</button>
