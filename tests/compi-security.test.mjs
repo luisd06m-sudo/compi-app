@@ -1150,5 +1150,31 @@ test("v3.4.0: AntExpenses excludes Necesidades & debt payments, and partial savi
   assert.ok(fullFb && fullFb.title.includes("Ahorro cumplido"), "Full 200k saving should trigger Ahorro cumplido");
 });
 
+test("Coherence v3.7.1: Excel export renders transfers neutrally with ⇄ so SUM() ignores them", () => {
+  const st = {
+    lang: "es",
+    currency: "COP",
+    year: 2026,
+    selectedMonth: 11,
+    period: "q1",
+    periodFrequency: "biweekly",
+    accounts: [
+      { id: "a1", name: "BBVA", type: "Nómina", balance: 800000 },
+      { id: "a2", name: "Nequi", type: "Débito", balance: 200000 }
+    ],
+    categories: [],
+    debts: [],
+    movements: [
+      { id: "m1", type: "income", title: "Nómina", amount: 1000000, year: 2026, month: 11, period: "q1", day: 15, accountId: "a1" },
+      { id: "m2", type: "transfer", title: "BBVA → Nequi", amount: 350000, year: 2026, month: 11, period: "q1", day: 15, accountId: "a1", toAccountId: "a2" }
+    ]
+  };
+  const rep = CompiReports.buildReportData(st, "monthly");
+  const xlsxBytes = CompiReports.generateReportXlsxBytes(rep);
+  const rawXml = Buffer.from(xlsxBytes).toString("utf8");
+  assert.ok(rawXml.includes("⇄"), "XLSX workbook should contain neutral ⇄ transfer string");
+  assert.ok(!rawXml.includes("<v>350000</v>"), "Transfer row should not store raw numeric 350000 in amount column");
+});
+
 
 

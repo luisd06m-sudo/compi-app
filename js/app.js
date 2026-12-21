@@ -2375,6 +2375,34 @@ function syncLinkedRecordOnEditOrDelete(mov, newAmount = 0) {
       pocket.saved = Math.max(0, (Number(pocket.saved) || 0) + diff);
     }
   }
+  if (mov.duoGoalId && Array.isArray(state.duoGoals)) {
+    const g = state.duoGoals.find(x => x.id === mov.duoGoalId);
+    if (g) {
+      if (mov.duoGoalExpenseId && Array.isArray(g.usageExpenses)) {
+        if (newAmount === 0) {
+          g.usageExpenses = g.usageExpenses.filter(x => x.id !== mov.duoGoalExpenseId);
+        } else {
+          const expItem = g.usageExpenses.find(x => x.id === mov.duoGoalExpenseId);
+          if (expItem) {
+            const diff = newAmount - (Number(mov.amount) || 0);
+            expItem.amount = Math.max(0, (Number(expItem.amount) || 0) + diff);
+            if (mov.isDuoGoalExpense) {
+              expItem.coveredAmt = Math.max(0, (Number(expItem.coveredAmt) || 0) + diff);
+            } else {
+              expItem.excessAmt = Math.max(0, (Number(expItem.excessAmt) || 0) + diff);
+            }
+          }
+        }
+        g.updatedAt = Date.now();
+        touchedDuo = true;
+      } else if (mov.isNeutralWithdrawal) {
+        const diff = newAmount - (Number(mov.amount) || 0);
+        g.usageMovedToPersonal = Math.max(0, (Number(g.usageMovedToPersonal) || 0) + diff);
+        g.updatedAt = Date.now();
+        touchedDuo = true;
+      }
+    }
+  }
   if (newAmount === 0 && mov.id && Array.isArray(state.categories)) {
     for (const cat of state.categories) {
       if (!cat || !cat.paidMonths) continue;
@@ -2572,7 +2600,9 @@ function restoreLastDeletedMovement() {
   if (Array.isArray(snap.movements)) state.movements = snap.movements;
   if (Array.isArray(snap.debts)) state.debts = snap.debts;
   if (Array.isArray(snap.savingsPockets)) state.savingsPockets = snap.savingsPockets;
+  if (Array.isArray(snap.duoGoals)) state.duoGoals = snap.duoGoals;
   if (Array.isArray(snap.duoContributions)) state.duoContributions = snap.duoContributions;
+  if (Array.isArray(snap.categories)) state.categories = snap.categories;
   if (snap.monthlyChallengeProgress) state.monthlyChallengeProgress = snap.monthlyChallengeProgress;
   if (snap.streakShields !== undefined) state.streakShields = snap.streakShields;
   saveState(Boolean(snap.touchedDuo));
@@ -2593,7 +2623,9 @@ function deleteMovement(movId, skipSave = false) {
           movements: JSON.parse(JSON.stringify(state.movements || [])),
           debts: JSON.parse(JSON.stringify(state.debts || [])),
           savingsPockets: JSON.parse(JSON.stringify(state.savingsPockets || [])),
+          duoGoals: JSON.parse(JSON.stringify(state.duoGoals || [])),
           duoContributions: JSON.parse(JSON.stringify(state.duoContributions || [])),
+          categories: JSON.parse(JSON.stringify(state.categories || [])),
           monthlyChallengeProgress: JSON.parse(JSON.stringify(state.monthlyChallengeProgress || {})),
           streakShields: state.streakShields,
           touchedDuo: false
@@ -2624,10 +2656,23 @@ function deleteMovement(movId, skipSave = false) {
         applyAccountDelta(old.toAccountId, -revertAmt);
       }
     }
+    const siblingIds = new Set();
+    if (old.duoGoalExpenseId) {
+      state.movements.forEach((m) => {
+        if (m && m.id !== movId && m.duoGoalExpenseId === old.duoGoalExpenseId) {
+          siblingIds.add(m.id);
+          const sibAmt = m.actualDeducted !== undefined ? Number(m.actualDeducted) : (Number(m.amount) || 0);
+          if (m.accountId && sibAmt > 0) {
+            applyAccountDelta(m.accountId, sibAmt);
+            refundedAmount += sibAmt;
+          }
+        }
+      });
+    }
     const hadPayFirst = old.type === "saving" && computeNetSavings(state.movements.filter(matchesCurrentPeriod)) > 0;
     touchedDuo = syncLinkedRecordOnEditOrDelete(old, 0);
     if (lastDeletedMovementSnapshot) lastDeletedMovementSnapshot.touchedDuo = touchedDuo;
-    state.movements = state.movements.filter(m => m.id !== movId);
+    state.movements = state.movements.filter(m => m.id !== movId && !siblingIds.has(m.id));
     if (old.type === "saving") {
       const remainingCycleSavings = computeNetSavings(state.movements.filter(matchesCurrentPeriod)) > 0;
       if (!remainingCycleSavings) {
@@ -7242,7 +7287,6 @@ function syncDraftFromInputs() {
   const bgDebtEl = document.getElementById("setBgDebt");
   const bgStreakEl = document.getElementById("setBgStreak");
   const bgTimeEl = document.getElementById("setBgStreakTime");
-  const bgSyncEl = document.getElementById("setBgAutoSync");
 
   if (uEl) settingsDraft.userName = uEl.value;
   if (lEl) settingsDraft.language = lEl.value;
@@ -7267,7 +7311,6 @@ function syncDraftFromInputs() {
     if (Number.isFinite(hh)) settingsDraft.bgStreakHour = Math.min(23, Math.max(0, hh));
     if (Number.isFinite(mm)) settingsDraft.bgStreakMinute = Math.min(59, Math.max(0, mm));
   }
-  if (bgSyncEl) settingsDraft.bgAutoSync = Boolean(bgSyncEl.checked);
 }
 
 function openSettingsModal(resetDraft = true) {
@@ -7948,7 +7991,7 @@ async function submitEmailAuthAction() {
   const signupName = (document.getElementById("authNameInput")?.value || "").trim();
   const email = (document.getElementById("authEmailInput")?.value || "").trim();
   const pass = (document.getElementById("authPassInput")?.value || "");
-  const vaultKey = (document.getElementById("authVaultKeyInput")?.value || "").trim();
+  const vaultKey = "";
 
   if (!window.CompiCloud || !window.CompiCloud.getConfig().configured) {
     authStatusFeedback = st("auth_cloud_unavailable");
@@ -8805,8 +8848,6 @@ function renderResumen() {
   if (voiceBtn) voiceBtn.title = tx("capture_voice_btn");
   const photoBtn = document.getElementById("quickPhotoBtn");
   if (photoBtn) photoBtn.title = tx("capture_photo_camera");
-  const galleryBtn = document.getElementById("quickGalleryBtn");
-  if (galleryBtn) galleryBtn.title = tx("capture_gallery_btn");
   const voiceStopBtn = document.getElementById("inlineVoiceStopBtn");
   if (voiceStopBtn) voiceStopBtn.textContent = tx("voice_stop_btn");
   renderBankPushInbox();
@@ -12969,8 +13010,6 @@ function renderSaldoLibreLine() {
 
   const freeTitle = document.getElementById("heroSaldoLibreTitle");
   if (freeTitle) freeTitle.textContent = tx("saldo_libre_lbl");
-  const detailBtn = document.getElementById("heroSaldoDetailBtn");
-  if (detailBtn) detailBtn.textContent = tx("ant_alert_cta");
 
   const valText = info.saldoLibre < 0
     ? `-${formatMoney(Math.abs(info.saldoLibre))}`
