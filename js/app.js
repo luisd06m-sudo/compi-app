@@ -5323,6 +5323,30 @@ const SETTINGS_EXTRA_I18N = {
     duo_use_exp_acc_lbl: "Sale de la cuenta",
     duo_use_exp_partner_acc: "Cuenta de mi pareja (no afecta mis saldos)",
     duo_use_exp_covered_note: "✅ Cubierto por la meta · No afecta tu Saldo libre de la quincena.",
+    capy_res_calm: "🟢 En calma · Vas súper bien hoy",
+    capy_res_warn: "🟡 Ojo ({pct}%) · Cerca de tu límite",
+    capy_res_over: "🔴 Te pasaste · Frenemos un poco",
+    capy_res_win: "🎉 ¡Ahorro cumplido! Tu compi celebra",
+    capy_bud_calm: "🟢 Vas al {pct}% · Todo bajo control",
+    capy_bud_warn: "🟡 Llevas el {pct}% · Cuida el cierre",
+    capy_bud_over: "🔴 Pasado por {extra}",
+    capy_bud_sav_prog: "🟢 Llevas el {pct}% de tu meta",
+    capy_bud_sav_win: "🎉 ¡Ahorro cumplido! Bien hecho",
+    capy_debt_free: "🎉 ¡Libre de deudas! Disfruta tu paz",
+    capy_debt_calm: "🟢 Al día con tus cuotas este mes",
+    capy_debt_warn: "🟡 Tienes cuotas pendientes este mes",
+    capy_debt_over: "🔴 Cuota vencida · Prioriza este pago",
+    capy_mkt_start: "💛 Lista para empezar",
+    capy_mkt_prog: "🟢 Comprando juntos · Faltan {n}",
+    capy_mkt_done: "🎉 ¡Mercado completo!",
+    capy_duo_start: "💛 Buen comienzo · Cada aporte cuenta",
+    capy_duo_prog: "🟢 Van al {pct}% · ¡Ya casi llegan!",
+    capy_duo_win: "🎉 ¡Meta alcanzada juntos!",
+    capy_duo_use: "🔓 Disfrutando su meta en uso",
+    capy_ann_calm: "🟢 Balance positivo · Vas por buen camino",
+    capy_ann_warn: "🟡 Margen ajustado · Cerca del límite",
+    capy_ann_over: "🔴 Gastaste más de lo que ingresó",
+    capy_ann_win: "🎉 ¡Gran cierre! Ahorras más del 20%",
     duo_use_exp_excess_note: "⚠️ Supera la meta por {extra} · Solo ese extra afectará tu Saldo libre.",
     duo_use_exp_saved_toast: "✅ Gasto registrado en {name}",
     duo_use_exp_deleted_toast: "↩️ Gasto eliminado y saldo restaurado",
@@ -5863,6 +5887,30 @@ const SETTINGS_EXTRA_I18N = {
     duo_use_exp_acc_lbl: "From account",
     duo_use_exp_partner_acc: "Partner's account (doesn't change my balances)",
     duo_use_exp_covered_note: "✅ Covered by goal · Does not affect your regular Free balance.",
+    capy_res_calm: "🟢 All calm · Doing great today",
+    capy_res_warn: "🟡 Heads up ({pct}%) · Near your limit",
+    capy_res_over: "🔴 Over limit · Let's slow down",
+    capy_res_win: "🎉 Savings goal met! Your compi celebrates",
+    capy_bud_calm: "🟢 At {pct}% · Everything under control",
+    capy_bud_warn: "🟡 At {pct}% · Watch the close",
+    capy_bud_over: "🔴 Over by {extra}",
+    capy_bud_sav_prog: "🟢 {pct}% of your savings goal",
+    capy_bud_sav_win: "🎉 Savings goal met! Well done",
+    capy_debt_free: "🎉 Debt-free! Enjoy your peace",
+    capy_debt_calm: "🟢 On track with payments this month",
+    capy_debt_warn: "🟡 Payments pending this month",
+    capy_debt_over: "🔴 Overdue payment · Prioritize this",
+    capy_mkt_start: "💛 Ready to start shopping",
+    capy_mkt_prog: "🟢 Shopping together · {n} left",
+    capy_mkt_done: "🎉 Grocery list complete!",
+    capy_duo_start: "💛 Great start · Every bit counts",
+    capy_duo_prog: "🟢 At {pct}% · Almost there!",
+    capy_duo_win: "🎉 Shared goal reached together!",
+    capy_duo_use: "🔓 Enjoying your goal in use",
+    capy_ann_calm: "🟢 Positive balance · On the right track",
+    capy_ann_warn: "🟡 Tight margin · Close to limit",
+    capy_ann_over: "🔴 Spent more than income",
+    capy_ann_win: "🎉 Great wrap! Saving over 20%",
     duo_use_exp_excess_note: "⚠️ Exceeds goal by {extra} · Only the extra will count against Free balance.",
     duo_use_exp_saved_toast: "✅ Expense logged in {name}",
     duo_use_exp_deleted_toast: "↩️ Expense removed and balance restored",
@@ -6403,6 +6451,30 @@ const SETTINGS_EXTRA_I18N = {
     duo_use_exp_acc_lbl: "Sai da conta",
     duo_use_exp_partner_acc: "Conta do meu par (não altera meus saldos)",
     duo_use_exp_covered_note: "✅ Coberto pela meta · Não afeta seu Saldo livre do período.",
+    capy_res_calm: "🟢 Tudo calmo · Você está indo muito bem",
+    capy_res_warn: "🟡 Atenção ({pct}%) · Perto do limite",
+    capy_res_over: "🔴 Passou do limite · Vamos desacelerar",
+    capy_res_win: "🎉 Meta de economia cumprida!",
+    capy_bud_calm: "🟢 Em {pct}% · Tudo sob controle",
+    capy_bud_warn: "🟡 Em {pct}% · Cuide do fechamento",
+    capy_bud_over: "🔴 Passou por {extra}",
+    capy_bud_sav_prog: "🟢 {pct}% da sua meta de economia",
+    capy_bud_sav_win: "🎉 Meta de economia cumprida!",
+    capy_debt_free: "🎉 Livre de dívidas! Aproveite a paz",
+    capy_debt_calm: "🟢 Em dia com as parcelas do mês",
+    capy_debt_warn: "🟡 Você tem parcelas pendentes neste mês",
+    capy_debt_over: "🔴 Parcela vencida · Priorize este pagamento",
+    capy_mkt_start: "💛 Lista pronta para começar",
+    capy_mkt_prog: "🟢 Comprando juntos · Faltam {n}",
+    capy_mkt_done: "🎉 Mercado completo!",
+    capy_duo_start: "💛 Bom começo · Cada aporte conta",
+    capy_duo_prog: "🟢 Em {pct}% · Quase lá!",
+    capy_duo_win: "🎉 Meta alcançada juntos!",
+    capy_duo_use: "🔓 Aproveitando a meta em uso",
+    capy_ann_calm: "🟢 Saldo positivo · No caminho certo",
+    capy_ann_warn: "🟡 Margem apertada · Perto do limite",
+    capy_ann_over: "🔴 Gastou mais do que entrou",
+    capy_ann_win: "🎉 Ótimo fechamento! Poupando mais de 20%",
     duo_use_exp_excess_note: "⚠️ Passa da meta em {extra} · Apenas esse extra afetará seu Saldo livre.",
     duo_use_exp_saved_toast: "✅ Gasto registrado em {name}",
     duo_use_exp_deleted_toast: "↩️ Gasto removido e saldo restaurado",
@@ -6943,6 +7015,30 @@ const SETTINGS_EXTRA_I18N = {
     duo_use_exp_acc_lbl: "出金口座",
     duo_use_exp_partner_acc: "パートナーの口座（自分の残高は変えない）",
     duo_use_exp_covered_note: "✅ 目標予算内 · 通常の自由残高には影響しません。",
+    capy_res_calm: "🟢 順調です · 今日もいいペース",
+    capy_res_warn: "🟡 注意 ({pct}%) · 上限に近づいています",
+    capy_res_over: "🔴 予算超過 · 少し控えめにしましょう",
+    capy_res_win: "🎉 貯蓄目標達成！おめでとう",
+    capy_bud_calm: "🟢 現在 {pct}% · すべて順調です",
+    capy_bud_warn: "🟡 現在 {pct}% · 残りに気をつけて",
+    capy_bud_over: "🔴 {extra} オーバー",
+    capy_bud_sav_prog: "🟢 貯蓄目標の {pct}% 達成",
+    capy_bud_sav_win: "🎉 貯蓄目標達成！よくできました",
+    capy_debt_free: "🎉 借入ゼロ！安心ですね",
+    capy_debt_calm: "🟢 今月の返済は順調です",
+    capy_debt_warn: "🟡 今月の返済が予定されています",
+    capy_debt_over: "🔴 延滞中の支払いがあります",
+    capy_mkt_start: "💛 買い物リスト準備OK",
+    capy_mkt_prog: "🟢 一緒にお買い物 · 残り {n} 件",
+    capy_mkt_done: "🎉 買い物リスト完了！",
+    capy_duo_start: "💛 いいスタート · コツコツ積み上げよう",
+    capy_duo_prog: "🟢 現在 {pct}% · もうすぐ達成！",
+    capy_duo_win: "🎉 二人の目標を達成しました！",
+    capy_duo_use: "🔓 目標を利用中です",
+    capy_ann_calm: "🟢 黒字です · いいペースです",
+    capy_ann_warn: "🟡 余裕が少なめ · 上限に近いです",
+    capy_ann_over: "🔴 収入より支出が多い状態です",
+    capy_ann_win: "🎉 素晴らしい結果！20%以上貯蓄中",
     duo_use_exp_excess_note: "⚠️ 目標を {extra} 超過 · 超過分のみ自由残高に反映されます。",
     duo_use_exp_saved_toast: "✅ {name} に支出を記録しました",
     duo_use_exp_deleted_toast: "↩️ 支出を削除し残高を戻しました",
@@ -8630,6 +8726,80 @@ function render() {
   renderAnual();
 }
 
+function triggerBrandCapyHop() {
+  const img = document.getElementById("brandCapyIcon");
+  if (!img) return;
+  img.classList.remove("hop");
+  void img.offsetWidth;
+  img.classList.add("hop");
+}
+
+function getCapyFaceSvg(mood) {
+  let eyes = "";
+  let mouth = "";
+  let extra = "";
+  if (mood === "warn") {
+    eyes = `<circle cx="17.5" cy="22.5" r="2.1" fill="#2D1B0E"/><circle cx="30.5" cy="22.5" r="2.1" fill="#2D1B0E"/><path d="M14.5 18.5 L20 19.8 M33.5 18.5 L28 19.8" stroke="#2D1B0E" stroke-width="1.6" stroke-linecap="round"/>`;
+    mouth = `<line x1="21.5" y1="32" x2="26.5" y2="32" stroke="#2D1B0E" stroke-width="1.6" stroke-linecap="round"/>`;
+  } else if (mood === "over") {
+    eyes = `<path d="M15 20.5 L20 22.5 M15 24 L20 22.5" stroke="#2D1B0E" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M33 20.5 L28 22.5 M33 24 L28 22.5" stroke="#2D1B0E" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+    mouth = `<path d="M21 33 Q24 30.5 27 33" stroke="#2D1B0E" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+    extra = `<path d="M36 16 Q38 19.5 36 21 Q34 19.5 36 16 Z" fill="#60A5FA"/>`;
+  } else if (mood === "win") {
+    eyes = `<path d="M15 22 Q17.5 19 20 22" stroke="#2D1B0E" stroke-width="1.9" fill="none" stroke-linecap="round"/><path d="M28 22 Q30.5 19 33 22" stroke="#2D1B0E" stroke-width="1.9" fill="none" stroke-linecap="round"/>`;
+    mouth = `<path d="M20.5 31 Q24 34.8 27.5 31" stroke="#2D1B0E" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    extra = `<circle cx="24" cy="9" r="3.6" fill="#F59E0B"/><path d="M26.5 6.5 Q29 4 30 6.5 Q28 8 26.5 6.5 Z" fill="#10B981"/>`;
+  } else {
+    eyes = `<circle cx="17.5" cy="22" r="2.1" fill="#2D1B0E"/><circle cx="30.5" cy="22" r="2.1" fill="#2D1B0E"/><circle cx="18.2" cy="21.2" r="0.7" fill="#fff"/><circle cx="31.2" cy="21.2" r="0.7" fill="#fff"/>`;
+    mouth = `<path d="M21 31 Q24 34 27 31" stroke="#2D1B0E" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  }
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="13" cy="15" r="4.3" fill="#A67C52"/>
+    <circle cx="35" cy="15" r="4.3" fill="#A67C52"/>
+    <rect x="8" y="14" width="32" height="24" rx="12" fill="#C69C6D"/>
+    <ellipse cx="24" cy="29.5" rx="8.5" ry="6" fill="#8C6239"/>
+    <circle cx="21.2" cy="28" r="1.1" fill="#2D1B0E"/>
+    <circle cx="26.8" cy="28" r="1.1" fill="#2D1B0E"/>
+    ${eyes}${mouth}${extra}
+  </svg>`;
+}
+
+function applyCapyMedallion({ medalIds, moodIds, toplineId, glowId, mood, face, label, colorOverride }) {
+  const palette = {
+    calm:  { color: "#10B981", glow: "rgba(16,185,129,0.32)" },
+    warn:  { color: "#F59E0B", glow: "rgba(245,158,11,0.32)" },
+    start: { color: "#F59E0B", glow: "rgba(245,158,11,0.30)" },
+    over:  { color: "#EF4444", glow: "rgba(239,68,68,0.34)" },
+    win:   { color: "#3B82F6", glow: "rgba(59,130,246,0.35)" },
+    use:   { color: "#10B981", glow: "rgba(16,185,129,0.34)" }
+  };
+  const cfg = palette[mood] || palette.calm;
+  const accent = colorOverride || cfg.color;
+  const svg = getCapyFaceSvg(face || (mood === "start" ? "calm" : (mood === "use" ? "win" : mood)));
+
+  (medalIds || []).forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = svg;
+    el.style.borderColor = accent;
+    el.style.boxShadow = `0 0 12px ${cfg.glow}`;
+  });
+  (moodIds || []).forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = label || "";
+    el.style.color = accent;
+  });
+  if (toplineId) {
+    const tl = document.getElementById(toplineId);
+    if (tl) tl.style.background = `linear-gradient(90deg, transparent 5%, ${accent}88 50%, transparent 95%)`;
+  }
+  if (glowId) {
+    const gl = document.getElementById(glowId);
+    if (gl) gl.style.background = accent;
+  }
+}
+
 function renderResumen() {
   const voiceBtn = document.getElementById("quickVoiceBtn");
   if (voiceBtn) voiceBtn.title = tx("capture_voice_btn");
@@ -8666,6 +8836,36 @@ function renderResumen() {
   document.getElementById("heroExpense").textContent = expense > 0 ? `-${formatMoney(expense)}` : formatMoney(0);
   document.getElementById("heroSaved").textContent = formatMoney(savedCycle);
   renderSaldoLibreLine();
+
+  // v3.7.0: Reactive Capibara Medallón vivo on Resumen hero card
+  try {
+    const slInfo = window.CompiInsightsV3 ? window.CompiInsightsV3.computeSaldoLibre(state, new Date()) : null;
+    const totalInflow = income + appliedRollover;
+    const savGoalTarget = Math.round(totalInflow * ((state.splitSavings || 20) / 100));
+    const spendBudget = Math.max(0, totalInflow - savGoalTarget);
+    const spendPct = spendBudget > 0 ? Math.round((expense / spendBudget) * 100) : 0;
+
+    let resMood = "calm";
+    let resLabel = tx("capy_res_calm");
+    if ((slInfo && slInfo.saldoLibre < 0) || (spendBudget > 0 && expense > spendBudget)) {
+      resMood = "over";
+      resLabel = tx("capy_res_over");
+    } else if (spendBudget > 0 && spendPct >= 80) {
+      resMood = "warn";
+      resLabel = tx("capy_res_warn").replace("{pct}", String(Math.min(99, spendPct)));
+    } else if (savGoalTarget > 0 && savedCycle >= savGoalTarget) {
+      resMood = "win";
+      resLabel = tx("capy_res_win");
+    }
+    applyCapyMedallion({
+      medalIds: ["capyMedalResumenAvail", "capyMedalResumenFree"],
+      moodIds: ["capyMoodResumenAvail", "capyMoodResumenFree"],
+      toplineId: "capyToplineResumen",
+      glowId: "capyGlowResumen",
+      mood: resMood,
+      label: resLabel
+    });
+  } catch (_) {}
   syncNativeHomeWidget(heroAvailable);
   renderResumenAntExpenseAlert();
   renderUpcomingBillsCard();
@@ -9011,6 +9211,38 @@ function renderPresupuesto() {
 
   document.getElementById("budgetHeroTotal").textContent = formatMoney(totalAssigned);
   document.getElementById("budgetHeroSub").textContent = `${t("executed")}: ${formatMoney(totalSpent)} · ${t("left")}: ${formatMoney(Math.max(0, totalAssigned - totalSpent))}`;
+
+  // v3.7.0: Reactive Capibara Medallón vivo on Presupuesto hero card
+  try {
+    const budPct = totalAssigned > 0 ? Math.round((totalSpent / totalAssigned) * 100) : 0;
+    let budMood = "calm";
+    let budLabel = tx("capy_bud_calm").replace("{pct}", String(Math.min(100, budPct)));
+    if (state.budgetBucket === "ahorros") {
+      if (totalAssigned > 0 && totalSpent >= totalAssigned) {
+        budMood = "win";
+        budLabel = tx("capy_bud_sav_win");
+      } else {
+        budMood = "calm";
+        budLabel = tx("capy_bud_sav_prog").replace("{pct}", String(Math.min(99, budPct)));
+      }
+    } else {
+      if (totalAssigned > 0 && totalSpent > totalAssigned) {
+        budMood = "over";
+        budLabel = tx("capy_bud_over").replace("{extra}", formatMoney(totalSpent - totalAssigned));
+      } else if (totalAssigned > 0 && budPct >= 80) {
+        budMood = "warn";
+        budLabel = tx("capy_bud_warn").replace("{pct}", String(Math.min(100, budPct)));
+      }
+    }
+    applyCapyMedallion({
+      medalIds: ["capyMedalBudget"],
+      moodIds: ["capyMoodBudget"],
+      toplineId: "capyToplineBudget",
+      glowId: "capyGlowBudget",
+      mood: budMood,
+      label: budLabel
+    });
+  } catch (_) {}
   const bMicro = document.getElementById("budgetMicroPill");
   if (bMicro) {
     const bucketMap = {
@@ -9391,10 +9623,50 @@ function renderDeudas() {
   }
   const owedDebts = state.debts.filter(d => d.debtType !== "lent");
   const lentDebts = state.debts.filter(d => d.debtType === "lent");
-  document.getElementById("debtTotalBalance").textContent = formatMoney(owedDebts.reduce((s, d) => s + d.balance, 0));
-  document.getElementById("debtMonthlyQuota").textContent = formatMoney(owedDebts.filter(d => d.balance > 0).reduce((s, d) => s + (d.quota || 0), 0));
-  document.getElementById("debtPaidMonth").textContent = formatMoney(owedDebts.reduce((s, d) => s + (d.paidHistory || []).filter(h => h.month === state.selectedMonth).reduce((a, b) => a + b.amount, 0), 0));
+  const totalOwedBal = owedDebts.reduce((s, d) => s + (Number(d.balance) || 0), 0);
+  const totalQuota = owedDebts.filter(d => d.balance > 0).reduce((s, d) => s + (d.quota || 0), 0);
+  const totalPaidMonth = owedDebts.reduce((s, d) => s + (d.paidHistory || []).filter(h => h.month === state.selectedMonth).reduce((a, b) => a + b.amount, 0), 0);
+  document.getElementById("debtTotalBalance").textContent = formatMoney(totalOwedBal);
+  document.getElementById("debtMonthlyQuota").textContent = formatMoney(totalQuota);
+  document.getElementById("debtPaidMonth").textContent = formatMoney(totalPaidMonth);
   document.getElementById("debtToCollectTotal").textContent = formatMoney(lentDebts.reduce((s, d) => s + d.balance, 0));
+
+  // v3.7.0: Reactive Capibara Medallón vivo on Deudas hero card
+  try {
+    const todayDay = new Date().getDate();
+    const activeOwed = owedDebts.filter(d => (Number(d.balance) || 0) > 0);
+    const hasOverdue = activeOwed.some((d) => {
+      const due = Number(d.dueDay);
+      if (!due || due < 1 || due > 31) return false;
+      const paidThisMonth = (d.paidHistory || []).some(h => h.month === state.selectedMonth && (Number(h.amount) || 0) > 0);
+      return !paidThisMonth && due < todayDay;
+    });
+    const hasPending = activeOwed.some((d) => {
+      const paidThisMonth = (d.paidHistory || []).some(h => h.month === state.selectedMonth && (Number(h.amount) || 0) > 0);
+      return !paidThisMonth && (Number(d.quota) || 0) > 0;
+    });
+
+    let debtMood = "calm";
+    let debtLabel = tx("capy_debt_calm");
+    if (totalOwedBal <= 0) {
+      debtMood = "win";
+      debtLabel = tx("capy_debt_free");
+    } else if (hasOverdue) {
+      debtMood = "over";
+      debtLabel = tx("capy_debt_over");
+    } else if (hasPending && totalPaidMonth < totalQuota) {
+      debtMood = "warn";
+      debtLabel = tx("capy_debt_warn");
+    }
+    applyCapyMedallion({
+      medalIds: ["capyMedalDebt"],
+      moodIds: ["capyMoodDebt"],
+      toplineId: "capyToplineDebt",
+      glowId: "capyGlowDebt",
+      mood: debtMood,
+      label: debtLabel
+    });
+  } catch (_) {}
 
   renderDebtStrategyCard();
 
@@ -9495,6 +9767,29 @@ function renderDuo() {
   const doneCount = state.marketItems.filter(i => i.checked).length;
   document.getElementById("marketProgressMeta").textContent = `${doneCount} / ${state.marketItems.length} ${t("ready_of")}`;
 
+  // v3.7.0: Reactive Capibara Medallón vivo on Dúo Mercado card
+  try {
+    const totalItems = state.marketItems.length;
+    const remainingItems = Math.max(0, totalItems - doneCount);
+    let mktMood = "start";
+    let mktLabel = tx("capy_mkt_start");
+    if (totalItems > 0 && doneCount >= totalItems) {
+      mktMood = "win";
+      mktLabel = tx("capy_mkt_done");
+    } else if (totalItems > 0 && doneCount > 0) {
+      mktMood = "calm";
+      mktLabel = tx("capy_mkt_prog").replace("{n}", String(remainingItems));
+    }
+    applyCapyMedallion({
+      medalIds: ["capyMedalMarket"],
+      moodIds: ["capyMoodMarket"],
+      toplineId: "capyToplineMarket",
+      glowId: "capyGlowMarket",
+      mood: mktMood,
+      label: mktLabel
+    });
+  } catch (_) {}
+
   const mList = document.getElementById("marketList");
   if (!state.marketItems.length) mList.innerHTML = `<div class="empty-state">${t("empty_market")}</div>`;
   else {
@@ -9530,6 +9825,31 @@ function renderDuo() {
   const globalPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
   document.getElementById("duoSavedTotal").textContent = formatMoney(totalSaved);
   document.getElementById("duoGoalGlobalSub").textContent = `${t("global_goal")}: ${formatMoney(totalTarget)} · ${globalPct}% ${t("completed")}`;
+
+  // v3.7.0: Reactive Capibara Medallón vivo on Dúo Metas juntos hero card
+  try {
+    const hasInUse = state.duoGoals.some(g => g.usageMode === "in_use" && !g.completed);
+    let duoMood = "start";
+    let duoLabel = tx("capy_duo_start");
+    if (hasInUse) {
+      duoMood = "use";
+      duoLabel = tx("capy_duo_use");
+    } else if (totalTarget > 0 && globalPct >= 100) {
+      duoMood = "win";
+      duoLabel = tx("capy_duo_win");
+    } else if (totalTarget > 0 && globalPct >= 50) {
+      duoMood = "calm";
+      duoLabel = tx("capy_duo_prog").replace("{pct}", String(globalPct));
+    }
+    applyCapyMedallion({
+      medalIds: ["capyMedalDuo"],
+      moodIds: ["capyMoodDuo"],
+      toplineId: "capyToplineDuo",
+      glowId: "capyGlowDuo",
+      mood: duoMood,
+      label: duoLabel
+    });
+  } catch (_) {}
 
   const goalsBox = document.getElementById("duoGoalsContainer");
   if (!state.duoGoals.length) {
@@ -9956,6 +10276,32 @@ function renderAnual() {
   document.getElementById("annualIncome").textContent = `+${formatMoney(incTotal)}`;
   document.getElementById("annualExpense").textContent = `${expTotal > 0 ? "-" : ""}${formatMoney(expTotal)}`;
   document.getElementById("annualSavings").textContent = formatMoney(totalSavings);
+
+  // v3.7.0: Reactive Capibara Medallón vivo on Reportes (Anual / Mensual) hero card
+  try {
+    const expRatio = incTotal > 0 ? (expTotal / incTotal) : 0;
+    const savRatio = incTotal > 0 ? (totalSavings / incTotal) : 0;
+    let annMood = "calm";
+    let annLabel = tx("capy_ann_calm");
+    if (netVal < 0) {
+      annMood = "over";
+      annLabel = tx("capy_ann_over");
+    } else if (incTotal > 0 && expRatio >= 0.9) {
+      annMood = "warn";
+      annLabel = tx("capy_ann_warn");
+    } else if (incTotal > 0 && savRatio >= 0.2) {
+      annMood = "win";
+      annLabel = tx("capy_ann_win");
+    }
+    applyCapyMedallion({
+      medalIds: ["capyMedalAnnual"],
+      moodIds: ["capyMoodAnnual"],
+      toplineId: "capyToplineAnnual",
+      glowId: "capyGlowAnnual",
+      mood: annMood,
+      label: annLabel
+    });
+  } catch (_) {}
 
   const monthlyData = months.map((m, idx) => {
     const inc = yearMovs.filter(x => x.month === idx && x.type === "income").reduce((s, x) => s + x.amount, 0);
