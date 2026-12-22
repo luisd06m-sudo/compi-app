@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.10.1";
+const COMPI_APP_VERSION = "3.11.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -1426,6 +1426,12 @@ function matchesCurrentPeriod(item) {
   if (itemYear !== state.year || item.month !== state.selectedMonth) return false;
   if (state.periodFrequency === "monthly") return true;
   return item.period === state.period;
+}
+
+function matchesSelectedMonth(item) {
+  if (!item) return false;
+  const itemYear = item.year || state.year;
+  return itemYear === state.year && item.month === state.selectedMonth;
 }
 
 function getDateKey(d = new Date()) {
@@ -6082,6 +6088,32 @@ const SETTINGS_EXTRA_I18N = {
     funding_need_income_desc: "Tus cuentas están en $0. Registra primero un ingreso o actualiza el saldo de una cuenta.",
     funding_create_acc_btn: "+ Crear cuenta",
     funding_add_income_btn: "+ Registrar ingreso",
+    savings_month_accum: "Acumulado de {month}",
+    setup_step_tag: "Paso final · 20 seg",
+    setup_title: "Configura tu ritmo",
+    setup_desc: "Así Compi! adapta tus fechas, presupuestos y alertas desde el primer día. Podrás cambiarlo cuando quieras.",
+    setup_skip_btn: "Omitir",
+    setup_cur_lbl: "1. Tu moneda",
+    setup_freq_lbl: "2. ¿Cómo recibes tus ingresos?",
+    setup_biweekly_title: "📅 Quincenal",
+    setup_biweekly_sub: "2 pagos al mes (Q1 y Q2)",
+    setup_monthly_title: "🗓️ Mensual",
+    setup_monthly_sub: "1 ciclo por mes",
+    setup_paydays_lbl: "3. Tus fechas de pago",
+    setup_payday1_lbl: "Pago Q1 (Día)",
+    setup_payday2_lbl: "Pago Q2 (Día)",
+    setup_monthly_day_lbl: "Día principal de pago",
+    setup_split_lbl: "Distribución",
+    setup_split_custom: "Personalizar ▾",
+    setup_split_hide: "Ocultar ▴",
+    setup_acc_lbl: "4. Tu cuenta principal (opcional)",
+    setup_acc_name_ph: "Ej. BBVA / Bancolombia / Efectivo",
+    setup_acc_bal_ph: "Saldo actual",
+    setup_acc_type_payroll: "Nómina",
+    setup_acc_type_debit: "Débito",
+    setup_acc_type_cash: "Efectivo",
+    setup_save_btn: "Guardar y empezar ✨",
+    setup_saved_toast: "✓ Todo listo para empezar",
     capy_debt_free: "🎉 ¡Libre de deudas! Disfruta tu paz",
     capy_debt_calm: "🟢 Al día con tus cuotas este mes",
     capy_debt_warn: "🟡 Tienes cuotas pendientes este mes",
@@ -6687,6 +6719,32 @@ const SETTINGS_EXTRA_I18N = {
     funding_need_income_desc: "Your accounts are at $0. Log an income first or update an account balance.",
     funding_create_acc_btn: "+ Add account",
     funding_add_income_btn: "+ Log income",
+    savings_month_accum: "Total for {month}",
+    setup_step_tag: "Final step · 20 sec",
+    setup_title: "Set your pace",
+    setup_desc: "Compi! adapts your paydays, budgets and alerts from day one. You can change this anytime.",
+    setup_skip_btn: "Skip",
+    setup_cur_lbl: "1. Your currency",
+    setup_freq_lbl: "2. How do you get paid?",
+    setup_biweekly_title: "📅 Biweekly",
+    setup_biweekly_sub: "2 paydays/month (Q1 & Q2)",
+    setup_monthly_title: "🗓️ Monthly",
+    setup_monthly_sub: "1 cycle per month",
+    setup_paydays_lbl: "3. Your paydays",
+    setup_payday1_lbl: "Payday 1 (Day)",
+    setup_payday2_lbl: "Payday 2 (Day)",
+    setup_monthly_day_lbl: "Main payday",
+    setup_split_lbl: "Split rule",
+    setup_split_custom: "Customize ▾",
+    setup_split_hide: "Hide ▴",
+    setup_acc_lbl: "4. Your main account (optional)",
+    setup_acc_name_ph: "e.g. Checking / Cash",
+    setup_acc_bal_ph: "Current balance",
+    setup_acc_type_payroll: "Payroll",
+    setup_acc_type_debit: "Debit",
+    setup_acc_type_cash: "Cash",
+    setup_save_btn: "Save & start ✨",
+    setup_saved_toast: "✓ All set to start",
     capy_debt_free: "🎉 Debt-free! Enjoy your peace",
     capy_debt_calm: "🟢 On track with payments this month",
     capy_debt_warn: "🟡 Payments pending this month",
@@ -7292,6 +7350,32 @@ const SETTINGS_EXTRA_I18N = {
     funding_need_income_desc: "Suas contas estão zeradas. Registre primeiro uma renda ou atualize seu saldo.",
     funding_create_acc_btn: "+ Criar conta",
     funding_add_income_btn: "+ Registrar renda",
+    savings_month_accum: "Acumulado de {month}",
+    setup_step_tag: "Passo final · 20 seg",
+    setup_title: "Configure seu ritmo",
+    setup_desc: "Assim o Compi! adapta datas, orçamentos e alertas desde o primeiro dia. Você pode mudar quando quiser.",
+    setup_skip_btn: "Pular",
+    setup_cur_lbl: "1. Sua moeda",
+    setup_freq_lbl: "2. Como você recebe?",
+    setup_biweekly_title: "📅 Quinzenal",
+    setup_biweekly_sub: "2 pagamentos/mês (Q1 e Q2)",
+    setup_monthly_title: "🗓️ Mensal",
+    setup_monthly_sub: "1 ciclo por mês",
+    setup_paydays_lbl: "3. Suas datas de pagamento",
+    setup_payday1_lbl: "Pagamento Q1 (Dia)",
+    setup_payday2_lbl: "Pagamento Q2 (Dia)",
+    setup_monthly_day_lbl: "Dia principal de pagamento",
+    setup_split_lbl: "Distribuição",
+    setup_split_custom: "Personalizar ▾",
+    setup_split_hide: "Ocultar ▴",
+    setup_acc_lbl: "4. Sua conta principal (opcional)",
+    setup_acc_name_ph: "Ex. Nubank / Itaú / Dinheiro",
+    setup_acc_bal_ph: "Saldo atual",
+    setup_acc_type_payroll: "Salário",
+    setup_acc_type_debit: "Débito",
+    setup_acc_type_cash: "Dinheiro",
+    setup_save_btn: "Salvar e começar ✨",
+    setup_saved_toast: "✓ Tudo pronto para começar",
     capy_debt_free: "🎉 Livre de dívidas! Aproveite a paz",
     capy_debt_calm: "🟢 Em dia com as parcelas do mês",
     capy_debt_warn: "🟡 Você tem parcelas pendentes neste mês",
@@ -7897,6 +7981,32 @@ const SETTINGS_EXTRA_I18N = {
     funding_need_income_desc: "すべての口座残高が0です。先に収入を記録するか、残高を更新してください。",
     funding_create_acc_btn: "+ 口座を追加",
     funding_add_income_btn: "+ 収入を記録",
+    savings_month_accum: "{month}の累計",
+    setup_step_tag: "最後のステップ · 20秒",
+    setup_title: "ペースを設定",
+    setup_desc: "初日から給料日・予算・アラートを合わせます。いつでも変更できます。",
+    setup_skip_btn: "スキップ",
+    setup_cur_lbl: "1. 通貨",
+    setup_freq_lbl: "2. 収入のサイクル",
+    setup_biweekly_title: "📅 隔週",
+    setup_biweekly_sub: "月2回（前半・後半）",
+    setup_monthly_title: "🗓️ 月次",
+    setup_monthly_sub: "月1サイクル",
+    setup_paydays_lbl: "3. 給料日",
+    setup_payday1_lbl: "前半の給料日",
+    setup_payday2_lbl: "後半の給料日",
+    setup_monthly_day_lbl: "毎月の給料日",
+    setup_split_lbl: "配分ルール",
+    setup_split_custom: "カスタマイズ ▾",
+    setup_split_hide: "閉じる ▴",
+    setup_acc_lbl: "4. メイン口座（任意）",
+    setup_acc_name_ph: "例: メイン銀行 / 現金",
+    setup_acc_bal_ph: "現在の残高",
+    setup_acc_type_payroll: "給与",
+    setup_acc_type_debit: "デビット",
+    setup_acc_type_cash: "現金",
+    setup_save_btn: "保存して始める ✨",
+    setup_saved_toast: "✓ 準備ができました",
     capy_debt_free: "🎉 借入ゼロ！安心ですね",
     capy_debt_calm: "🟢 今月の返済は順調です",
     capy_debt_warn: "🟡 今月の返済が予定されています",
@@ -9709,10 +9819,12 @@ function renderResumen() {
   renderBankPushInbox();
 
   const periodMovs = state.movements.filter(matchesCurrentPeriod);
+  const monthMovs = state.movements.filter(matchesSelectedMonth);
   const cardDebtIds = getCardPurchaseDebtIdsSet();
   const income = periodMovs.filter(m => m.type === "income").reduce((s, m) => s + (Number(m.amount) || 0), 0);
   const expense = periodMovs.filter(m => m.type === "expense" && !isExcludedFromExpenses(m, cardDebtIds)).reduce((s, m) => s + (Number(m.amount) || 0), 0);
   const savedCycle = computeNetSavings(periodMovs);
+  const savedMonth = computeNetSavings(monthMovs);
 
   const rollKey = getRolloverKey();
   const appliedRollover = state.rollovers[rollKey] || 0;
@@ -9731,7 +9843,7 @@ function renderResumen() {
   document.getElementById("heroBalance").textContent = formatMoney(heroAvailable);
   document.getElementById("heroIncome").textContent = (income + appliedRollover) > 0 ? `+${formatMoney(income + appliedRollover)}` : formatMoney(0);
   document.getElementById("heroExpense").textContent = expense > 0 ? `-${formatMoney(expense)}` : formatMoney(0);
-  document.getElementById("heroSaved").textContent = formatMoney(savedCycle);
+  document.getElementById("heroSaved").textContent = formatMoney(savedMonth);
   renderSaldoLibreLine();
 
   // v3.7.0: Reactive Capibara Medallón vivo on Resumen hero card
@@ -10098,19 +10210,25 @@ function togglePurposeCardExpand() {
 
 function renderPresupuesto() {
   const periodMovs = state.movements.filter(matchesCurrentPeriod);
+  const monthMovs = state.movements.filter(matchesSelectedMonth);
+  const isSavingsBucket = state.budgetBucket === "ahorros";
   const cats = state.categories.filter(c => c.bucket === state.budgetBucket && isCategoryActiveInSelectedMonth(c));
-  const income = periodMovs.filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
+  const income = (isSavingsBucket ? monthMovs : periodMovs).filter(m => m.type === "income").reduce((s, m) => s + m.amount, 0);
   const pctMap = { necesidades: state.splitNeeds / 100, deseos: state.splitWants / 100, ahorros: state.splitSavings / 100 };
   const catsSum = cats.reduce((s, c) => s + c.budget, 0);
   const autoBucketAmt = Math.round(income * (pctMap[state.budgetBucket] || 0));
   const totalAssigned = catsSum > 0 ? catsSum : autoBucketAmt;
 
-  const totalSpent = state.budgetBucket === "ahorros"
-    ? computeNetSavings(periodMovs)
+  const totalSpent = isSavingsBucket
+    ? computeNetSavings(monthMovs)
     : cats.reduce((s, c) => s + periodMovs.filter(m => m.type === "expense" && m.categoryId === c.id).reduce((sum, m) => sum + m.amount, 0), 0);
 
   document.getElementById("budgetHeroTotal").textContent = formatMoney(totalAssigned);
-  document.getElementById("budgetHeroSub").textContent = `${t("executed")}: ${formatMoney(totalSpent)} · ${t("left")}: ${formatMoney(Math.max(0, totalAssigned - totalSpent))}`;
+  const moLabel = (t("months")[state.selectedMonth] || "").toLowerCase();
+  const accumPrefix = (isSavingsBucket && state.periodFrequency !== "monthly")
+    ? `${tx("savings_month_accum").replace("{month}", moLabel)} · `
+    : "";
+  document.getElementById("budgetHeroSub").textContent = `${accumPrefix}${t("executed")}: ${formatMoney(totalSpent)} · ${t("left")}: ${formatMoney(Math.max(0, totalAssigned - totalSpent))}`;
 
   // v3.7.0: Reactive Capibara Medallón vivo on Presupuesto hero card
   try {
@@ -10244,7 +10362,7 @@ function renderPresupuesto() {
   }
   listEl.innerHTML = cats.map(c => {
     const spent = c.bucket === "ahorros"
-      ? computeNetSavings(periodMovs, c.id)
+      ? computeNetSavings(monthMovs, c.id)
       : periodMovs.filter(m => m.type === "expense" && m.categoryId === c.id).reduce((s, m) => s + m.amount, 0);
     const pct = c.budget > 0 ? Math.min(100, Math.round((spent / c.budget) * 100)) : 0;
     const isPaid = c.isFixed && c.paidMonths && c.paidMonths[getFixedPaidKey()];
@@ -10937,44 +11055,70 @@ function renderDuo() {
     cList.innerHTML = `<div class="empty-state">${t("no_contributions")}</div>`;
   } else {
     const reactChoices = ["👏", "🔥", "❤️"];
-    cList.innerHTML = state.duoContributions.slice(0, 12).map(c => {
-      const amt = Number(c.amount) || 0;
-      const isOut = amt < 0 || c.isWithdraw;
-      const authorTag = c.author ? `${escapeHtml(c.author)} · ` : "";
-      const reactions = Array.isArray(c.reactions) ? c.reactions : [];
-      const reactHtml = `
-        <div class="duo-react-bar">
-          ${reactChoices.map((em) => `
-            <button type="button" class="duo-react-chip ${reactions.includes(em) ? "active" : ""}" onclick="toggleDuoContributionReaction('${escapeHtml(c.id)}', '${em}', event)">${em}</button>
-          `).join("")}
+    const monthsNames = t("months") || [];
+    const groups = [];
+    const groupMap = new Map();
+    state.duoContributions.slice(0, 24).forEach((c) => {
+      const mIdx = typeof c.month === "number" && c.month >= 0 && c.month <= 11 ? c.month : state.selectedMonth;
+      const key = String(mIdx);
+      if (!groupMap.has(key)) {
+        const gObj = { monthIdx: mIdx, label: monthsNames[mIdx] || "", total: 0, items: [] };
+        groupMap.set(key, gObj);
+        groups.push(gObj);
+      }
+      const gObj = groupMap.get(key);
+      gObj.items.push(c);
+      gObj.total += Number(c.amount) || 0;
+    });
+
+    cList.innerHTML = groups.map((grp) => {
+      const grpTotalSign = grp.total < 0 ? "-" : "+";
+      const grpHeader = `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 2px 4px; margin-top:4px; border-bottom:1px solid var(--line); font-size:12px; font-weight:700; color:var(--ink-soft);">
+          <span>${escapeHtml(grp.label)}</span>
+          <span style="color:${grp.total < 0 ? "var(--red)" : "var(--green)"};">${grpTotalSign}${formatMoney(Math.abs(grp.total))}</span>
         </div>
       `;
-      const milestoneKey = c.milestonePct === 100 ? "duo_milestone_100"
-        : (c.milestonePct === 75 ? "duo_milestone_75"
-          : (c.milestonePct === 50 ? "duo_milestone_50"
-            : (c.milestonePct === 25 ? "duo_milestone_25" : "")));
-      const milestoneHtml = milestoneKey
-        ? `<div class="security-pill info" style="margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-             <span>${escapeHtml(tx(milestoneKey))}</span>
-             ${c.milestoneTarget > 0 ? `<strong>${formatMoney(c.milestoneTotal || 0)} / ${formatMoney(c.milestoneTarget)}</strong>` : ""}
-           </div>`
-        : "";
-      const routeSub = c.routeLabel ? ` · ${escapeHtml(c.routeLabel)}` : "";
-      return `
-        ${milestoneHtml}
-        <div class="row-item" style="align-items:flex-start;">
-          <div class="row-main">
-            <div class="row-title">${escapeHtml(c.goalTitle)}</div>
-            <div class="row-sub">${authorTag}${escapeHtml(c.dateLabel || "")}${routeSub}</div>
-            ${c.note ? `<div class="duo-contrib-note">“${escapeHtml(c.note)}”</div>` : ""}
-            ${reactHtml}
+      const itemsHtml = grp.items.map(c => {
+        const amt = Number(c.amount) || 0;
+        const isOut = amt < 0 || c.isWithdraw;
+        const authorTag = c.author ? `${escapeHtml(c.author)} · ` : "";
+        const reactions = Array.isArray(c.reactions) ? c.reactions : [];
+        const reactHtml = `
+          <div class="duo-react-bar">
+            ${reactChoices.map((em) => `
+              <button type="button" class="duo-react-chip ${reactions.includes(em) ? "active" : ""}" onclick="toggleDuoContributionReaction('${escapeHtml(c.id)}', '${em}', event)">${em}</button>
+            `).join("")}
           </div>
-          <div class="row-right" style="display:flex; align-items:center; gap:8px;">
-            <div class="row-amt ${isOut ? "neg" : "pos"}">${isOut ? "-" : "+"}${formatMoney(Math.abs(amt))}</div>
-            <button class="btn-outline" onclick="deleteDuoContribution('${escapeHtml(c.id)}', event)">✕</button>
+        `;
+        const milestoneKey = c.milestonePct === 100 ? "duo_milestone_100"
+          : (c.milestonePct === 75 ? "duo_milestone_75"
+            : (c.milestonePct === 50 ? "duo_milestone_50"
+              : (c.milestonePct === 25 ? "duo_milestone_25" : "")));
+        const milestoneHtml = milestoneKey
+          ? `<div class="security-pill info" style="margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+               <span>${escapeHtml(tx(milestoneKey))}</span>
+               ${c.milestoneTarget > 0 ? `<strong>${formatMoney(c.milestoneTotal || 0)} / ${formatMoney(c.milestoneTarget)}</strong>` : ""}
+             </div>`
+          : "";
+        const routeSub = c.routeLabel ? ` · ${escapeHtml(c.routeLabel)}` : "";
+        return `
+          ${milestoneHtml}
+          <div class="row-item" style="align-items:flex-start;">
+            <div class="row-main">
+              <div class="row-title">${escapeHtml(c.goalTitle)}</div>
+              <div class="row-sub">${authorTag}${escapeHtml(c.dateLabel || "")}${routeSub}</div>
+              ${c.note ? `<div class="duo-contrib-note">“${escapeHtml(c.note)}”</div>` : ""}
+              ${reactHtml}
+            </div>
+            <div class="row-right" style="display:flex; align-items:center; gap:8px;">
+              <div class="row-amt ${isOut ? "neg" : "pos"}">${isOut ? "-" : "+"}${formatMoney(Math.abs(amt))}</div>
+              <button class="btn-outline" onclick="deleteDuoContribution('${escapeHtml(c.id)}', event)">✕</button>
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      }).join("");
+      return `${grpHeader}${itemsHtml}`;
     }).join("");
   }
 }
@@ -11937,6 +12081,235 @@ function confirmWelcomeNameModal() {
   if (val) state.userName = val;
   closeModal();
   saveState();
+  if (!state.initialSetupDone) {
+    openInitialSetupModal();
+  } else {
+    scheduleSequentialOnboardingPermissions();
+  }
+}
+
+let _setupFreqDraft = "biweekly";
+
+function openInitialSetupModal() {
+  _setupFreqDraft = state.periodFrequency === "monthly" ? "monthly" : "biweekly";
+  const curCode = state.currency || "COP";
+  const curOpts = Object.values(CURRENCIES).map((c) =>
+    `<option value="${escapeHtml(c.code)}" ${c.code === curCode ? "selected" : ""}>${escapeHtml(c.label)}</option>`
+  ).join("");
+  const d1 = Number(state.payday1) || 15;
+  const d2 = Number(state.payday2) || 30;
+  const isBi = _setupFreqDraft === "biweekly";
+  const spN = Number(state.splitNeeds) || 50;
+  const spW = Number(state.splitWants) || 30;
+  const spS = Number(state.splitSavings) || 20;
+
+  showModalHtml(`
+    <div style="display:flex; flex-direction:column; gap:12px; animation: popInSmooth 0.25s cubic-bezier(0.16,1,0.3,1);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:36px; height:36px; border-radius:999px; background:rgba(59,130,246,0.14); display:flex; align-items:center; justify-content:center; font-size:18px;">🧭</div>
+          <div>
+            <div style="font-size:11px; color:var(--ink-soft); font-weight:600;">${escapeHtml(tx("setup_step_tag"))}</div>
+            <div style="font-size:16px; font-weight:800; color:var(--ink); line-height:1.2;">${escapeHtml(tx("setup_title"))}</div>
+          </div>
+        </div>
+        <button type="button" class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="skipInitialSetupModal()">${escapeHtml(tx("setup_skip_btn"))}</button>
+      </div>
+
+      <div class="row-sub" style="font-size:12px; line-height:1.4;">${escapeHtml(tx("setup_desc"))}</div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label class="row-sub" style="font-weight:700;">${escapeHtml(tx("setup_cur_lbl"))}</label>
+        <select id="setupCurrencySelect" class="select">${curOpts}</select>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label class="row-sub" style="font-weight:700;">${escapeHtml(tx("setup_freq_lbl"))}</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" id="setupFreqBi" onclick="selectSetupFreq('biweekly')" style="text-align:left; padding:10px 12px; border-radius:14px; border:1.5px solid ${isBi ? "var(--accent)" : "var(--line)"}; background:${isBi ? "rgba(59,130,246,0.12)" : "var(--surface-2)"}; cursor:pointer;">
+            <div style="font-size:13px; font-weight:800; color:${isBi ? "var(--accent)" : "var(--ink)"};">${escapeHtml(tx("setup_biweekly_title"))}</div>
+            <div style="font-size:11px; color:var(--ink-soft); margin-top:2px;">${escapeHtml(tx("setup_biweekly_sub"))}</div>
+          </button>
+          <button type="button" id="setupFreqMo" onclick="selectSetupFreq('monthly')" style="text-align:left; padding:10px 12px; border-radius:14px; border:1.5px solid ${!isBi ? "var(--accent)" : "var(--line)"}; background:${!isBi ? "rgba(59,130,246,0.12)" : "var(--surface-2)"}; cursor:pointer;">
+            <div style="font-size:13px; font-weight:800; color:${!isBi ? "var(--accent)" : "var(--ink)"};">${escapeHtml(tx("setup_monthly_title"))}</div>
+            <div style="font-size:11px; color:var(--ink-soft); margin-top:2px;">${escapeHtml(tx("setup_monthly_sub"))}</div>
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label class="row-sub" style="font-weight:700;">${escapeHtml(tx("setup_paydays_lbl"))}</label>
+        <div id="setupBiDaysWrap" class="${isBi ? "" : "hidden"}" style="display:${isBi ? "flex" : "none"}; flex-direction:column; gap:8px;">
+          <div class="chips-wrap" style="margin-top:0;">
+            <button type="button" class="chip" onclick="setSetupBiDays(15,30)">15 y 30</button>
+            <button type="button" class="chip" onclick="setSetupBiDays(1,15)">1 y 15</button>
+            <button type="button" class="chip" onclick="setSetupBiDays(14,28)">14 y 28</button>
+          </div>
+          <div class="row-2">
+            <div>
+              <span class="sec-meta">${escapeHtml(tx("setup_payday1_lbl"))}</span>
+              <input id="setupPayday1" class="input" type="number" min="1" max="31" value="${d1}" />
+            </div>
+            <div>
+              <span class="sec-meta">${escapeHtml(tx("setup_payday2_lbl"))}</span>
+              <input id="setupPayday2" class="input" type="number" min="1" max="31" value="${d2}" />
+            </div>
+          </div>
+        </div>
+        <div id="setupMoDayWrap" class="${!isBi ? "" : "hidden"}" style="display:${!isBi ? "flex" : "none"}; flex-direction:column; gap:8px;">
+          <div class="chips-wrap" style="margin-top:0;">
+            <button type="button" class="chip" onclick="setSetupMoDay(1)">1</button>
+            <button type="button" class="chip" onclick="setSetupMoDay(15)">15</button>
+            <button type="button" class="chip" onclick="setSetupMoDay(30)">30</button>
+          </div>
+          <div>
+            <span class="sec-meta">${escapeHtml(tx("setup_monthly_day_lbl"))}</span>
+            <input id="setupMonthlyDay" class="input" type="number" min="1" max="31" value="${d2}" />
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line); padding-top:8px;">
+        <button type="button" onclick="toggleSetupSplitBox()" style="width:100%; display:flex; align-items:center; justify-content:space-between; background:none; border:none; padding:2px 0; cursor:pointer; color:var(--ink); font-size:12.5px; font-weight:700;">
+          <span>⚖️ ${escapeHtml(tx("setup_split_lbl"))} <span id="setupSplitBadge" style="color:var(--accent);">${spN} / ${spW} / ${spS}</span></span>
+          <span id="setupSplitToggleLbl" style="font-size:12px; color:var(--ink-soft); font-weight:500;">${escapeHtml(tx("setup_split_custom"))}</span>
+        </button>
+        <div id="setupSplitBox" class="hidden" style="display:none; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">
+          <div>
+            <span class="sec-meta">${t("needs")}</span>
+            <input id="setupSplitNeeds" class="input" type="number" min="0" max="100" value="${spN}" oninput="syncSetupSplitBadge()" />
+          </div>
+          <div>
+            <span class="sec-meta">${t("wants")}</span>
+            <input id="setupSplitWants" class="input" type="number" min="0" max="100" value="${spW}" oninput="syncSetupSplitBadge()" />
+          </div>
+          <div>
+            <span class="sec-meta">${t("savings")}</span>
+            <input id="setupSplitSav" class="input" type="number" min="0" max="100" value="${spS}" oninput="syncSetupSplitBadge()" />
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+        <label class="row-sub" style="font-weight:700;">${escapeHtml(tx("setup_acc_lbl"))}</label>
+        <input id="setupAccName" class="input" type="text" maxlength="40" placeholder="${escapeHtml(tx("setup_acc_name_ph"))}" />
+        <div class="row-2">
+          <select id="setupAccType" class="select">
+            <option value="Nómina">${escapeHtml(tx("setup_acc_type_payroll"))}</option>
+            <option value="Débito">${escapeHtml(tx("setup_acc_type_debit"))}</option>
+            <option value="Efectivo">${escapeHtml(tx("setup_acc_type_cash"))}</option>
+          </select>
+          <input id="setupAccBal" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("setup_acc_bal_ph"))}" />
+        </div>
+      </div>
+
+      <button type="button" class="btn-dark" style="width:100%;" onclick="confirmInitialSetupModal()">${escapeHtml(tx("setup_save_btn"))}</button>
+    </div>
+  `);
+}
+
+function selectSetupFreq(freq) {
+  _setupFreqDraft = freq === "monthly" ? "monthly" : "biweekly";
+  const isBi = _setupFreqDraft === "biweekly";
+  const bBtn = document.getElementById("setupFreqBi");
+  const mBtn = document.getElementById("setupFreqMo");
+  const bWrap = document.getElementById("setupBiDaysWrap");
+  const mWrap = document.getElementById("setupMoDayWrap");
+  if (bBtn) {
+    bBtn.style.borderColor = isBi ? "var(--accent)" : "var(--line)";
+    bBtn.style.background = isBi ? "rgba(59,130,246,0.12)" : "var(--surface-2)";
+  }
+  if (mBtn) {
+    mBtn.style.borderColor = !isBi ? "var(--accent)" : "var(--line)";
+    mBtn.style.background = !isBi ? "rgba(59,130,246,0.12)" : "var(--surface-2)";
+  }
+  if (bWrap) { bWrap.classList.toggle("hidden", !isBi); bWrap.style.display = isBi ? "flex" : "none"; }
+  if (mWrap) { mWrap.classList.toggle("hidden", isBi); mWrap.style.display = !isBi ? "flex" : "none"; }
+}
+
+function setSetupBiDays(d1, d2) {
+  const i1 = document.getElementById("setupPayday1");
+  const i2 = document.getElementById("setupPayday2");
+  if (i1) i1.value = String(d1);
+  if (i2) i2.value = String(d2);
+}
+
+function setSetupMoDay(d) {
+  const i = document.getElementById("setupMonthlyDay");
+  if (i) i.value = String(d);
+}
+
+function toggleSetupSplitBox() {
+  const box = document.getElementById("setupSplitBox");
+  const lbl = document.getElementById("setupSplitToggleLbl");
+  if (!box) return;
+  const nowHidden = box.classList.toggle("hidden");
+  box.style.display = nowHidden ? "none" : "grid";
+  if (lbl) lbl.textContent = nowHidden ? tx("setup_split_custom") : tx("setup_split_hide");
+}
+
+function syncSetupSplitBadge() {
+  const n = Number(document.getElementById("setupSplitNeeds")?.value) || 0;
+  const w = Number(document.getElementById("setupSplitWants")?.value) || 0;
+  const s = Number(document.getElementById("setupSplitSav")?.value) || 0;
+  const b = document.getElementById("setupSplitBadge");
+  if (b) b.textContent = `${n} / ${w} / ${s}`;
+}
+
+function skipInitialSetupModal() {
+  state.initialSetupDone = true;
+  closeModal();
+  persistLocalStateEncrypted();
+  scheduleSequentialOnboardingPermissions();
+}
+
+function confirmInitialSetupModal() {
+  const curSel = document.getElementById("setupCurrencySelect");
+  if (curSel && CURRENCIES[curSel.value]) {
+    state.currency = curSel.value;
+  }
+  state.periodFrequency = _setupFreqDraft === "monthly" ? "monthly" : "biweekly";
+  if (state.periodFrequency === "biweekly") {
+    const p1 = Math.min(31, Math.max(1, parseInt(document.getElementById("setupPayday1")?.value, 10) || 15));
+    const p2 = Math.min(31, Math.max(1, parseInt(document.getElementById("setupPayday2")?.value, 10) || 30));
+    state.payday1 = p1;
+    state.payday2 = p2;
+  } else {
+    const pm = Math.min(31, Math.max(1, parseInt(document.getElementById("setupMonthlyDay")?.value, 10) || 30));
+    state.payday1 = pm;
+    state.payday2 = pm;
+    state.period = "q1";
+  }
+
+  const spN = Math.max(0, parseInt(document.getElementById("setupSplitNeeds")?.value, 10) || 0);
+  const spW = Math.max(0, parseInt(document.getElementById("setupSplitWants")?.value, 10) || 0);
+  const spS = Math.max(0, parseInt(document.getElementById("setupSplitSav")?.value, 10) || 0);
+  if (spN + spW + spS === 100) {
+    state.splitNeeds = spN;
+    state.splitWants = spW;
+    state.splitSavings = spS;
+  }
+
+  const accName = (document.getElementById("setupAccName")?.value || "").trim();
+  const accType = document.getElementById("setupAccType")?.value || "Nómina";
+  const accBal = parseRawNumberInput(document.getElementById("setupAccBal")?.value || "") || 0;
+  if (accName) {
+    if (!Array.isArray(state.accounts)) state.accounts = [];
+    state.accounts.push({
+      id: uid("acc"),
+      name: accName,
+      type: accType,
+      balance: Math.max(0, accBal),
+      isSavings: false
+    });
+  }
+
+  state.initialSetupDone = true;
+  closeModal();
+  syncWithSystemClockIfEnabled();
+  syncHeaderDateSelector();
+  saveState();
+  showQuickToast(tx("setup_saved_toast"));
   scheduleSequentialOnboardingPermissions();
 }
 
@@ -12034,6 +12407,9 @@ function completeWelcomeTutorial(openAuthSettings = false, deferPermissions = fa
   } else if (askNamePopup) {
     pendingPostTutorialPermissions = false;
     openWelcomeNameModal();
+  } else if (!openAuthSettings && !state.initialSetupDone && (!Array.isArray(state.accounts) || state.accounts.length === 0)) {
+    pendingPostTutorialPermissions = false;
+    openInitialSetupModal();
   } else {
     pendingPostTutorialPermissions = false;
     requestPostTutorialPermissions();
