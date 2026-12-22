@@ -472,26 +472,18 @@ class MainActivity : AppCompatActivity() {
         val splash = nativeSplashView ?: return
         nativeSplashDismissed = true
 
-        val elapsed = SystemClock.elapsedRealtime() - splashShownAtMs
-        val minDisplayMs = 950L
-        val waitMs = (minDisplayMs - elapsed).coerceAtLeast(0L)
-
-        splash.postDelayed({
-            splash.animate()
-                .alpha(0f)
-                .scaleX(1.04f)
-                .scaleY(1.04f)
-                .setDuration(380L)
-                .withEndAction {
-                    try {
-                        rootContainer.removeView(splash)
-                    } catch (_: Exception) {}
-                    if (nativeSplashView === splash) {
-                        nativeSplashView = null
-                    }
+        splash.animate()
+            .alpha(0f)
+            .setDuration(140L)
+            .withEndAction {
+                try {
+                    rootContainer.removeView(splash)
+                } catch (_: Exception) {}
+                if (nativeSplashView === splash) {
+                    nativeSplashView = null
                 }
-                .start()
-        }, waitMs)
+            }
+            .start()
     }
 
     fun requestPostNotificationsPermission() {

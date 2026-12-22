@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.7.1";
+const COMPI_APP_VERSION = "3.8.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -2371,8 +2371,32 @@ function syncLinkedRecordOnEditOrDelete(mov, newAmount = 0) {
   if (mov.pocketId && Array.isArray(state.savingsPockets)) {
     const pocket = state.savingsPockets.find(p => p.id === mov.pocketId);
     if (pocket) {
-      const diff = newAmount - (Number(mov.amount) || 0);
-      pocket.saved = Math.max(0, (Number(pocket.saved) || 0) + diff);
+      if (mov.pocketExpenseId && Array.isArray(pocket.usageExpenses)) {
+        if (newAmount === 0) {
+          pocket.usageExpenses = pocket.usageExpenses.filter(x => x.id !== mov.pocketExpenseId);
+        } else {
+          const expItem = pocket.usageExpenses.find(x => x.id === mov.pocketExpenseId);
+          if (expItem) {
+            const diff = newAmount - (Number(mov.amount) || 0);
+            expItem.amount = Math.max(0, (Number(expItem.amount) || 0) + diff);
+            if (mov.isPocketUsageExpense) {
+              expItem.coveredAmt = Math.max(0, (Number(expItem.coveredAmt) || 0) + diff);
+            } else {
+              expItem.excessAmt = Math.max(0, (Number(expItem.excessAmt) || 0) + diff);
+            }
+          }
+        }
+      } else if (mov.isNeutralWithdrawal) {
+        const diff = newAmount - (Number(mov.amount) || 0);
+        if (pocket.usageMode === "in_use" || Number(pocket.usageMovedToPersonal) > 0) {
+          pocket.usageMovedToPersonal = Math.max(0, (Number(pocket.usageMovedToPersonal) || 0) + diff);
+        } else {
+          pocket.saved = Math.max(0, (Number(pocket.saved) || 0) - diff);
+        }
+      } else {
+        const diff = newAmount - (Number(mov.amount) || 0);
+        pocket.saved = Math.max(0, (Number(pocket.saved) || 0) + diff);
+      }
     }
   }
   if (mov.duoGoalId && Array.isArray(state.duoGoals)) {
@@ -2657,9 +2681,11 @@ function deleteMovement(movId, skipSave = false) {
       }
     }
     const siblingIds = new Set();
-    if (old.duoGoalExpenseId) {
+    if (old.duoGoalExpenseId || old.pocketExpenseId) {
       state.movements.forEach((m) => {
-        if (m && m.id !== movId && m.duoGoalExpenseId === old.duoGoalExpenseId) {
+        const sameDuoExp = old.duoGoalExpenseId && m && m.duoGoalExpenseId === old.duoGoalExpenseId;
+        const samePocketExp = old.pocketExpenseId && m && m.pocketExpenseId === old.pocketExpenseId;
+        if (m && m.id !== movId && (sameDuoExp || samePocketExp)) {
           siblingIds.add(m.id);
           const sibAmt = m.actualDeducted !== undefined ? Number(m.actualDeducted) : (Number(m.amount) || 0);
           if (m.accountId && sibAmt > 0) {
@@ -3901,8 +3927,12 @@ function deleteGoal(goalId) {
     `);
     return;
   }
+  state.movements = (state.movements || []).filter(m => !(m && m.type === "saving" && m.duoGoalId === goalId));
   state.duoGoals = state.duoGoals.filter(x => x.id !== goalId);
   state.duoContributions = state.duoContributions.filter(c => c.goalId !== goalId);
+  if (computeNetSavings(state.movements.filter(matchesCurrentPeriod)) <= 0 && state.monthlyChallengeProgress) {
+    state.monthlyChallengeProgress.payFirst = 0;
+  }
   closeModal();
   saveState(true);
 }
@@ -3930,10 +3960,36 @@ function confirmDeleteGoalWithRefund(goalId) {
       isNeutralWithdrawal: true
     });
   }
+  state.movements = (state.movements || []).filter(m => !(m && m.type === "saving" && m.duoGoalId === goalId));
   state.duoGoals = state.duoGoals.filter(x => x.id !== goalId);
   state.duoContributions = state.duoContributions.filter(c => c.goalId !== goalId);
+  if (computeNetSavings(state.movements.filter(matchesCurrentPeriod)) <= 0 && state.monthlyChallengeProgress) {
+    state.monthlyChallengeProgress.payFirst = 0;
+  }
   closeModal();
   saveState(true);
+}
+
+function purgeOrphanGoalSavings() {
+  if (!Array.isArray(state.movements) || !state.movements.length) return false;
+  const goalIds = new Set((state.duoGoals || []).map(g => g && g.id).filter(Boolean));
+  const contribIds = new Set((state.duoContributions || []).map(c => c && c.id).filter(Boolean));
+  const pocketIds = new Set((state.savingsPockets || []).map(p => p && p.id).filter(Boolean));
+  const before = state.movements.length;
+  state.movements = state.movements.filter((m) => {
+    if (!m || m.type !== "saving") return true;
+    if (m.duoContributionId && !contribIds.has(m.duoContributionId)) return false;
+    if (m.duoGoalId && !goalIds.has(m.duoGoalId)) return false;
+    if (m.pocketId && !pocketIds.has(m.pocketId)) return false;
+    return true;
+  });
+  if (state.movements.length !== before) {
+    if (computeNetSavings(state.movements.filter(matchesCurrentPeriod)) <= 0 && state.monthlyChallengeProgress) {
+      state.monthlyChallengeProgress.payFirst = 0;
+    }
+    return true;
+  }
+  return false;
 }
 
 let contribNoteManuallyEdited = false;
@@ -4333,6 +4389,10 @@ function openDuoStartUsageModal(goalId) {
   const g = state.duoGoals.find(x => x.id === goalId);
   if (!g) return;
   const stats = getDuoGoalUsageStats(g);
+  const target = Math.max(0, Number(g.target) || 0);
+  const earlyNote = target > 0 && stats.saved < target
+    ? `<div class="security-pill info" style="font-size:12px;">${escapeHtml(tx("use_goal_early_note").replace("{saved}", formatMoney(stats.saved)).replace("{target}", formatMoney(target)))}</div>`
+    : "";
   showModalHtml(`
     <div class="modal-head">
       <span class="modal-title">${escapeHtml(g.icon || "🎯")} ${escapeHtml(tx("duo_use_modal_title"))}</span>
@@ -4340,6 +4400,7 @@ function openDuoStartUsageModal(goalId) {
     </div>
     <div class="field-group">
       <div class="row-sub">${escapeHtml(g.title)} · <strong>${formatMoney(stats.saved)}</strong></div>
+      ${earlyNote}
       <div class="row-sub" style="line-height:1.45;">${escapeHtml(tx("duo_use_modal_sub"))}</div>
       <label class="field-label">${escapeHtml(tx("duo_use_days_lbl"))}</label>
       <input id="duoUseDaysInput" class="input" type="number" min="0" max="365" placeholder="${escapeHtml(tx("duo_use_days_ph"))}" value="${g.usageDays ? Number(g.usageDays) : ""}" />
@@ -4375,6 +4436,16 @@ function openDuoGoalExpenseModal(goalId) {
   const accOpts = fundedAccs.map(a =>
     `<option value="${escapeHtml(a.id)}" ${a.id === preferredAccId ? "selected" : ""}>${isSavingsAccount(a) ? "🐷 " : ""}${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
   ).join("") + `<option value="">${escapeHtml(tx("duo_use_exp_partner_acc"))}</option>`;
+  const rubros = Array.isArray(g.usageRubros) ? g.usageRubros : [];
+  const rubroSelectHtml = rubros.length
+    ? `
+      <label class="field-label">${escapeHtml(tx("sp_rubro_select_lbl"))}</label>
+      <select id="duoGoalExpRubro" class="select">
+        <option value="">${escapeHtml(tx("sp_rubro_none"))}</option>
+        ${rubros.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${formatMoney(r.budget)})</option>`).join("")}
+      </select>
+    `
+    : "";
 
   showModalHtml(`
     <div class="modal-head">
@@ -4388,6 +4459,7 @@ function openDuoGoalExpenseModal(goalId) {
       </div>
       <input id="duoGoalExpConcept" class="input" type="text" maxlength="80" placeholder="${escapeHtml(tx("duo_use_exp_concept_ph"))}" />
       <input id="duoGoalExpAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" oninput="syncDuoGoalExpensePreview('${escapeHtml(g.id)}')" />
+      ${rubroSelectHtml}
       <div class="row-2">
         <div>
           <label class="field-label">${escapeHtml(tx("duo_use_exp_who_lbl"))}</label>
@@ -4443,6 +4515,8 @@ function confirmDuoGoalExpense(goalId) {
 
   const whoKey = document.getElementById("duoGoalExpWho")?.value || "me";
   const accId = document.getElementById("duoGoalExpAcc")?.value || "";
+  const rubroId = document.getElementById("duoGoalExpRubro")?.value || "";
+  const rubroObj = rubroId && Array.isArray(g.usageRubros) ? g.usageRubros.find(r => r.id === rubroId) : null;
   const errEl = document.getElementById("duoGoalExpErr");
 
   if (accId) {
@@ -4474,6 +4548,8 @@ function confirmDuoGoalExpense(goalId) {
     amount: amt,
     coveredAmt,
     excessAmt,
+    rubroId: rubroObj ? rubroObj.id : "",
+    rubroName: rubroObj ? rubroObj.name : "",
     payerKey: whoKey,
     payer: payerName,
     accountId: accId,
@@ -4729,6 +4805,521 @@ function confirmDuoGoalClose(goalId) {
   g.updatedAt = Date.now();
   closeModal();
   saveState(true);
+  showQuickToast(tx("duo_use_finished_toast"));
+}
+
+/* =========================================================================
+   v3.8.0: Plan de gasto (Rubros) & Personal Pocket "En uso" Mode
+   ========================================================================= */
+function getUsageContainerItem(kind, itemId) {
+  if (kind === "duo") return (state.duoGoals || []).find(x => x.id === itemId) || null;
+  return (state.savingsPockets || []).find(x => x.id === itemId) || null;
+}
+
+function getPocketUsageStats(p) {
+  const saved = Math.max(0, Number(p && p.saved) || 0);
+  const budgetTotal = Number(p && p.usageBudgetTotal) > 0 ? Number(p.usageBudgetTotal) : saved;
+  const expenses = Array.isArray(p && p.usageExpenses) ? p.usageExpenses : [];
+  const spent = expenses.reduce((s, x) => s + Math.max(0, Number(x.amount) || 0), 0);
+  const movedToPersonal = Math.max(0, Number(p && p.usageMovedToPersonal) || 0);
+  const remaining = Math.max(0, budgetTotal - spent - movedToPersonal);
+  return { saved, budgetTotal, expenses, spent, movedToPersonal, remaining };
+}
+
+function getSpendingPlanTemplates(budgetTotal) {
+  const total = Math.max(0, Math.round(Number(budgetTotal) || 0));
+  const split = (pcts, names) => names.map((name, idx) => ({
+    id: uid("rub"),
+    name,
+    budget: total > 0 ? Math.round((total * pcts[idx]) / 100) : 0
+  }));
+  return {
+    trip: split([40, 25, 25, 10], [tx("sp_tpl_lodging"), tx("sp_tpl_transport"), tx("sp_tpl_food"), tx("sp_tpl_extras")]),
+    home: split([50, 30, 20], [tx("sp_tpl_materials"), tx("sp_tpl_labor"), tx("sp_tpl_decor")]),
+    event: split([50, 25, 25], [tx("sp_tpl_venue_food"), tx("sp_tpl_music_photo"), tx("sp_tpl_details")])
+  };
+}
+
+function renderSpendingPlanHtml(kind, item, stats) {
+  const rubros = Array.isArray(item && item.usageRubros) ? item.usageRubros : [];
+  const expenses = Array.isArray(stats && stats.expenses) ? stats.expenses : [];
+  if (!rubros.length) {
+    return `
+      <button type="button" class="btn-outline block" style="font-size:12px; padding:7px 10px;" onclick="event.stopPropagation(); openSpendingPlanModal('${escapeHtml(kind)}', '${escapeHtml(item.id)}')">
+        📋 ${escapeHtml(tx("sp_plan_cta"))}
+      </button>
+    `;
+  }
+  const rowsHtml = rubros.map((r) => {
+    const rSpent = expenses.filter(ex => ex && ex.rubroId === r.id).reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+    const rCap = Math.max(0, Number(r.budget) || 0);
+    const rPct = rCap > 0 ? Math.min(100, Math.round((rSpent / rCap) * 100)) : (rSpent > 0 ? 100 : 0);
+    const rOver = rCap > 0 && rSpent > rCap ? (rSpent - rCap) : 0;
+    return `
+      <div class="spending-plan-row">
+        <div class="spending-plan-row-top">
+          <span style="font-weight:600; color:var(--ink);">${escapeHtml(r.name)}</span>
+          <span class="${rOver > 0 ? "rubro-over" : ""}" style="color:${rOver > 0 ? "var(--red)" : "var(--ink-soft)"};">
+            ${formatMoney(rSpent)} / ${formatMoney(rCap)}${rOver > 0 ? ` · +${formatMoney(rOver)}` : ""}
+          </span>
+        </div>
+        <div class="bar-track" style="height:5px;"><div class="bar-fill ${rOver > 0 ? "over" : "ok"}" style="width:${rPct}%"></div></div>
+      </div>
+    `;
+  }).join("");
+  return `
+    <div class="spending-plan-box" onclick="event.stopPropagation()">
+      <div class="spending-plan-head">
+        <span>📋 ${escapeHtml(tx("sp_plan_title"))}</span>
+        <button type="button" class="btn-outline" style="padding:2px 9px; font-size:11px;" onclick="openSpendingPlanModal('${escapeHtml(kind)}', '${escapeHtml(item.id)}')">${escapeHtml(tx("sp_plan_edit_btn"))}</button>
+      </div>
+      ${rowsHtml}
+    </div>
+  `;
+}
+
+let spendingPlanDraft = { kind: "duo", itemId: "", budgetTotal: 0, rubros: [] };
+
+function openSpendingPlanModal(kind, itemId) {
+  const item = getUsageContainerItem(kind, itemId);
+  if (!item) return;
+  const stats = kind === "duo" ? getDuoGoalUsageStats(item) : getPocketUsageStats(item);
+  const existing = Array.isArray(item.usageRubros) && item.usageRubros.length
+    ? item.usageRubros.map(r => ({ id: r.id || uid("rub"), name: r.name || "", budget: Number(r.budget) || 0 }))
+    : [{ id: uid("rub"), name: "", budget: 0 }];
+  spendingPlanDraft = { kind, itemId, budgetTotal: stats.budgetTotal, rubros: existing };
+  renderSpendingPlanModalBody();
+}
+
+function renderSpendingPlanModalBody() {
+  const d = spendingPlanDraft;
+  const item = getUsageContainerItem(d.kind, d.itemId);
+  if (!item) return;
+  const title = item.title || item.name || "";
+  const assigned = d.rubros.reduce((s, r) => s + Math.max(0, Number(r.budget) || 0), 0);
+  const diff = d.budgetTotal - assigned;
+  const rowsHtml = d.rubros.map((r, idx) => `
+    <div class="spending-plan-item-edit">
+      <input class="input" type="text" maxlength="40" placeholder="${escapeHtml(tx("sp_rubro_name_ph"))}" value="${escapeHtml(r.name)}" oninput="spendingPlanDraft.rubros[${idx}].name = this.value" />
+      <input class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" value="${r.budget || ""}" oninput="spendingPlanDraft.rubros[${idx}].budget = Math.max(0, Math.round(parseRawNumberInput(this.value) || 0)); updateSpendingPlanSummaryLine()" />
+      <button type="button" class="wish-del-btn" aria-label="Eliminar" onclick="removeSpendingPlanRow(${idx})">✕</button>
+    </div>
+  `).join("");
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">📋 ${escapeHtml(tx("sp_plan_title"))} · ${escapeHtml(title)}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub">${escapeHtml(tx("sp_plan_sub"))}</div>
+      <div class="spending-plan-tpl-row">
+        <button type="button" class="chip" onclick="applySpendingPlanTemplate('trip')">✈️ ${escapeHtml(tx("sp_tpl_trip"))}</button>
+        <button type="button" class="chip" onclick="applySpendingPlanTemplate('home')">🏠 ${escapeHtml(tx("sp_tpl_home"))}</button>
+        <button type="button" class="chip" onclick="applySpendingPlanTemplate('event')">🎉 ${escapeHtml(tx("sp_tpl_event"))}</button>
+      </div>
+      <div id="spSummaryLine" class="security-pill ${diff < 0 ? "warn" : "info"}" style="font-size:12px;">
+        ${escapeHtml(tx("sp_assigned_lbl"))}: <strong>${formatMoney(assigned)}</strong> / ${formatMoney(d.budgetTotal)}
+      </div>
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        ${rowsHtml}
+      </div>
+      <button type="button" class="btn-outline block" onclick="addSpendingPlanRow()">+ ${escapeHtml(tx("sp_add_rubro_btn"))}</button>
+      <button type="button" class="btn-dark" onclick="saveSpendingPlan()">${t("save_btn")}</button>
+    </div>
+  `);
+}
+
+function updateSpendingPlanSummaryLine() {
+  const el = document.getElementById("spSummaryLine");
+  if (!el) return;
+  const assigned = spendingPlanDraft.rubros.reduce((s, r) => s + Math.max(0, Number(r.budget) || 0), 0);
+  const diff = spendingPlanDraft.budgetTotal - assigned;
+  el.className = `security-pill ${diff < 0 ? "warn" : "info"}`;
+  el.innerHTML = `${escapeHtml(tx("sp_assigned_lbl"))}: <strong>${formatMoney(assigned)}</strong> / ${formatMoney(spendingPlanDraft.budgetTotal)}`;
+}
+
+function applySpendingPlanTemplate(tplKey) {
+  const tpls = getSpendingPlanTemplates(spendingPlanDraft.budgetTotal);
+  if (!tpls[tplKey]) return;
+  spendingPlanDraft.rubros = tpls[tplKey];
+  renderSpendingPlanModalBody();
+}
+
+function addSpendingPlanRow() {
+  spendingPlanDraft.rubros.push({ id: uid("rub"), name: "", budget: 0 });
+  renderSpendingPlanModalBody();
+}
+
+function removeSpendingPlanRow(idx) {
+  spendingPlanDraft.rubros.splice(idx, 1);
+  renderSpendingPlanModalBody();
+}
+
+function saveSpendingPlan() {
+  const item = getUsageContainerItem(spendingPlanDraft.kind, spendingPlanDraft.itemId);
+  if (!item) return;
+  item.usageRubros = spendingPlanDraft.rubros
+    .map(r => ({ id: r.id || uid("rub"), name: String(r.name || "").trim(), budget: Math.max(0, Math.round(Number(r.budget) || 0)) }))
+    .filter(r => r.name.length > 0);
+  item.updatedAt = Date.now();
+  closeModal();
+  saveState(spendingPlanDraft.kind === "duo");
+  showQuickToast(tx("sp_saved_toast"));
+}
+
+/* --- Personal Savings Pocket "En uso" Mode (mirrors Duo Goal En uso) --- */
+function openPocketStartUsageModal(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  const saved = Math.max(0, Number(p.saved) || 0);
+  const target = Math.max(0, Number(p.target) || 0);
+  const earlyNote = target > 0 && saved < target
+    ? `<div class="security-pill info" style="font-size:12px;">${escapeHtml(tx("use_goal_early_note").replace("{saved}", formatMoney(saved)).replace("{target}", formatMoney(target)))}</div>`
+    : "";
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(p.icon || "🛡️")} ${escapeHtml(tx("duo_use_modal_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub">${escapeHtml(p.name)} · <strong>${formatMoney(saved)}</strong></div>
+      ${earlyNote}
+      <div class="row-sub" style="line-height:1.45;">${escapeHtml(tx("duo_use_modal_sub"))}</div>
+      <label class="field-label">${escapeHtml(tx("duo_use_days_lbl"))}</label>
+      <input id="pocketUseDaysInput" class="input" type="number" min="0" max="365" placeholder="${escapeHtml(tx("duo_use_days_ph"))}" value="${p.usageDays ? Number(p.usageDays) : ""}" />
+      <button type="button" class="btn-dark" onclick="confirmPocketStartUsage('${escapeHtml(p.id)}')">${escapeHtml(tx("duo_use_start_btn"))}</button>
+    </div>
+  `);
+}
+
+function confirmPocketStartUsage(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  const saved = Math.max(0, Number(p.saved) || 0);
+  if (saved <= 0) return;
+  const days = Math.max(0, Math.min(365, parseInt(document.getElementById("pocketUseDaysInput")?.value || "0", 10) || 0));
+  p.usageMode = "in_use";
+  p.usageBudgetTotal = saved;
+  p.usageDays = days;
+  if (!Array.isArray(p.usageExpenses)) p.usageExpenses = [];
+  if (!Number.isFinite(Number(p.usageMovedToPersonal))) p.usageMovedToPersonal = 0;
+  closeModal();
+  saveState();
+}
+
+function openPocketUsageExpenseModal(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  const stats = getPocketUsageStats(p);
+  const fundedAccs = (state.accounts || []).filter(a => (Number(a.balance) || 0) > 0);
+  const linkedMov = (state.movements || []).find(m => m && m.pocketId === p.id && m.toAccountId);
+  const preferredAccId = (linkedMov && fundedAccs.some(a => a.id === linkedMov.toAccountId))
+    ? linkedMov.toAccountId
+    : ((fundedAccs.find(a => isSavingsAccount(a)) || fundedAccs[0])?.id || "");
+  const accOpts = fundedAccs.map(a =>
+    `<option value="${escapeHtml(a.id)}" ${a.id === preferredAccId ? "selected" : ""}>${isSavingsAccount(a) ? "🐷 " : ""}${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
+  ).join("");
+  const rubros = Array.isArray(p.usageRubros) ? p.usageRubros : [];
+  const rubroSelectHtml = rubros.length
+    ? `
+      <label class="field-label">${escapeHtml(tx("sp_rubro_select_lbl"))}</label>
+      <select id="pocketUsageExpRubro" class="select">
+        <option value="">${escapeHtml(tx("sp_rubro_none"))}</option>
+        ${rubros.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${formatMoney(r.budget)})</option>`).join("")}
+      </select>
+    `
+    : "";
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(p.icon || "🛡️")} ${escapeHtml(tx("duo_use_exp_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
+        <span class="row-sub">${escapeHtml(p.name)}</span>
+        <strong style="color:var(--green);">${escapeHtml(tx("duo_use_avail_lbl"))}: ${formatMoney(stats.remaining)}</strong>
+      </div>
+      <input id="pocketUsageExpConcept" class="input" type="text" maxlength="80" placeholder="${escapeHtml(tx("duo_use_exp_concept_ph"))}" />
+      <input id="pocketUsageExpAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" oninput="syncPocketUsageExpensePreview('${escapeHtml(p.id)}')" />
+      ${rubroSelectHtml}
+      ${fundedAccs.length ? `
+        <label class="field-label">${escapeHtml(tx("duo_use_exp_acc_lbl"))}</label>
+        <select id="pocketUsageExpAcc" class="select">${accOpts}</select>
+      ` : ""}
+      <div id="pocketUsageExpNotice" class="security-pill ok" style="font-size:12px;">${escapeHtml(tx("duo_use_exp_covered_note"))}</div>
+      <div id="pocketUsageExpErr" class="row-sub hidden" style="color:var(--red);"></div>
+      <button type="button" class="btn-dark" onclick="confirmPocketUsageExpense('${escapeHtml(p.id)}')">${t("save_btn")}</button>
+    </div>
+  `);
+}
+
+function syncPocketUsageExpensePreview(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  const notice = document.getElementById("pocketUsageExpNotice");
+  if (!p || !notice) return;
+  const stats = getPocketUsageStats(p);
+  const amt = parseRawNumberInput(document.getElementById("pocketUsageExpAmt")?.value || "");
+  if (amt > stats.remaining) {
+    const extra = amt - stats.remaining;
+    notice.className = "security-pill warn";
+    notice.textContent = tx("duo_use_exp_excess_note").replace("{extra}", formatMoney(extra));
+  } else {
+    notice.className = "security-pill ok";
+    notice.textContent = tx("duo_use_exp_covered_note");
+  }
+}
+
+function confirmPocketUsageExpense(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  const concept = (document.getElementById("pocketUsageExpConcept")?.value || "").trim() || p.name;
+  const amt = parseRawNumberInput(document.getElementById("pocketUsageExpAmt")?.value || "");
+  if (!amt || amt <= 0) return;
+
+  const accId = document.getElementById("pocketUsageExpAcc")?.value || "";
+  const rubroId = document.getElementById("pocketUsageExpRubro")?.value || "";
+  const rubroObj = rubroId && Array.isArray(p.usageRubros) ? p.usageRubros.find(r => r.id === rubroId) : null;
+  const errEl = document.getElementById("pocketUsageExpErr");
+
+  if (accId) {
+    const acc = (state.accounts || []).find(a => a.id === accId);
+    const avail = Number(acc && acc.balance) || 0;
+    if (acc && amt > avail) {
+      if (errEl) {
+        errEl.textContent = tx("insufficient_balance_err").replace("{acc}", acc.name).replace("{bal}", formatMoney(avail));
+        errEl.classList.remove("hidden");
+      }
+      return;
+    }
+  }
+
+  const stats = getPocketUsageStats(p);
+  const coveredAmt = Math.min(amt, stats.remaining);
+  const excessAmt = Math.max(0, amt - stats.remaining);
+  const expId = uid("pexp");
+  const now = new Date();
+  const day = now.getDate();
+  const dateLabel = `${day} ${t("months")[state.selectedMonth].slice(0, 3).toLowerCase()}`;
+  const accObj = accId ? (state.accounts || []).find(a => a.id === accId) : null;
+
+  if (!Array.isArray(p.usageExpenses)) p.usageExpenses = [];
+  p.usageExpenses.unshift({
+    id: expId,
+    title: concept,
+    amount: amt,
+    coveredAmt,
+    excessAmt,
+    rubroId: rubroObj ? rubroObj.id : "",
+    rubroName: rubroObj ? rubroObj.name : "",
+    accountId: accId,
+    accountName: accObj ? accObj.name : "",
+    dateLabel,
+    createdAt: Date.now()
+  });
+
+  if (accId) {
+    if (coveredAmt > 0) {
+      applyAccountDelta(accId, -coveredAmt);
+      state.movements.unshift({
+        id: uid("mov"),
+        type: "transfer",
+        title: `${p.icon || "🛡️"} ${p.name} · ${concept}`,
+        amount: coveredAmt,
+        actualDeducted: coveredAmt,
+        year: state.year,
+        month: state.selectedMonth,
+        period: state.periodFrequency === "monthly" ? "q1" : state.period,
+        day,
+        accountId: accId,
+        toAccountId: "",
+        categoryId: "",
+        pocketId: p.id,
+        pocketExpenseId: expId,
+        isPocketUsageExpense: true
+      });
+    }
+    if (excessAmt > 0) {
+      applyAccountDelta(accId, -excessAmt);
+      state.movements.unshift({
+        id: uid("mov"),
+        type: "expense",
+        title: `${p.icon || "🛡️"} ${concept} (${tx("duo_use_extra_tag")})`,
+        amount: excessAmt,
+        actualDeducted: excessAmt,
+        year: state.year,
+        month: state.selectedMonth,
+        period: state.periodFrequency === "monthly" ? "q1" : state.period,
+        day,
+        accountId: accId,
+        categoryId: "",
+        pocketId: p.id,
+        pocketExpenseId: expId
+      });
+    }
+  }
+
+  closeModal();
+  saveState();
+  showQuickToast(tx("duo_use_exp_saved_toast").replace("{name}", p.name));
+}
+
+function deletePocketUsageExpense(pocketId, expId, e) {
+  if (e) e.stopPropagation();
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p || !Array.isArray(p.usageExpenses)) return;
+  p.usageExpenses = p.usageExpenses.filter(x => x.id !== expId);
+  const linked = (state.movements || []).filter(m => m && m.pocketExpenseId === expId);
+  linked.forEach((m) => {
+    const refund = Number(m.actualDeducted) || Number(m.amount) || 0;
+    if (m.accountId && refund > 0) applyAccountDelta(m.accountId, refund);
+  });
+  state.movements = (state.movements || []).filter(m => !m || m.pocketExpenseId !== expId);
+  saveState();
+  showQuickToast(tx("duo_use_exp_deleted_toast"));
+}
+
+function openPocketToPersonalModal(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  const stats = getPocketUsageStats(p);
+  const fundedSavings = (state.accounts || []).filter(a => isSavingsAccount(a) && (Number(a.balance) || 0) > 0);
+  const linkedMov = (state.movements || []).find(m => m && m.pocketId === p.id && m.toAccountId);
+  const preferredFromId = (linkedMov && fundedSavings.some(a => a.id === linkedMov.toAccountId))
+    ? linkedMov.toAccountId
+    : (fundedSavings[0]?.id || "");
+  const opAccs = (state.accounts || []).filter(a => !isSavingsAccount(a));
+  const destList = opAccs.length ? opAccs : (state.accounts || []);
+  const fromOpts = fundedSavings.map(a =>
+    `<option value="${escapeHtml(a.id)}" ${a.id === preferredFromId ? "selected" : ""}>🐷 ${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
+  ).join("");
+  const toOpts = destList.map(a =>
+    `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
+  ).join("");
+
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(p.icon || "🛡️")} ${escapeHtml(tx("duo_use_personal_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub">${escapeHtml(p.name)} · ${escapeHtml(tx("duo_use_avail_lbl"))}: <strong>${formatMoney(stats.remaining)}</strong></div>
+      <input id="pocketToPersonalAmt" class="input" type="text" inputmode="text" data-money-input="1" value="${stats.remaining}" />
+      ${fundedSavings.length ? `
+        <label class="field-label">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
+        <select id="pocketToPersonalFromAcc" class="select">${fromOpts}</select>
+      ` : ""}
+      ${destList.length ? `
+        <label class="field-label">${escapeHtml(tx("purpose_to_acc_lbl"))}</label>
+        <select id="pocketToPersonalToAcc" class="select">${toOpts}</select>
+      ` : ""}
+      <div id="pocketToPersonalErr" class="row-sub hidden" style="color:var(--red);"></div>
+      <button type="button" class="btn-dark" onclick="confirmPocketToPersonal('${escapeHtml(p.id)}')">${t("save_btn")}</button>
+    </div>
+  `);
+}
+
+function confirmPocketToPersonal(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  const stats = getPocketUsageStats(p);
+  const amount = parseRawNumberInput(document.getElementById("pocketToPersonalAmt")?.value || "");
+  const errEl = document.getElementById("pocketToPersonalErr");
+  if (!amount || amount <= 0 || amount > stats.remaining) {
+    if (errEl) {
+      errEl.textContent = tx("duo_goal_withdraw_err");
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+  const fromAccId = document.getElementById("pocketToPersonalFromAcc")?.value || "";
+  const toAccId = document.getElementById("pocketToPersonalToAcc")?.value || "";
+  if (fromAccId && toAccId && fromAccId === toAccId) {
+    if (errEl) {
+      errEl.textContent = tx("same_account_err");
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+  p.usageMovedToPersonal = (Number(p.usageMovedToPersonal) || 0) + amount;
+  let actualMoved = amount;
+  if (fromAccId) actualMoved = deductFromAccountSafe(fromAccId, amount).actualDeducted;
+  if (toAccId) applyAccountDelta(toAccId, fromAccId ? actualMoved : amount);
+  state.movements.unshift({
+    id: uid("mov"),
+    type: "transfer",
+    title: `${tx("withdrawal_history_prefix")} · ${p.icon || "🛡️"} ${p.name}`,
+    amount,
+    actualDeducted: fromAccId ? actualMoved : amount,
+    year: state.year,
+    month: state.selectedMonth,
+    period: state.periodFrequency === "monthly" ? "q1" : state.period,
+    day: new Date().getDate(),
+    accountId: fromAccId,
+    toAccountId: toAccId,
+    categoryId: "",
+    pocketId: p.id,
+    isNeutralWithdrawal: true
+  });
+  closeModal();
+  saveState();
+  showQuickToast(tx("duo_use_personal_toast").replace("{amt}", formatMoney(amount)));
+}
+
+function openPocketCloseModal(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  const stats = getPocketUsageStats(p);
+  const others = (state.savingsPockets || []).filter(x => x.id !== p.id && !x.completed);
+  const otherOpts = others.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.icon || "🛡️")} ${escapeHtml(x.name)}</option>`).join("");
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(p.icon || "🛡️")} ${escapeHtml(tx("duo_use_close_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="card-box" style="padding:12px; margin:0;">
+        <div style="font-size:14px; font-weight:700; color:var(--ink); margin-bottom:4px;">${escapeHtml(p.name)}</div>
+        <div class="row-sub">${escapeHtml(tx("duo_use_close_summary").replace("{spent}", formatMoney(stats.spent)).replace("{n}", String(stats.expenses.length)))}</div>
+      </div>
+      ${stats.remaining > 0 ? `
+        <div class="security-pill info" style="font-size:12.5px;">${escapeHtml(tx("duo_use_close_leftover").replace("{rem}", formatMoney(stats.remaining)))}</div>
+        <button type="button" class="btn-outline block" onclick="openPocketToPersonalModal('${escapeHtml(p.id)}')">${escapeHtml(tx("duo_use_to_personal_btn"))}</button>
+        ${others.length ? `
+          <label class="field-label">${escapeHtml(tx("duo_use_move_other_lbl"))}</label>
+          <select id="pocketMoveOtherSel" class="select">${otherOpts}</select>
+          <button type="button" class="btn-outline block" onclick="movePocketRemainingToOther('${escapeHtml(p.id)}')">${escapeHtml(tx("duo_use_move_other_btn"))}</button>
+        ` : ""}
+      ` : ""}
+      <button type="button" class="btn-dark" onclick="confirmPocketClose('${escapeHtml(p.id)}')">${escapeHtml(tx("duo_use_finish_btn"))}</button>
+    </div>
+  `);
+}
+
+function movePocketRemainingToOther(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  const targetId = document.getElementById("pocketMoveOtherSel")?.value || "";
+  const targetPocket = (state.savingsPockets || []).find(x => x.id === targetId);
+  if (!p || !targetPocket) return;
+  const stats = getPocketUsageStats(p);
+  if (stats.remaining <= 0) return;
+  p.usageMovedToPersonal = (Number(p.usageMovedToPersonal) || 0) + stats.remaining;
+  p.completed = true;
+  p.usageMode = "closed";
+  targetPocket.saved = (Number(targetPocket.saved) || 0) + stats.remaining;
+  closeModal();
+  saveState();
+  showQuickToast(tx("duo_use_move_other_toast").replace("{name}", targetPocket.name));
+}
+
+function confirmPocketClose(pocketId) {
+  const p = (state.savingsPockets || []).find(x => x.id === pocketId);
+  if (!p) return;
+  p.completed = true;
+  p.usageMode = "closed";
+  closeModal();
+  saveState();
   showQuickToast(tx("duo_use_finished_toast"));
 }
 
@@ -5381,7 +5972,35 @@ const SETTINGS_EXTRA_I18N = {
     capy_debt_calm: "🟢 Al día con tus cuotas este mes",
     capy_debt_warn: "🟡 Tienes cuotas pendientes este mes",
     capy_debt_over: "🔴 Cuota vencida · Prioriza este pago",
-    capy_mkt_start: "💛 Lista para empezar",
+    capy_mkt_start: "🛒 Nada por comprar todavía",
+    boot_tagline: "Tu plata en calma",
+    capy_res_empty: "👋 Sin movimientos aún · Registra tu primer ingreso",
+    capy_ann_empty: "📊 Sin actividad en {year} · Empieza registrando un movimiento",
+    use_goal_early_btn: "🔓 Usar ahorro",
+    use_goal_early_note: "Llevas {saved} de {target}. Puedes usar lo que ya ahorraste sin afectar tu presupuesto del mes.",
+    sp_plan_title: "Plan de gasto",
+    sp_plan_cta: "Planear cómo gastarlo",
+    sp_plan_edit_btn: "Editar",
+    sp_plan_sub: "Divide el dinero ahorrado en rubros (opcional) para llevar el control al gastarlo.",
+    sp_assigned_lbl: "Asignado",
+    sp_rubro_name_ph: "Ej. Hospedaje, Comida...",
+    sp_add_rubro_btn: "Agregar rubro",
+    sp_saved_toast: "📋 Plan de gasto guardado",
+    sp_rubro_select_lbl: "Rubro del plan (opcional)",
+    sp_rubro_none: "Sin rubro específico",
+    sp_tpl_trip: "Viaje",
+    sp_tpl_home: "Hogar",
+    sp_tpl_event: "Evento",
+    sp_tpl_lodging: "🏨 Hospedaje",
+    sp_tpl_transport: "✈️ Transporte",
+    sp_tpl_food: "🍽️ Comida",
+    sp_tpl_extras: "🎟️ Tours y extras",
+    sp_tpl_materials: "🧱 Materiales",
+    sp_tpl_labor: "🛠️ Mano de obra",
+    sp_tpl_decor: "🛋️ Decoración",
+    sp_tpl_venue_food: "🍽️ Lugar y comida",
+    sp_tpl_music_photo: "🎶 Música y fotos",
+    sp_tpl_details: "🎁 Detalles",
     capy_mkt_prog: "🟢 Comprando juntos · Faltan {n}",
     capy_mkt_done: "🎉 ¡Mercado completo!",
     capy_duo_start: "💛 Buen comienzo · Cada aporte cuenta",
@@ -5945,7 +6564,35 @@ const SETTINGS_EXTRA_I18N = {
     capy_debt_calm: "🟢 On track with payments this month",
     capy_debt_warn: "🟡 Payments pending this month",
     capy_debt_over: "🔴 Overdue payment · Prioritize this",
-    capy_mkt_start: "💛 Ready to start shopping",
+    capy_mkt_start: "🛒 Nothing to buy yet",
+    boot_tagline: "Your money at ease",
+    capy_res_empty: "👋 No activity yet · Log your first income",
+    capy_ann_empty: "📊 No activity in {year} · Start by logging a movement",
+    use_goal_early_btn: "🔓 Use savings",
+    use_goal_early_note: "You have {saved} of {target}. You can use what you already saved without affecting your monthly budget.",
+    sp_plan_title: "Spending plan",
+    sp_plan_cta: "Plan how to spend it",
+    sp_plan_edit_btn: "Edit",
+    sp_plan_sub: "Split your saved money into items (optional) to track how you spend it.",
+    sp_assigned_lbl: "Assigned",
+    sp_rubro_name_ph: "e.g. Lodging, Food...",
+    sp_add_rubro_btn: "Add item",
+    sp_saved_toast: "📋 Spending plan saved",
+    sp_rubro_select_lbl: "Plan item (optional)",
+    sp_rubro_none: "No specific item",
+    sp_tpl_trip: "Trip",
+    sp_tpl_home: "Home",
+    sp_tpl_event: "Event",
+    sp_tpl_lodging: "🏨 Lodging",
+    sp_tpl_transport: "✈️ Transport",
+    sp_tpl_food: "🍽️ Food",
+    sp_tpl_extras: "🎟️ Tours & extras",
+    sp_tpl_materials: "🧱 Materials",
+    sp_tpl_labor: "🛠️ Labor",
+    sp_tpl_decor: "🛋️ Decor",
+    sp_tpl_venue_food: "🍽️ Venue & food",
+    sp_tpl_music_photo: "🎶 Music & photo",
+    sp_tpl_details: "🎁 Details",
     capy_mkt_prog: "🟢 Shopping together · {n} left",
     capy_mkt_done: "🎉 Grocery list complete!",
     capy_duo_start: "💛 Great start · Every bit counts",
@@ -6509,7 +7156,35 @@ const SETTINGS_EXTRA_I18N = {
     capy_debt_calm: "🟢 Em dia com as parcelas do mês",
     capy_debt_warn: "🟡 Você tem parcelas pendentes neste mês",
     capy_debt_over: "🔴 Parcela vencida · Priorize este pagamento",
-    capy_mkt_start: "💛 Lista pronta para começar",
+    capy_mkt_start: "🛒 Nada para comprar ainda",
+    boot_tagline: "Seu dinheiro em paz",
+    capy_res_empty: "👋 Sem movimentos ainda · Registre sua primeira renda",
+    capy_ann_empty: "📊 Sem atividade em {year} · Comece registrando um movimento",
+    use_goal_early_btn: "🔓 Usar poupança",
+    use_goal_early_note: "Você já tem {saved} de {target}. Pode usar o que economizou sem afetar o orçamento do mês.",
+    sp_plan_title: "Plano de gasto",
+    sp_plan_cta: "Planejar como gastar",
+    sp_plan_edit_btn: "Editar",
+    sp_plan_sub: "Divida o valor economizado em itens (opcional) para acompanhar cada gasto.",
+    sp_assigned_lbl: "Alocado",
+    sp_rubro_name_ph: "Ex. Hospedagem, Comida...",
+    sp_add_rubro_btn: "Adicionar item",
+    sp_saved_toast: "📋 Plano de gasto salvo",
+    sp_rubro_select_lbl: "Item do plano (opcional)",
+    sp_rubro_none: "Sem item específico",
+    sp_tpl_trip: "Viagem",
+    sp_tpl_home: "Casa",
+    sp_tpl_event: "Evento",
+    sp_tpl_lodging: "🏨 Hospedagem",
+    sp_tpl_transport: "✈️ Transporte",
+    sp_tpl_food: "🍽️ Alimentação",
+    sp_tpl_extras: "🎟️ Passeios e extras",
+    sp_tpl_materials: "🧱 Materiais",
+    sp_tpl_labor: "🛠️ Mão de obra",
+    sp_tpl_decor: "🛋️ Decoração",
+    sp_tpl_venue_food: "🍽️ Local e comida",
+    sp_tpl_music_photo: "🎶 Música e fotos",
+    sp_tpl_details: "🎁 Detalhes",
     capy_mkt_prog: "🟢 Comprando juntos · Faltam {n}",
     capy_mkt_done: "🎉 Mercado completo!",
     capy_duo_start: "💛 Bom começo · Cada aporte conta",
@@ -7073,7 +7748,35 @@ const SETTINGS_EXTRA_I18N = {
     capy_debt_calm: "🟢 今月の返済は順調です",
     capy_debt_warn: "🟡 今月の返済が予定されています",
     capy_debt_over: "🔴 延滞中の支払いがあります",
-    capy_mkt_start: "💛 買い物リスト準備OK",
+    capy_mkt_start: "🛒 まだ買うものはありません",
+    boot_tagline: "お金を、おだやかに",
+    capy_res_empty: "👋 まだ記録がありません · 最初の収入を登録しましょう",
+    capy_ann_empty: "📊 {year}年の記録はまだありません · 最初の記録を始めましょう",
+    use_goal_early_btn: "🔓 貯蓄を使う",
+    use_goal_early_note: "{target}のうち{saved}貯まっています。毎月の予算に影響せずに使えます。",
+    sp_plan_title: "使い道プラン",
+    sp_plan_cta: "使い道を計画する",
+    sp_plan_edit_btn: "編集",
+    sp_plan_sub: "貯めたお金を項目ごとに分けて（任意）、使い道を管理できます。",
+    sp_assigned_lbl: "配分済み",
+    sp_rubro_name_ph: "例: 宿泊、食事...",
+    sp_add_rubro_btn: "項目を追加",
+    sp_saved_toast: "📋 使い道プランを保存しました",
+    sp_rubro_select_lbl: "プラン項目（任意）",
+    sp_rubro_none: "指定なし",
+    sp_tpl_trip: "旅行",
+    sp_tpl_home: "住まい",
+    sp_tpl_event: "イベント",
+    sp_tpl_lodging: "🏨 宿泊",
+    sp_tpl_transport: "✈️ 交通",
+    sp_tpl_food: "🍽️ 食事",
+    sp_tpl_extras: "🎟️ 観光・その他",
+    sp_tpl_materials: "🧱 材料",
+    sp_tpl_labor: "🛠️ 工事費",
+    sp_tpl_decor: "🛋️ インテリア",
+    sp_tpl_venue_food: "🍽️ 会場・食事",
+    sp_tpl_music_photo: "🎶 音楽・写真",
+    sp_tpl_details: "🎁 小物・準備",
     capy_mkt_prog: "🟢 一緒にお買い物 · 残り {n} 件",
     capy_mkt_done: "🎉 買い物リスト完了！",
     capy_duo_start: "💛 いいスタート · コツコツ積み上げよう",
@@ -8888,7 +9591,10 @@ function renderResumen() {
 
     let resMood = "calm";
     let resLabel = tx("capy_res_calm");
-    if ((slInfo && slInfo.saldoLibre < 0) || (spendBudget > 0 && expense > spendBudget)) {
+    if (totalInflow === 0 && expense === 0 && savedCycle === 0) {
+      resMood = "warn";
+      resLabel = tx("capy_res_empty");
+    } else if ((slInfo && slInfo.saldoLibre < 0) || (spendBudget > 0 && expense > spendBudget)) {
       resMood = "over";
       resLabel = tx("capy_res_over");
     } else if (spendBudget > 0 && spendPct >= 80) {
@@ -9917,7 +10623,7 @@ function renderDuo() {
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:12.5px;">
                 <div style="min-width:0; flex:1;">
                   <div style="font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ex.title)}</div>
-                  <div style="font-size:11px; color:var(--ink-soft);">${escapeHtml(ex.payer)}${ex.accountName ? ` · ${escapeHtml(ex.accountName)}` : ""}${ex.dateLabel ? ` · ${escapeHtml(ex.dateLabel)}` : ""}</div>
+                  <div style="font-size:11px; color:var(--ink-soft);">${ex.rubroName ? `📋 ${escapeHtml(ex.rubroName)} · ` : ""}${escapeHtml(ex.payer)}${ex.accountName ? ` · ${escapeHtml(ex.accountName)}` : ""}${ex.dateLabel ? ` · ${escapeHtml(ex.dateLabel)}` : ""}</div>
                 </div>
                 <strong style="color:var(--ink); white-space:nowrap;">-${formatMoney(ex.amount)}</strong>
                 <button type="button" class="wish-del-btn" aria-label="Eliminar" onclick="deleteDuoGoalExpense('${escapeHtml(g.id)}', '${escapeHtml(ex.id)}', event)">✕</button>
@@ -9948,6 +10654,7 @@ function renderDuo() {
               ${perDayHtml}
               ${whoPaidHtml}
             </div>
+            ${renderSpendingPlanHtml("duo", g, stats)}
             ${recentExpHtml}
             <div class="duo-goal-actions">
               <button type="button" class="pocket-btn primary" style="white-space:nowrap; font-size:11.5px; padding:7px 6px;" onclick="event.stopPropagation(); openDuoGoalExpenseModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_add_exp_btn"))}</button>
@@ -9995,7 +10702,7 @@ function renderDuo() {
         milestoneHtml = `<span class="duo-milestone-pill mid">${escapeHtml(tx("duo_goal_ms_25"))}</span>`;
       }
 
-      // Optional per-person pace plan based on targetDate and cycle mode
+      // Optional per-person pace plan based on targetDate and cycle mode (singular/plural aware)
       let paceHtml = "";
       if (g.targetDate && remaining > 0 && !g.completed) {
         const dueTs = Date.parse(`${g.targetDate}T12:00:00`);
@@ -10005,11 +10712,19 @@ function renderDuo() {
           if (state.periodFrequency !== "monthly") {
             const cycles = Math.max(1, Math.ceil(daysLeft / 15));
             const perCycle = Math.ceil(perPersonRemaining / cycles);
-            paceHtml = `<div class="pocket-plan-hint">🗓 ${escapeHtml(tx("duo_goal_pace_biweekly").replace("{amt}", formatMoney(perCycle)).replace("{n}", String(cycles)))}</div>`;
+            const rawPace = tx("duo_goal_pace_biweekly").replace("{amt}", formatMoney(perCycle)).replace("{n}", String(cycles));
+            const fixedPace = cycles === 1
+              ? rawPace.replace(/\b1 quincenas\b/i, "1 quincena").replace(/\b1 biweekly cycles\b/i, "1 biweekly cycle").replace(/\b1 quinzenas\b/i, "1 quinzena")
+              : rawPace;
+            paceHtml = `<div class="duo-goal-rhythm-pill"><span>🤝 ${escapeHtml(fixedPace)}</span></div>`;
           } else {
             const monthsLeft = Math.max(1, Math.ceil(daysLeft / 30));
             const perMonth = Math.ceil(perPersonRemaining / monthsLeft);
-            paceHtml = `<div class="pocket-plan-hint">🗓 ${escapeHtml(tx("duo_goal_pace_monthly").replace("{amt}", formatMoney(perMonth)).replace("{n}", String(monthsLeft)))}</div>`;
+            const rawPace = tx("duo_goal_pace_monthly").replace("{amt}", formatMoney(perMonth)).replace("{n}", String(monthsLeft));
+            const fixedPace = monthsLeft === 1
+              ? rawPace.replace(/\b1 meses\b/i, "1 mes").replace(/\b1 months\b/i, "1 month")
+              : rawPace;
+            paceHtml = `<div class="duo-goal-rhythm-pill"><span>🤝 ${escapeHtml(fixedPace)}</span></div>`;
           }
         }
       }
@@ -10024,14 +10739,15 @@ function renderDuo() {
         `
         : (remaining > 0 ? `<div class="duo-split-legend">${escapeHtml(tx("duo_goal_remaining").replace("{amt}", formatMoney(remaining)))}</div>` : "");
 
-      const canUseGoal = pct >= 100 && target > 0 && !g.completed;
+      const canUseGoal = saved > 0 && !g.completed;
+      const reachedFull = pct >= 100 && target > 0;
       const quickAmt = Number(g.quickAmount) || 0;
-      const quickBtnHtml = quickAmt > 0 && !g.completed && !canUseGoal
+      const quickBtnHtml = quickAmt > 0 && !g.completed && !reachedFull
         ? `<button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}', ${quickAmt})">⚡ +${formatMoney(quickAmt)}</button>`
         : "";
 
       return `
-        <div class="duo-goal-card ${g.completed || pct >= 100 ? "completed" : ""}">
+        <div class="duo-goal-card ${g.completed || reachedFull ? "completed" : ""}">
           <div class="duo-goal-top">
             <div class="duo-goal-id" onclick="openGoalModal('${escapeHtml(g.id)}')">
               <div class="duo-goal-ico" aria-hidden="true">${escapeHtml(g.icon || "🎯")}</div>
@@ -10040,7 +10756,7 @@ function renderDuo() {
                 <div class="pocket-meta"><strong>${formatMoney(saved)}</strong> / ${formatMoney(target)}</div>
               </div>
             </div>
-            <span class="pocket-pct">${pct}%</span>
+            <span class="duo-goal-pct-pill">${pct}%</span>
           </div>
           ${milestoneHtml}
           <div class="duo-split-track">
@@ -10050,9 +10766,9 @@ function renderDuo() {
           ${legendHtml}
           ${paceHtml}
           <div class="duo-goal-actions">
-            ${canUseGoal ? `<button type="button" class="pocket-btn primary" onclick="event.stopPropagation(); openDuoStartUsageModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_use_goal_btn"))}</button>` : ""}
+            ${canUseGoal ? `<button type="button" class="pocket-btn ${reachedFull ? "primary" : ""}" onclick="event.stopPropagation(); openDuoStartUsageModal('${escapeHtml(g.id)}')">${escapeHtml(tx(reachedFull ? "duo_use_goal_btn" : "use_goal_early_btn"))}</button>` : ""}
             ${quickBtnHtml}
-            ${!g.completed ? `<button type="button" class="pocket-btn ${quickBtnHtml || canUseGoal ? "" : "primary"}" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_contrib_btn"))}</button>` : ""}
+            ${!g.completed ? `<button type="button" class="pocket-btn ${quickBtnHtml || reachedFull ? "" : "primary"}" onclick="event.stopPropagation(); openContributeModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_contrib_btn"))}</button>` : ""}
             ${!g.completed ? `<button type="button" class="pocket-btn" ${saved <= 0 ? 'disabled style="opacity:0.45; cursor:not-allowed;"' : ""} onclick="event.stopPropagation(); openDuoWithdrawModal('${escapeHtml(g.id)}')">${escapeHtml(tx("duo_goal_withdraw_btn"))}</button>` : ""}
           </div>
         </div>
@@ -10313,18 +11029,23 @@ function renderAnual() {
   const totalSavings = computeNetSavings(scopedMovs);
   const netVal = incTotal - expTotal;
 
-  document.getElementById("annualNetBalance").textContent = `${netVal >= 0 ? "+" : "-"}${formatMoney(Math.abs(netVal))}`;
-  document.getElementById("annualIncome").textContent = `+${formatMoney(incTotal)}`;
+  document.getElementById("annualNetBalance").textContent = netVal === 0
+    ? formatMoney(0)
+    : `${netVal > 0 ? "+" : "-"}${formatMoney(Math.abs(netVal))}`;
+  document.getElementById("annualIncome").textContent = incTotal > 0 ? `+${formatMoney(incTotal)}` : formatMoney(0);
   document.getElementById("annualExpense").textContent = `${expTotal > 0 ? "-" : ""}${formatMoney(expTotal)}`;
   document.getElementById("annualSavings").textContent = formatMoney(totalSavings);
 
-  // v3.7.0: Reactive Capibara Medallón vivo on Reportes (Anual / Mensual) hero card
+  // v3.7.0 / v3.8.0: Reactive Capibara Medallón vivo on Reportes (Anual / Mensual) hero card
   try {
     const expRatio = incTotal > 0 ? (expTotal / incTotal) : 0;
     const savRatio = incTotal > 0 ? (totalSavings / incTotal) : 0;
     let annMood = "calm";
     let annLabel = tx("capy_ann_calm");
-    if (netVal < 0) {
+    if (incTotal === 0 && expTotal === 0 && totalSavings === 0) {
+      annMood = "warn";
+      annLabel = tx("capy_ann_empty").replace("{year}", String(state.year));
+    } else if (netVal < 0) {
       annMood = "over";
       annLabel = tx("capy_ann_over");
     } else if (incTotal > 0 && expRatio >= 0.9) {
@@ -12633,6 +13354,52 @@ function renderSavingsPockets() {
     ? `
       <div class="pockets-grid">
         ${pockets.map((p) => {
+          if (p.usageMode === "in_use" && !p.completed) {
+            const stats = getPocketUsageStats(p);
+            const remPct = stats.budgetTotal > 0 ? Math.min(100, Math.max(0, Math.round((stats.remaining / stats.budgetTotal) * 100))) : 0;
+            const perDayHtml = Number(p.usageDays) > 0
+              ? `<div style="padding:7px 9px; border-radius:10px; background:var(--surface-muted); border:1px solid var(--line); font-size:12px; display:flex; justify-content:space-between;"><span>${escapeHtml(tx("duo_use_per_day_lbl").replace("{n}", String(p.usageDays)))}</span><strong>${formatMoney(Math.round(stats.remaining / Math.max(1, Number(p.usageDays))))}</strong></div>`
+              : "";
+            const recentExpHtml = stats.expenses.length
+              ? `<div style="display:flex; flex-direction:column; gap:4px; margin-top:2px;">${stats.expenses.slice(0, 3).map((ex) => `
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:12.5px;">
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ex.title)}</div>
+                      <div style="font-size:11px; color:var(--ink-soft);">${ex.rubroName ? `📋 ${escapeHtml(ex.rubroName)} · ` : ""}${ex.accountName ? `${escapeHtml(ex.accountName)}` : ""}${ex.dateLabel ? `${ex.accountName ? " · " : ""}${escapeHtml(ex.dateLabel)}` : ""}</div>
+                    </div>
+                    <strong style="color:var(--ink); white-space:nowrap;">-${formatMoney(ex.amount)}</strong>
+                    <button type="button" class="wish-del-btn" aria-label="Eliminar" onclick="deletePocketUsageExpense('${escapeHtml(p.id)}', '${escapeHtml(ex.id)}', event)">✕</button>
+                  </div>
+                `).join("")}</div>`
+              : "";
+            return `
+              <div class="pocket-card" style="border-color:rgba(16,185,129,0.42);">
+                <div class="pocket-top">
+                  <div class="pocket-id" onclick="openPocketModal('${escapeHtml(p.id)}')">
+                    <div class="pocket-ico" aria-hidden="true">${escapeHtml(p.icon || "🛡️")}</div>
+                    <div style="min-width:0;">
+                      <div class="pocket-name">${escapeHtml(p.name)}</div>
+                      <div class="pocket-meta">${escapeHtml(tx("duo_use_spent_lbl"))}: <strong>${formatMoney(stats.spent)}</strong> / ${formatMoney(stats.budgetTotal)}</div>
+                    </div>
+                  </div>
+                  <span class="duo-milestone-pill" style="margin:0;">${escapeHtml(tx("duo_in_use_badge"))}</span>
+                </div>
+                <div style="display:flex; align-items:baseline; justify-content:space-between; margin:2px 0;">
+                  <span style="font-size:12px; color:var(--ink-soft);">${escapeHtml(tx("duo_use_avail_lbl"))}</span>
+                  <strong style="font-size:16px; color:var(--green);">${formatMoney(stats.remaining)}</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill ok" style="width:${remPct}%"></div></div>
+                ${perDayHtml}
+                ${renderSpendingPlanHtml("pocket", p, stats)}
+                ${recentExpHtml}
+                <div class="pocket-actions">
+                  <button type="button" class="pocket-btn primary" onclick="openPocketUsageExpenseModal('${escapeHtml(p.id)}')">${escapeHtml(tx("duo_use_add_exp_btn"))}</button>
+                  ${stats.remaining > 0 ? `<button type="button" class="pocket-btn" onclick="openPocketToPersonalModal('${escapeHtml(p.id)}')">${escapeHtml(tx("duo_use_personal_btn"))}</button>` : ""}
+                  <button type="button" class="pocket-btn" onclick="openPocketCloseModal('${escapeHtml(p.id)}')">${escapeHtml(tx("duo_use_close_btn"))}</button>
+                </div>
+              </div>
+            `;
+          }
           const plan = (window.CompiPlanningV31 && typeof window.CompiPlanningV31.computePocketPlan === "function")
             ? window.CompiPlanningV31.computePocketPlan(p, state.periodFrequency, new Date())
             : {
@@ -12654,7 +13421,8 @@ function renderSavingsPockets() {
           const milestonesHtml = plan.target > 0 && plan.milestones.length
             ? `<div class="pocket-milestones">${plan.milestones.map((ms) => `<span class="pocket-ms-pill ${ms.reached ? "reached" : ""}">${ms.pct}%</span>`).join("")}</div>`
             : "";
-          const quickQuotaBtn = !plan.completed && plan.perCycle > 0
+          const canUsePocket = plan.saved > 0 && !p.completed;
+          const quickQuotaBtn = !plan.completed && !p.completed && plan.perCycle > 0
             ? `<button type="button" class="pocket-btn quota" onclick="quickDepositPocketQuota('${escapeHtml(p.id)}', ${plan.perCycle})">${escapeHtml(tx("pockets_quick_quota_btn").replace("{amt}", formatMoney(plan.perCycle)))}</button>`
             : "";
           return `
@@ -12667,18 +13435,19 @@ function renderSavingsPockets() {
                     <div class="pocket-meta">${metaLine}${escapeHtml(daysMeta)}</div>
                   </div>
                 </div>
-                ${plan.completed
+                ${plan.completed || p.completed
                   ? `<span class="pocket-done-badge">🏆 ${escapeHtml(tx("pockets_done_badge"))}</span>`
                   : `<span class="pocket-pct">${plan.target > 0 ? `${plan.pct}%` : ""}</span>`
                 }
               </div>
               ${plan.target > 0 ? `<div class="bar-track"><div class="bar-fill ok" style="width:${plan.pct}%"></div></div>` : ""}
               ${milestonesHtml}
-              ${paceHint && !plan.completed ? `<div class="pocket-plan-hint">${escapeHtml(paceHint)}</div>` : ""}
+              ${paceHint && !plan.completed && !p.completed ? `<div class="pocket-plan-hint">${escapeHtml(paceHint)}</div>` : ""}
               <div class="pocket-actions">
+                ${canUsePocket ? `<button type="button" class="pocket-btn ${plan.completed ? "primary" : ""}" onclick="openPocketStartUsageModal('${escapeHtml(p.id)}')">${escapeHtml(tx(plan.completed ? "duo_use_goal_btn" : "use_goal_early_btn"))}</button>` : ""}
                 ${quickQuotaBtn}
-                <button type="button" class="pocket-btn primary" onclick="openPocketTransferModal('${escapeHtml(p.id)}', 'deposit')">${escapeHtml(tx("pockets_deposit_btn"))}</button>
-                <button type="button" class="pocket-btn" ${plan.saved <= 0 ? "disabled style=\"opacity:0.45; cursor:not-allowed;\"" : ""} onclick="openPocketTransferModal('${escapeHtml(p.id)}', 'withdraw')">${escapeHtml(tx("pockets_withdraw_btn"))}</button>
+                ${!p.completed ? `<button type="button" class="pocket-btn ${plan.completed ? "" : "primary"}" onclick="openPocketTransferModal('${escapeHtml(p.id)}', 'deposit')">${escapeHtml(tx("pockets_deposit_btn"))}</button>` : ""}
+                ${!p.completed ? `<button type="button" class="pocket-btn" ${plan.saved <= 0 ? "disabled style=\"opacity:0.45; cursor:not-allowed;\"" : ""} onclick="openPocketTransferModal('${escapeHtml(p.id)}', 'withdraw')">${escapeHtml(tx("pockets_withdraw_btn"))}</button>` : ""}
               </div>
             </div>
           `;
@@ -12789,7 +13558,11 @@ function deletePocket(pocketId) {
     `);
     return;
   }
+  state.movements = (state.movements || []).filter(m => !(m && m.type === "saving" && m.pocketId === pocketId));
   state.savingsPockets = state.savingsPockets.filter((x) => x.id !== pocketId);
+  if (computeNetSavings(state.movements.filter(matchesCurrentPeriod)) <= 0 && state.monthlyChallengeProgress) {
+    state.monthlyChallengeProgress.payFirst = 0;
+  }
   closeModal();
   saveState();
 }
@@ -12819,6 +13592,7 @@ function confirmDeletePocketWithRefund(pocketId) {
       isNeutralWithdrawal: true
     });
   }
+  state.movements = (state.movements || []).filter(m => !(m && m.type === "saving" && m.pocketId === pocketId));
   state.savingsPockets = state.savingsPockets.filter((x) => x.id !== pocketId);
   if (computeNetSavings(state.movements.filter(matchesCurrentPeriod)) <= 0 && state.monthlyChallengeProgress) {
     state.monthlyChallengeProgress.payFirst = 0;
@@ -12832,18 +13606,56 @@ function openPocketTransferModal(pocketId, mode) {
   const p = pockets.find((x) => x.id === pocketId);
   if (!p) return;
   const isWithdraw = mode === "withdraw";
-  const selectableAccs = isWithdraw ? (state.accounts || []) : getFundedSourceAccounts(false);
-  const accOptions = selectableAccs.map((a) => `
-    <option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
-  `).join("");
-  const accSelectHtml = state.accounts.length
-    ? (selectableAccs.length
+
+  let accountsHtml = "";
+  let disableSave = false;
+  if (isWithdraw) {
+    const fundedSavings = (state.accounts || []).filter(a => isSavingsAccount(a) && (Number(a.balance) || 0) > 0);
+    const linkedMov = (state.movements || []).find(m => m && m.pocketId === p.id && m.toAccountId);
+    const prefFromId = (linkedMov && fundedSavings.some(a => a.id === linkedMov.toAccountId))
+      ? linkedMov.toAccountId
+      : (fundedSavings[0]?.id || "");
+    const opAccs = (state.accounts || []).filter(a => !isSavingsAccount(a));
+    const destAccs = opAccs.length ? opAccs : (state.accounts || []);
+    const fromSelect = fundedSavings.length
       ? `
-        <label class="row-sub">${escapeHtml(isWithdraw ? tx("pockets_transfer_acc_lbl") : tx("purpose_from_acc_lbl"))}</label>
-        <select id="pocketTransferAcc" class="select">${accOptions}</select>
+        <label class="row-sub">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
+        <select id="pocketWithdrawFromAcc" class="select">
+          ${fundedSavings.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === prefFromId ? "selected" : ""}>🐷 ${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`).join("")}
+        </select>
       `
-      : `<div class="row-sub" style="color:var(--red);">${escapeHtml(tx("no_funded_accounts_msg"))}</div>`)
-    : "";
+      : "";
+    const toSelect = destAccs.length
+      ? `
+        <label class="row-sub">${escapeHtml(tx("purpose_to_acc_lbl"))}</label>
+        <select id="pocketTransferAcc" class="select">
+          ${destAccs.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`).join("")}
+        </select>
+      `
+      : "";
+    accountsHtml = `${fromSelect}${toSelect}`;
+  } else {
+    const selectableAccs = getFundedSourceAccounts(false);
+    disableSave = state.accounts.length > 0 && selectableAccs.length === 0;
+    const fromSelect = state.accounts.length
+      ? (selectableAccs.length
+        ? `
+          <label class="row-sub">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
+          <select id="pocketTransferAcc" class="select">
+            ${selectableAccs.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`).join("")}
+          </select>
+        `
+        : `<div class="row-sub" style="color:var(--red);">${escapeHtml(tx("no_funded_accounts_msg"))}</div>`)
+      : "";
+    const firstFromId = selectableAccs[0] ? selectableAccs[0].id : "";
+    const destSelect = state.accounts.length
+      ? `
+        <label class="row-sub">${escapeHtml(tx("purpose_to_acc_lbl"))}</label>
+        <select id="pocketDepositToAcc" class="select" onchange="if(this.value==='__create_savings__'){openQuickCreateSavingsAccountModal('pocketDepositToAcc');}">${buildSavingsDestOptions(firstFromId, false)}</select>
+      `
+      : "";
+    accountsHtml = `${fromSelect}${destSelect}`;
+  }
 
   showModalHtml(`
     <div class="modal-head">
@@ -12853,9 +13665,9 @@ function openPocketTransferModal(pocketId, mode) {
     <div class="field-group">
       <div class="row-sub">${escapeHtml(tx("pockets_total_saved"))}: <strong>${formatMoney(p.saved || 0)}</strong></div>
       <input id="pocketTransferAmount" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${escapeHtml(tx("pockets_amount_lbl"))}" />
-      ${accSelectHtml}
+      ${accountsHtml}
       <div id="pocketTransferError" class="row-sub hidden" style="color:var(--red);"></div>
-      <button type="button" class="btn-dark" ${!isWithdraw && state.accounts.length && !selectableAccs.length ? "disabled" : ""} onclick="confirmPocketTransfer('${escapeHtml(p.id)}', '${isWithdraw ? "withdraw" : "deposit"}')">${t("save_btn")}</button>
+      <button type="button" class="btn-dark" ${disableSave ? "disabled" : ""} onclick="confirmPocketTransfer('${escapeHtml(p.id)}', '${isWithdraw ? "withdraw" : "deposit"}')">${t("save_btn")}</button>
     </div>
   `);
 }
@@ -12870,32 +13682,43 @@ function confirmPocketTransfer(pocketId, mode) {
   const accSelect = document.getElementById("pocketTransferAcc");
   const accId = accSelect ? accSelect.value : "";
   const acc = accId ? state.accounts.find((a) => a.id === accId) : null;
+  const errEl = document.getElementById("pocketTransferError");
   const now = new Date();
   const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   if (mode === "withdraw") {
     if (amount > (Number(p.saved) || 0)) {
-      const errEl = document.getElementById("pocketTransferError");
       if (errEl) {
         errEl.textContent = tx("pockets_insufficient");
         errEl.classList.remove("hidden");
       }
       return;
     }
+    const fromSavingsId = document.getElementById("pocketWithdrawFromAcc")?.value || "";
+    if (fromSavingsId && accId && fromSavingsId === accId) {
+      if (errEl) {
+        errEl.textContent = tx("same_account_err");
+        errEl.classList.remove("hidden");
+      }
+      return;
+    }
     p.saved = Math.max(0, (Number(p.saved) || 0) - amount);
-    if (acc) applyAccountDelta(acc.id, amount);
-    // Correction F: record neutral withdrawal in history
+    let actualMoved = amount;
+    if (fromSavingsId) {
+      actualMoved = deductFromAccountSafe(fromSavingsId, amount).actualDeducted;
+    }
+    if (acc) applyAccountDelta(acc.id, fromSavingsId ? actualMoved : amount);
     state.movements.unshift({
       id: uid("mov"),
       type: "transfer",
       title: `${tx("withdrawal_history_prefix")} · ${p.icon || "🛡️"} ${p.name}`,
       amount,
-      actualDeducted: amount,
+      actualDeducted: fromSavingsId ? actualMoved : amount,
       year: state.year,
       month: state.selectedMonth,
       period: state.periodFrequency === "monthly" ? "q1" : state.period,
       day: now.getDate(),
-      accountId: "",
+      accountId: fromSavingsId,
       toAccountId: acc ? acc.id : "",
       categoryId: "",
       pocketId: p.id,
@@ -12911,18 +13734,23 @@ function confirmPocketTransfer(pocketId, mode) {
     return;
   }
 
-  // Correction B: block deposit exceeding source account balance
   if (acc && amount > (Number(acc.balance) || 0)) {
-    const errEl = document.getElementById("pocketTransferError");
     if (errEl) {
       errEl.textContent = tx("insufficient_balance_err").replace("{acc}", acc.name).replace("{bal}", formatMoney(acc.balance));
       errEl.classList.remove("hidden");
     }
     return;
   }
+  const rawDestId = document.getElementById("pocketDepositToAcc")?.value || "";
+  const toAccountId = (rawDestId && rawDestId !== "__create_savings__" && rawDestId !== accId) ? rawDestId : "";
+  const destAcc = toAccountId ? state.accounts.find((a) => a.id === toAccountId) : null;
 
   p.saved = (Number(p.saved) || 0) + amount;
   const actualDeducted = acc ? deductFromAccountSafe(acc.id, amount).actualDeducted : amount;
+  if (destAcc) {
+    applyAccountDelta(destAcc.id, actualDeducted);
+    state.lastSavingsDestAccountId = destAcc.id;
+  }
 
   const movId = uid("mov");
   state.movements.unshift({
@@ -12932,6 +13760,7 @@ function confirmPocketTransfer(pocketId, mode) {
     amount,
     actualDeducted,
     accountId: acc ? acc.id : "",
+    toAccountId: destAcc ? destAcc.id : "",
     categoryId: "",
     pocketId: p.id,
     year: state.year,
@@ -12960,32 +13789,34 @@ let wrappedHideAmounts = false;
 const bootSplashStartedAt = Date.now();
 let bootSplashDismissed = false;
 
-function dismissBootSplash() {
+function dismissBootSplash(immediate = false) {
   if (bootSplashDismissed) return;
   bootSplashDismissed = true;
   const splash = document.getElementById("appBootSplash");
+  const taglineEl = document.getElementById("appBootTagline");
+  if (taglineEl && typeof tx === "function") {
+    taglineEl.textContent = tx("boot_tagline");
+  }
 
-  // On native Android, MainActivity displays a seamless branded splash from 0ms
+  // On native Android, release the static native overlay immediately so our fluid Halo líquido animation plays seamlessly
   if (window.CompiNative && typeof window.CompiNative.onAppReady === "function") {
-    if (splash) splash.style.display = "none";
     try { window.CompiNative.onAppReady(); } catch (_) {}
-    return;
   }
 
   if (!splash) return;
   const elapsed = Date.now() - bootSplashStartedAt;
-  const minHoldMs = 900;
+  const minHoldMs = immediate ? 0 : 1900;
   const waitMs = Math.max(0, minHoldMs - elapsed);
   setTimeout(() => {
     requestAnimationFrame(() => {
       splash.classList.add("fade-out");
       setTimeout(() => {
         if (splash && splash.parentNode) splash.style.display = "none";
-      }, 420);
+      }, 520);
     });
   }, waitMs);
 }
-setTimeout(dismissBootSplash, 2400);
+setTimeout(() => dismissBootSplash(false), 3200);
 
 /* --- Point 1: Interactive 2-Face Hero Card (Disponible total <-> Saldo libre) --- */
 function toggleResumenHeroFace() {
@@ -13981,6 +14812,9 @@ async function bootstrapCompiApp() {
   recordDailyStreakOnAppOpen(hadPriorDays);
   syncWithSystemClockIfEnabled();
   syncHeaderDateSelector();
+  if (purgeOrphanGoalSavings()) {
+    try { persistLocalStateEncrypted(); } catch (_) {}
+  }
   render();
 
   // 4b. Show welcome tutorial before revealing dashboard on very first run (zero dashboard flash)

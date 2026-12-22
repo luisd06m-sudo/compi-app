@@ -16,12 +16,19 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <div id="appBootSplash" class="app-boot-splash" aria-hidden="true">
-    <img class="app-boot-logo" src="./icons/icon-192.png" alt="Compi!" />
-    <span class="app-boot-brand">Compi!</span>
+  <div id="appBootSplash" class="app-boot-splash" aria-hidden="true" onclick="dismissBootSplash(true)">
+    <div class="app-boot-icon-wrap">
+      <span class="app-boot-ring ring-1" aria-hidden="true"></span>
+      <span class="app-boot-ring ring-2" aria-hidden="true"></span>
+      <img class="app-boot-logo" src="./icons/icon-192.png" alt="Compi!" />
+    </div>
+    <div class="app-boot-word">
+      <span class="app-boot-brand">Compi!</span>
+      <span id="appBootTagline" class="app-boot-tagline">Tu plata en calma</span>
+    </div>
   </div>
   <div class="app">
-    <header>
+    <header class="sticky-glass-header">
       <div class="header-top-row">
         <span class="brand-wrap" onclick="triggerBrandCapyHop()" role="button" tabindex="0" aria-label="Compi!" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();triggerBrandCapyHop();}">
           <img id="brandCapyIcon" class="brand-capy-icon" src="./icons/capibara-badge.png" alt="" aria-hidden="true" />
@@ -39,11 +46,13 @@
             <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           </button>
           <button id="headerSettingsBtn" class="icon-btn" onclick="openSettingsModal()" title="Ajustes" aria-label="Ajustes">
-            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           </button>
         </div>
       </div>
+    </header>
 
+    <div class="header-scroll-intro">
       <!-- Independent clean greeting block -->
       <div id="greetingBlock" class="greeting-block">
         <span id="greetingDate" class="greeting-date"></span>
@@ -59,7 +68,7 @@
         </button>
         <span id="monthlyCycleBadge" class="monthly-cycle-pill hidden"></span>
       </div>
-    </header>
+    </div>
 
     <main>
       <!-- TAB 1: RESUMEN -->
