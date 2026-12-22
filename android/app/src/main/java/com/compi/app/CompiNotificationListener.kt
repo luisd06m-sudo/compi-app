@@ -48,22 +48,22 @@ class CompiNotificationListener : NotificationListenerService() {
         )
 
         private val ERROR_OR_IGNORE_RE = Regex(
-            """\b(rechazad\w*|declinad\w*|fallid\w*|fallo|error|no\s+aprobad\w*|no\s+se\s+pudo|sin\s+fondos|saldo\s+insuficiente|fondos\s+insuficientes|cancelad\w*|reversad\w*|reverso|devolucion|anulada|anulado|intento\s+de|bloquead\w*|clave\s+dinamica|codigo\s+de\s+(seguridad|verificacion|acceso)|codigo\s+otp|\botp\b|token|promocion|cashback|invita\s+y\s+gana|tu\s+extracto|declined|rejected|failed|insufficient|canceled|cancelled|refund|reversed|verification\s+code|security\s+code|recusad\w*|estorn\w*|falhou)\b""",
+            """\b(rechazad\w*|declinad\w*|fallid\w*|fallo|error|no\s+aprobad\w*|no\s+se\s+pudo|sin\s+fondos|saldo\s+insuficiente|fondos\s+insuficientes|cancelad\w*|reversad\w*|reverso|devolucion|anulada|anulado|intento\s+de|bloquead\w*|clave\s+dinamica|cvv\s+dinamico|codigo\s+de\s+(seguridad|verificacion|acceso)|codigo\s+otp|\botp\b|\bnip\b|clave\s+de\s+retiro|token|promocion|cashback|invita\s+y\s+gana|tu\s+extracto|estado\s+de\s+cuenta|declined|rejected|failed|insufficient|canceled|cancelled|refund|reversed|verification\s+code|security\s+code|recusad\w*|estorn\w*|falhou)\b""",
             RegexOption.IGNORE_CASE
         )
 
         private val INCOME_RE = Regex(
-            """\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|deposito\s+recibido|ingreso\s+a\s+tu|ingreso\s+bre-?b|has\s+recibido|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|recebeu|pix\s+recebido)\b""",
+            """\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|abono\s+spei|spei\s+recibido|transferencia\s+spei\s+recibida|deposito\s+recibido|deposito\s+en\s+efectivo|pago\s+recibido|ingreso\s+a\s+tu|ingreso\s+bre-?b|has\s+recibido|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|recebeu|pix\s+recebido)\b""",
             RegexOption.IGNORE_CASE
         )
 
         private val EXPENSE_ACTION_RE = Regex(
-            """\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+bre-?b|pago\s+con\s+llave|pago\s+por\s+llave|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|sacaste|enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|con\s+llave|por\s+llave)|transferiste|transferencia\s+(?:exitosa|realizada|bre-?b|por\s+llave|con\s+llave|inmediata|por)|bre-?b|transfiya|debito\s+por|cargo\s+por|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|comprou|pagou|compra\s+aprovada|pix\s+enviado)\b""",
+            """\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|compra\s+autorizada|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+bre-?b|pago\s+codi|pago\s+con\s+codi|pago\s+dimo|pago\s+con\s+llave|pago\s+por\s+llave|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|retiro\s+sin\s+tarjeta|disposicion\s+de\s+efectivo|sacaste|enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|spei|con\s+llave|por\s+llave)|transferiste|transferencia\s+(?:exitosa|realizada|bre-?b|spei|por\s+llave|con\s+llave|inmediata|por)|traspaso|spei|codi|dimo|bre-?b|transfiya|debito\s+por|cargo\s+por|cargo\s+a\s+tu|cargo\s+realizado|cargo\s+aprobado|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|comprou|pagou|compra\s+aprovada|pix\s+enviado)\b""",
             RegexOption.IGNORE_CASE
         )
 
         private val MONEY_RE = Regex(
-            """(?:cop|usd|mxn|eur|brl|clp|ars|pen|r\$|s/|us\$|[$€¥])\s*\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|(?:cop|usd|mxn|eur|brl|clp|ars|pen|r\$|s/|us\$|[$€¥])\s*\d+(?:[.,]\d{1,2})?|\b(?:por|de|of|for)\s+\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?""",
+            """(?:cop|usd|mxn|mx\$|mn|eur|brl|clp|ars|pen|r\$|s/|us\$|[$€¥])\s*\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|(?:cop|usd|mxn|mx\$|mn|eur|brl|clp|ars|pen|r\$|s/|us\$|[$€¥])\s*\d+(?:[.,]\d{1,2})?|\b(?:por|de|of|for)\s+\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?""",
             RegexOption.IGNORE_CASE
         )
 

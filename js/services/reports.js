@@ -349,8 +349,8 @@
 
   const CURRENCY_META = {
     COP: { symbol: "$", decimals: 0, locale: "es-CO" },
-    USD: { symbol: "$", decimals: 2, locale: "en-US" },
     MXN: { symbol: "$", decimals: 2, locale: "es-MX" },
+    USD: { symbol: "$", decimals: 2, locale: "en-US" },
     EUR: { symbol: "€", decimals: 2, locale: "es-ES" },
     BRL: { symbol: "R$", decimals: 2, locale: "pt-BR" },
     JPY: { symbol: "¥", decimals: 0, locale: "ja-JP" },

@@ -1176,5 +1176,80 @@ test("Coherence v3.7.1: Excel export renders transfers neutrally with ⇄ so SUM
   assert.ok(!rawXml.includes("<v>350000</v>"), "Transfer row should not store raw numeric 350000 in amount column");
 });
 
+test("v3.9.0: Peso Mexicano (MXN) formatting/parsing & Mexican bank push notifications (SPEI, OXXO, retiro sin tarjeta, NIP/CVV)", () => {
+  // 1. MXN money parsing & report formatting preserve 2 decimals
+  assert.equal(CompiMoneyParser.parseAmount("$1,250.50 MXN", "MXN"), 1250.5);
+  assert.equal(CompiMoneyParser.parseAmount("MX$489.90", "MXN"), 489.9);
+  const formatted = CompiReports.formatMoney(1250.5, "MXN");
+  assert.ok(formatted.includes("1,250.50") || formatted.includes("1250.50"), `Expected MXN formatted decimal amount, got: ${formatted}`);
+
+  const mxState = {
+    currency: "MXN",
+    userName: "Luis",
+    accounts: [
+      { id: "acc_bbva", name: "BBVA", type: "Nómina", balance: 15000 },
+      { id: "acc_banorte", name: "Banorte", type: "Débito", balance: 8500 },
+      { id: "acc_nu", name: "Nu", type: "Billetera", balance: 3200 },
+      { id: "acc_cash", name: "Efectivo", type: "Efectivo", balance: 1000 }
+    ],
+    categories: [
+      { id: "c_mkt", name: "Mercado", bucket: "necesidades", budget: 3000 },
+      { id: "c_svc", name: "Servicios", bucket: "necesidades", budget: 1500 }
+    ],
+    movements: []
+  };
+
+  const t0 = 1766400000000;
+
+  // 2. BBVA México purchase at OXXO auto-categorizes into Mercado and parses decimals
+  const oxxo = CompiSmartCapture.parseBankPushNotification(
+    { id: "mx1", pkg: "com.bancomer.mbanking", appName: "BBVA México", title: "BBVA", text: "Compra autorizada por $189.50 MXN en OXXO Reforma", timestamp: t0 },
+    mxState,
+    [],
+    []
+  );
+  assert.equal(oxxo.accepted, true);
+  assert.equal(oxxo.expense.type, "expense");
+  assert.equal(oxxo.expense.amount, 189.5);
+  assert.equal(oxxo.expense.bankName, "BBVA");
+  assert.equal(oxxo.expense.accountId, "acc_bbva");
+  assert.equal(oxxo.expense.categoryId, "c_mkt");
+
+  // 3. Cross-bank SPEI transfer (Banorte -> Nu) within 10 minutes pairs as neutral self_transfer
+  const speiBatch = CompiSmartCapture.processBankPushBatch([
+    { id: "mx2", pkg: "com.banorte.movil", appName: "Banorte Móvil", title: "Banorte", text: "Envio SPEI por $2,500.00 MN", timestamp: t0 + 60000 },
+    { id: "mx3", pkg: "com.nu.mexico", appName: "Nu", title: "Nu México", text: "Abono SPEI recibido por $2,500.00 MXN", timestamp: t0 + 180000 }
+  ], mxState, []);
+  assert.equal(speiBatch.acceptedItems.length, 1);
+  assert.equal(speiBatch.acceptedItems[0].kind, "self_transfer");
+  assert.equal(speiBatch.acceptedItems[0].type, "transfer");
+  assert.equal(speiBatch.acceptedItems[0].amount, 2500);
+  assert.equal(speiBatch.acceptedItems[0].accountId, "acc_banorte");
+  assert.equal(speiBatch.acceptedItems[0].toAccountId, "acc_nu");
+
+  // 4. Retiro sin tarjeta (BBVA) automatically maps to Efectivo self_transfer
+  const retiro = CompiSmartCapture.parseBankPushNotification(
+    { id: "mx4", pkg: "com.bancomer.mbanking", appName: "BBVA México", title: "BBVA", text: "Retiro sin tarjeta exitoso por $600.00 MXN", timestamp: t0 + 300000 },
+    mxState,
+    [],
+    []
+  );
+  assert.equal(retiro.accepted, true);
+  assert.equal(retiro.expense.kind, "self_transfer");
+  assert.equal(retiro.expense.isAtmWithdrawal, true);
+  assert.equal(retiro.expense.accountId, "acc_bbva");
+  assert.equal(retiro.expense.toAccountId, "acc_cash");
+
+  // 5. Security / NIP / CVV dinámico notifications must be ignored
+  const cvv = CompiSmartCapture.parseBankPushNotification(
+    { id: "mx5", pkg: "com.bancomer.mbanking", appName: "BBVA México", title: "BBVA", text: "Tu CVV dinámico es 482 válido por 5 minutos", timestamp: t0 + 360000 },
+    mxState,
+    [],
+    []
+  );
+  assert.equal(cvv.accepted, false);
+});
+
+
 
 

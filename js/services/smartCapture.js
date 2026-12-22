@@ -183,13 +183,15 @@
       "d1", "tiendas d1", "ara", "jeromino", "isimo", "exito", "carulla", "jumbo",
       "metro", "olimpica", "makro", "pricesmart", "surtifruver", "supermercado",
       "mercado", "abarrotes", "fruver", "carniceria", "verduleria", "tienda", "rappi turbo",
-      "walmart", "costco", "carrefour", "oxxo", "groceries", "grocery", "supermarket",
-      "supermercado", "feira", "acougue", "スーパー", "食料品"
+      "walmart", "costco", "carrefour", "oxxo", "soriana", "chedraui", "bodega aurrera",
+      "aurrera", "heb", "la comer", "city market", "sams club", "7 eleven", "seven eleven",
+      "groceries", "grocery", "supermarket", "supermercado", "feira", "acougue", "スーパー", "食料品"
     ],
     comida: [
       "rappi", "didi food", "uber eats", "ifood", "juan valdez", "tostao", "oma",
       "starbucks", "crepes", "waffles", "frisby", "el corral", "mcdonald", "kfc",
       "burger king", "subway", "domino", "pizza", "qbano", "kokoriko", "archies",
+      "vips", "sanborns", "toks", "el globo", "cielito querido", "taqueria", "tacos", "tortas",
       "restaurante", "almuerzo", "desayuno", "cena", "cafe", "tinto", "cafeteria", "panaderia",
       "hamburguesa", "comida", "empanada", "arepa", "corrientazo", "domicilio", "helado", "postre",
       "restaurant", "lunch", "dinner", "breakfast", "coffee", "food", "dining", "delivery", "snack",
@@ -198,6 +200,8 @@
     transporte: [
       "uber", "didi", "indrive", "cabify", "beat", "transmilenio", "tullave", "sitp", "mio",
       "civica", "terpel", "primax", "biomax", "texaco", "esso", "petrobras", "peaje",
+      "pemex", "g500", "mobil", "capufe", "tag pase", "televia", "metrobus", "ecobici", "caseta", "casetas",
+      "aeromexico", "volaris", "vivaaerobus", "ado", "etn",
       "flypass", "gopass", "parqueadero", "parking", "gasolina", "combustible", "taxi",
       "bus", "buseta", "pasaje", "pasajes", "transporte", "vuelo", "avianca", "latam", "wingo", "jetsmart",
       "mecanico", "taller", "lavadero", "soat", "tecnomecanica",
@@ -205,14 +209,16 @@
     ],
     servicios: [
       "claro", "movistar", "tigo", "wom", "etb", "epm", "enel", "codensa", "vanti",
+      "telcel", "telmex", "izzi", "totalplay", "megacable", "att", "at&t", "cfe", "sacmex", "naturgy",
       "acueducto", "eaab", "aire", "afinia", "energia", "luz", "agua", "gas natural",
-      "internet", "celular", "telefonia", "recarga", "plan datos", "arriendo", "alquiler", "administracion", "cuota",
+      "internet", "celular", "telefonia", "recarga", "plan datos", "arriendo", "alquiler", "renta", "administracion", "cuota",
       "netflix", "spotify", "disney", "prime video", "amazon prime", "youtube", "hbo",
       "max", "icloud", "google one", "chatgpt", "openai", "servicios", "recibo",
       "utilities", "bills", "rent", "subscription", "top up", "phone bill", "aluguel", "recarga", "光熱費", "通信", "家賃"
     ],
     salud: [
       "cruz verde", "farmatodo", "la rebaja", "cafam", "colsubsidio", "locatel",
+      "farmacias del ahorro", "farmacias guadalajara", "farmacias similares", "benavides", "san pablo", "salud digna", "chopo",
       "pasteur", "eps", "sura", "sanitas", "compensar", "salud total", "famisanar",
       "farmacia", "drogueria", "medicina", "medicamentos", "clinica", "hospital",
       "medico", "doctor", "odontologia", "dentista", "optica", "laboratorio", "salud",
@@ -220,12 +226,13 @@
       "pharmacy", "health", "vet", "pet", "saude", "farmacia", "薬局", "病院", "ペット"
     ],
     educacion: [
-      "colegio", "escuela", "universidad", "matricula", "pension", "curso", "clases",
+      "colegio", "escuela", "universidad", "matricula", "colegiatura", "pension", "curso", "clases",
       "diplomado", "icfes", "libros", "papeleria", "utiles", "tuition", "school",
       "college", "course", "books", "escola", "faculdade", "mensalidade", "学費", "書籍"
     ],
     compras: [
       "mercado libre", "mercadopago", "amazon", "falabella", "homecenter", "sodimac",
+      "liverpool", "palacio de hierro", "coppel", "elektra", "sears", "suburbia",
       "alkosto", "ktronix", "panamericana", "temu", "shein", "zara", "hm", "bershka",
       "pull and bear", "arturo calle", "koaj", "totto", "adidas", "nike", "decathlon",
       "miniso", "dollarcity", "ropa", "zapatos", "tenis", "tecnologia", "compras", "regalo", "flores",
@@ -233,8 +240,8 @@
       "shopping", "clothes", "store", "mall", "haircut", "barber", "gift", "presente", "cabeleireiro", "ショッピング", "買い物", "美容院"
     ],
     entretenimiento: [
-      "cine colombia", "cinemark", "procinal", "royal films", "smart fit", "bodytech",
-      "gimnasio", "gym", "cine", "concierto", "tuboleta", "eticket", "bar", "discoteca",
+      "cine colombia", "cinemark", "procinal", "royal films", "cinepolis", "cinemex", "ticketmaster", "boletia",
+      "smart fit", "bodytech", "gimnasio", "gym", "cine", "concierto", "tuboleta", "eticket", "bar", "discoteca",
       "salidas", "entretenimiento", "ocio", "juegos", "steam", "playstation", "xbox",
       "nintendo", "hotel", "airbnb", "booking", "viaje", "entertainment", "movies",
       "lazer", "academia", "娯楽", "映画", "ジム"
@@ -500,8 +507,9 @@
     };
   }
 
-  /* ==================== 3. BANK PUSH NOTIFICATION PARSER (EXPENSES + SELF-TRANSFER + BRE-B) ==================== */
+  /* ==================== 3. BANK PUSH NOTIFICATION PARSER (COLOMBIA + MEXICO + GLOBAL) ==================== */
   const KNOWN_BANK_APPS = {
+    // Colombia
     "com.nequi.MobileApp": "Nequi",
     "com.davivienda.daviplataapp": "Daviplata",
     "com.davivienda.daviviendaapp": "Davivienda",
@@ -527,6 +535,29 @@
     "com.falabella.banco": "Banco Falabella",
     "co.com.dale.app": "Dale!",
     "com.movii.app": "Movii",
+    // México
+    "com.bancomer.mbanking": "BBVA",
+    "com.citibanamex.banamexmobile": "Banamex",
+    "com.citi.citimobile": "Banamex",
+    "com.banorte.movil": "Banorte",
+    "mx.bancosantander.supermovil": "Santander",
+    "mx.com.santander.superwallet": "Santander",
+    "mx.hsbc.hsbcmexico": "HSBC",
+    "mx.com.scotiabank.blpm.android.client": "Scotiabank",
+    "mx.com.bancoazteca.bazdigitalmovil": "Banco Azteca",
+    "com.bancoppel.bancoppelmovil": "BanCoppel",
+    "com.inbursa.client": "Inbursa",
+    "com.heybanco.app": "Hey Banco",
+    "mx.banregio.heybanco": "Hey Banco",
+    "mx.banregio.banregio": "Banregio",
+    "com.femsa.spinbyoxxo": "Spin by OXXO",
+    "mx.klar.app": "Klar",
+    "com.klar.app": "Klar",
+    "com.storicard.app": "Stori",
+    "com.rappicard.mexico": "RappiCard",
+    "mx.platacard.app": "Plata Card",
+    "com.fondeadora.app": "Fondeadora",
+    // Regional & Global
     "ar.com.bancar.uala": "Ualá",
     "com.google.android.apps.walletnfcrel": "Google Wallet",
     "com.mercadopago.wallet": "Mercado Pago",
@@ -535,13 +566,13 @@
     "com.transferwise.android": "Wise"
   };
 
-  const BANK_ERROR_OR_IGNORE_RE = /\b(rechazad[oa]?|declinad[oa]?|fallid[oa]?|fallo|error|no\s+aprobad[oa]?|no\s+se\s+pudo|sin\s+fondos|saldo\s+insuficiente|fondos\s+insuficientes|cancelad[oa]?|reversad[oa]?|reverso|devolucion|anulada|anulado|intento\s+de|bloquead[oa]?|clave\s+dinamica|codigo\s+de\s+(seguridad|verificacion|acceso)|codigo\s+otp|\botp\b|token|verifica\s+tu|promocion|descuento|cashback|gana\s+hasta|cupon|invita\s+y\s+gana|recordatorio|vence\s+pronto|tu\s+extracto|declined|rejected|failed|insufficient|canceled|cancelled|refund|reversed|verification\s+code|security\s+code|recusad[oa]?|estorn[oa]|falhou|失敗|拒否|キャンセル|認証コード)\b/i;
+  const BANK_ERROR_OR_IGNORE_RE = /\b(rechazad[oa]?|declinad[oa]?|fallid[oa]?|fallo|error|no\s+aprobad[oa]?|no\s+se\s+pudo|sin\s+fondos|saldo\s+insuficiente|fondos\s+insuficientes|cancelad[oa]?|reversad[oa]?|reverso|devolucion|anulada|anulado|intento\s+de|bloquead[oa]?|clave\s+dinamica|cvv\s+dinamico|codigo\s+de\s+(seguridad|verificacion|acceso)|codigo\s+otp|\botp\b|\bnip\b|clave\s+de\s+retiro|token|verifica\s+tu|promocion|descuento|cashback|gana\s+hasta|cupon|invita\s+y\s+gana|recordatorio|vence\s+pronto|tu\s+extracto|estado\s+de\s+cuenta|declined|rejected|failed|insufficient|canceled|cancelled|refund|reversed|verification\s+code|security\s+code|recusad[oa]?|estorn[oa]|falhou|失敗|拒否|キャンセル|認証コード)\b/i;
 
-  const BANK_INCOME_RE = /\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|deposito\s+recibido|ingreso\s+a\s+tu|ingreso\s+bre-?b|has\s+recibido|recibio|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|incoming\s+transfer|recebeu|deposito\s+recebido|pix\s+recebido|入金|受取|振り込まれ)\b/i;
+  const BANK_INCOME_RE = /\b(recibiste|te\s+enviaron|te\s+envio|te\s+transfirieron|te\s+consignaron|te\s+pagaron|consignacion\s+recibida|abono\s+a\s+tu|abono\s+de|abono\s+spei|spei\s+recibido|transferencia\s+spei\s+recibida|deposito\s+recibido|deposito\s+en\s+efectivo|pago\s+recibido|ingreso\s+a\s+tu|ingreso\s+bre-?b|has\s+recibido|recibio|received|deposited|sent\s+you|paid\s+you|direct\s+deposit|incoming\s+transfer|recebeu|deposito\s+recebido|pix\s+recebido|入金|受取|振り込まれ)\b/i;
 
-  const BANK_EXPENSE_ACTION_RE = /\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+bre-?b|pago\s+con\s+llave|pago\s+por\s+llave|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|sacaste|enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|con\s+llave|por\s+llave)|transferiste|transferencia\s+(?:exitosa|realizada|bre-?b|por\s+llave|con\s+llave|inmediata|por)|bre-?b|transfiya|debito\s+por|cargo\s+por|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|sent\s+\$|comprou|pagou|compra\s+aprovada|pix\s+enviado|debito\s+de|決済|ご利用|お支払い|引き落とし)\b/i;
+  const BANK_EXPENSE_ACTION_RE = /\b(compraste|compra\s+aprobada|compra\s+por|compra\s+en|compra\s+con|compra\s+exitosa|compra\s+autorizada|pagaste|pago\s+aprobado|pago\s+realizado|pago\s+exitoso|pago\s+por|pago\s+en|pago\s+pse|pago\s+qr|pago\s+bre-?b|pago\s+codi|pago\s+con\s+codi|pago\s+dimo|pago\s+con\s+llave|pago\s+por\s+llave|pago\s+con\s+tarjeta|retiraste|retiro\s+por|retiro\s+en|retiro\s+sin\s+tarjeta|disposicion\s+de\s+efectivo|sacaste|enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|spei|con\s+llave|por\s+llave)|transferiste|transferencia\s+(?:exitosa|realizada|bre-?b|spei|por\s+llave|con\s+llave|inmediata|por)|traspaso|spei|codi|dimo|bre-?b|transfiya|debito\s+por|cargo\s+por|cargo\s+a\s+tu|cargo\s+realizado|cargo\s+aprobado|consumo\s+en|transaccion\s+aprobada|gastaste|purchase|purchased|spent|paid|charged|payment\s+of|payment\s+to|withdrawal|debited|sent\s+\$|comprou|pagou|compra\s+aprovada|pix\s+enviado|debito\s+de|決済|ご利用|お支払い|引き落とし)\b/i;
 
-  const BANK_TRANSFER_RE = /\b(enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|con\s+llave|por\s+llave)|transferiste|transferencia|bre-?b|con\s+llave|por\s+llave|transfiya|pix\s+enviado)\b/i;
+  const BANK_TRANSFER_RE = /\b(enviaste|pasaste|envio\s+(?:exitoso|realizado|por|de|bre-?b|spei|con\s+llave|por\s+llave)|transferiste|transferencia|traspaso|spei|codi|dimo|bre-?b|con\s+llave|por\s+llave|transfiya|pix\s+enviado)\b/i;
 
   function detectBankLabel(pkg, appName, title, text) {
     if (pkg && KNOWN_BANK_APPS[pkg]) return KNOWN_BANK_APPS[pkg];
@@ -552,12 +583,31 @@
       ["daviplata", "Daviplata"],
       ["davivienda", "Davivienda"],
       ["nubank", "Nu"],
+      ["nu mexico", "Nu"],
       ["nu colombia", "Nu"],
       ["banco de bogota", "Banco de Bogotá"],
       ["bbva", "BBVA"],
+      ["bancomer", "BBVA"],
+      ["citibanamex", "Banamex"],
+      ["banamex", "Banamex"],
+      ["banorte", "Banorte"],
+      ["santander", "Santander"],
+      ["hsbc", "HSBC"],
+      ["banco azteca", "Banco Azteca"],
+      ["bancoppel", "BanCoppel"],
+      ["inbursa", "Inbursa"],
+      ["hey banco", "Hey Banco"],
+      ["banregio", "Banregio"],
+      ["spin by oxxo", "Spin by OXXO"],
+      ["klar", "Klar"],
+      ["stori", "Stori"],
+      ["rappicard", "RappiCard"],
+      ["plata card", "Plata Card"],
+      ["fondeadora", "Fondeadora"],
       ["lulo", "Lulo Bank"],
       ["rappipay", "RappiPay"],
       ["colpatria", "Scotiabank Colpatria"],
+      ["scotiabank", "Scotiabank"],
       ["banco de occidente", "Banco de Occidente"],
       ["av villas", "AV Villas"],
       ["banco popular", "Banco Popular"],
@@ -570,7 +620,6 @@
       ["mercado pago", "Mercado Pago"],
       ["google wallet", "Google Wallet"],
       ["paypal", "PayPal"],
-      ["santander", "Santander"],
       ["revolut", "Revolut"],
       ["wise", "Wise"]
     ];
@@ -582,7 +631,7 @@
 
   function extractBankAmount(text, currency = "COP") {
     const s = String(text || "");
-    const explicit = s.match(/(?:cop|usd|mxn|eur|brl|clp|ars|pen|r\$|s\/|us\$|[$€¥])\s*\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|(?:cop|usd|mxn|eur|brl|clp|ars|pen|r\$|s\/|us\$|[$€¥])\s*\d+(?:[.,]\d{1,2})?/i);
+    const explicit = s.match(/(?:cop|usd|mxn|mx\$|mn|eur|brl|clp|ars|pen|r\$|s\/|us\$|[$€¥])\s*\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|(?:cop|usd|mxn|mx\$|mn|eur|brl|clp|ars|pen|r\$|s\/|us\$|[$€¥])\s*\d+(?:[.,]\d{1,2})?/i);
     if (explicit) {
       const v = parseMoneyString(explicit[0], currency);
       if (v > 0) return v;
@@ -780,7 +829,7 @@
     const accountId = matchBestAccount(bankLabel, stateObj.accounts || []);
 
     // 4. Detect self-transfer (Own Account A -> Own Account B, including ATM -> Cash/Efectivo)
-    const isAtmWithdrawal = /\b(retiraste|retiro\s+en\s+cajero|retiro\s+por|retiro\s+de|sacaste|cajero\s+automatico|\batm\b|withdrawal)\b/i.test(combinedNorm);
+    const isAtmWithdrawal = /\b(retiraste|retiro\s+en\s+cajero|retiro\s+sin\s+tarjeta|disposicion\s+de\s+efectivo|retiro\s+por|retiro\s+de|sacaste|cajero\s+automatico|\batm\b|withdrawal)\b/i.test(combinedNorm);
     let selfTransfer = { isSelf: false, toBank: "", toAccountId: "", isAtm: false };
     if (isTransferLike) {
       // Rule A: matching incoming receipt at another bank within 10 minutes (covers Bre-B, Transfiya & PSE delays)
