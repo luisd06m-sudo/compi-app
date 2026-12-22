@@ -60,8 +60,10 @@ import kotlin.math.roundToInt
 class MainActivity : AppCompatActivity() {
 
     private lateinit var rootContainer: FrameLayout
+    private lateinit var webContainer: FrameLayout
     private lateinit var webView: WebView
     private var nativeSplashView: View? = null
+    private var nativeSplashContent: View? = null
     private var splashShownAtMs: Long = 0L
     private var nativeSplashDismissed: Boolean = false
     private var activePrintWebView: WebView? = null
@@ -155,10 +157,21 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         CompiBackgroundWorker.schedulePeriodic(this)
 
-        rootContainer = FrameLayout(this)
+        rootContainer = FrameLayout(this).apply {
+            clipChildren = false
+            clipToPadding = false
+        }
+        webContainer = FrameLayout(this)
         webView = WebView(this)
-        rootContainer.addView(
+        webContainer.addView(
             webView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        rootContainer.addView(
+            webContainer,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -166,9 +179,10 @@ class MainActivity : AppCompatActivity() {
         )
         attachNativeSplashOverlay()
         setContentView(rootContainer)
-        applySystemBarsTheme(false)
+        val isDarkNow = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        applySystemBarsTheme(!isDarkNow)
 
-        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { _, insets ->
             val sysBars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
@@ -180,7 +194,7 @@ class MainActivity : AppCompatActivity() {
             detectedNavMode = if (isGestures) "gestures" else "buttons"
 
             val bottomPad = maxOf(sysBars.bottom, ime.bottom)
-            view.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomPad)
+            webContainer.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomPad)
 
             val density = resources.displayMetrics.density.coerceAtLeast(1f)
             lastTopInsetDp = (sysBars.top / density).roundToInt()
@@ -422,6 +436,8 @@ class MainActivity : AppCompatActivity() {
 
         val splash = FrameLayout(this).apply {
             setBackgroundColor(bgColor)
+            clipChildren = false
+            clipToPadding = false
             isClickable = true
             isFocusable = true
             setOnClickListener { dismissNativeSplash(true) }
@@ -434,7 +450,7 @@ class MainActivity : AppCompatActivity() {
             clipToPadding = false
         }
 
-        // Icon + 2 fluid ripple rings container
+        // Icon + 2 fluid ripple rings container (full 180dp square so 1.92x rings never clip)
         val iconFrame = FrameLayout(this).apply {
             clipChildren = false
             clipToPadding = false
@@ -459,12 +475,12 @@ class MainActivity : AppCompatActivity() {
         val frameSize = dp(180)
 
         val logoView = ImageView(this).apply {
-            setImageResource(R.mipmap.ic_launcher)
+            setImageResource(R.mipmap.ic_launcher_round)
             scaleType = ImageView.ScaleType.FIT_CENTER
             alpha = 0f
-            scaleX = 0.68f
-            scaleY = 0.68f
-            translationY = dp(14).toFloat()
+            scaleX = 0.72f
+            scaleY = 0.72f
+            translationY = dp(10).toFloat()
         }
 
         iconFrame.addView(ring1, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
@@ -475,7 +491,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             alpha = 0f
-            translationY = dp(12).toFloat()
+            translationY = dp(10).toFloat()
         }
 
         val brandView = TextView(this).apply {
@@ -502,13 +518,13 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = dp(4) }
         )
 
-        content.addView(iconFrame, LinearLayout.LayoutParams(frameSize, dp(110)))
+        content.addView(iconFrame, LinearLayout.LayoutParams(frameSize, frameSize))
         content.addView(
             wordCol,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(6) }
+            ).apply { topMargin = dp(-24) }
         )
 
         splash.addView(
@@ -528,41 +544,53 @@ class MainActivity : AppCompatActivity() {
             )
         )
         nativeSplashView = splash
+        nativeSplashContent = content
 
-        // 1. Elastic logo entry
-        logoView.animate()
-            .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .translationY(0f)
-            .setDuration(780L)
-            .setInterpolator(OvershootInterpolator(1.25f))
-            .start()
+        // Start animations AFTER first layout pass so pivotX/pivotY are dead-center (width/2, height/2)
+        splash.post {
+            splashShownAtMs = SystemClock.elapsedRealtime()
+            logoView.pivotX = logoView.width / 2f
+            logoView.pivotY = logoView.height / 2f
+            ring1.pivotX = ring1.width / 2f
+            ring1.pivotY = ring1.height / 2f
+            ring2.pivotX = ring2.width / 2f
+            ring2.pivotY = ring2.height / 2f
 
-        // 2. Two fluid halo ripples
-        fun startRipple(v: View, delayMs: Long) {
-            val sx = ObjectAnimator.ofFloat(v, View.SCALE_X, 0.88f, 1.92f)
-            val sy = ObjectAnimator.ofFloat(v, View.SCALE_Y, 0.88f, 1.92f)
-            val al = ObjectAnimator.ofFloat(v, View.ALPHA, 0.62f, 0f)
-            AnimatorSet().apply {
-                playTogether(sx, sy, al)
-                duration = 1600L
-                startDelay = delayMs
-                interpolator = DecelerateInterpolator(1.8f)
-                start()
+            // 1. Elastic logo entry
+            logoView.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setDuration(720L)
+                .setInterpolator(OvershootInterpolator(1.18f))
+                .start()
+
+            // 2. Two fluid centered halo ripples
+            fun startRipple(v: View, delayMs: Long) {
+                val sx = ObjectAnimator.ofFloat(v, View.SCALE_X, 0.90f, 1.88f)
+                val sy = ObjectAnimator.ofFloat(v, View.SCALE_Y, 0.90f, 1.88f)
+                val al = ObjectAnimator.ofFloat(v, View.ALPHA, 0.58f, 0f)
+                AnimatorSet().apply {
+                    playTogether(sx, sy, al)
+                    duration = 1450L
+                    startDelay = delayMs
+                    interpolator = DecelerateInterpolator(1.8f)
+                    start()
+                }
             }
-        }
-        startRipple(ring1, 140L)
-        startRipple(ring2, 440L)
+            startRipple(ring1, 140L)
+            startRipple(ring2, 420L)
 
-        // 3. Brand + tagline soft rise
-        wordCol.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setStartDelay(260L)
-            .setDuration(600L)
-            .setInterpolator(DecelerateInterpolator(1.6f))
-            .start()
+            // 3. Brand + tagline soft rise
+            wordCol.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(220L)
+                .setDuration(560L)
+                .setInterpolator(DecelerateInterpolator(1.6f))
+                .start()
+        }
 
         // Safety fallback
         rootContainer.postDelayed({ dismissNativeSplash(false) }, 3200L)
@@ -574,15 +602,19 @@ class MainActivity : AppCompatActivity() {
         nativeSplashDismissed = true
 
         val elapsed = SystemClock.elapsedRealtime() - splashShownAtMs
-        val minDisplayMs = if (immediate) 0L else 1950L
+        val minDisplayMs = if (immediate) 0L else 1750L
         val waitMs = (minDisplayMs - elapsed).coerceAtLeast(0L)
 
         splash.postDelayed({
+            nativeSplashContent?.animate()
+                ?.scaleX(1.04f)
+                ?.scaleY(1.04f)
+                ?.setDuration(420L)
+                ?.setInterpolator(DecelerateInterpolator(1.4f))
+                ?.start()
             splash.animate()
                 .alpha(0f)
-                .scaleX(1.05f)
-                .scaleY(1.05f)
-                .setDuration(460L)
+                .setDuration(420L)
                 .setInterpolator(DecelerateInterpolator(1.4f))
                 .withEndAction {
                     try {
@@ -590,6 +622,7 @@ class MainActivity : AppCompatActivity() {
                     } catch (_: Exception) {}
                     if (nativeSplashView === splash) {
                         nativeSplashView = null
+                        nativeSplashContent = null
                     }
                 }
                 .start()
@@ -644,9 +677,12 @@ class MainActivity : AppCompatActivity() {
 
     @Suppress("DEPRECATION")
     fun applySystemBarsTheme(isLight: Boolean) {
-        val bgColor = if (isLight) Color.parseColor("#F5F6FA") else Color.parseColor("#090A0F")
+        val bgColor = if (isLight) Color.parseColor("#F5F7FB") else Color.parseColor("#090A0F")
         if (::rootContainer.isInitialized) {
             rootContainer.setBackgroundColor(bgColor)
+        }
+        if (::webContainer.isInitialized) {
+            webContainer.setBackgroundColor(bgColor)
         }
         if (::webView.isInitialized) {
             webView.setBackgroundColor(bgColor)

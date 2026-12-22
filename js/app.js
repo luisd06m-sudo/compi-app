@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.10.0";
+const COMPI_APP_VERSION = "3.10.1";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -2128,7 +2128,7 @@ function openMovementModal(defaultType = "expense", movId = null, prefill = {}) 
         </div>
         <input id="bonusSaveAmt" class="input" type="text" inputmode="text" data-money-input="1" placeholder="${t("bonus_custom_save_ph")}" oninput="updateBonusDistPreview()" />
         <label class="row-sub" style="margin-top:2px;">${escapeHtml(tx("purpose_to_acc_lbl"))}</label>
-        <select id="bonusSavDestAcc" class="select" onchange="handleSavingsDestSelectChange('bonusSavDestAcc', 'movAccount', false)">${buildSavingsDestAccountOptions(defaultAccId, false)}</select>
+        ${renderSavingsDestPicker("bonusSavDestAcc", "movAccount", false, defaultAccId)}
         ${state.duoGoals.length ? `<select id="bonusDuoGoal" class="select">${goalOptions}</select>` : ""}
       </div>
     `
@@ -2395,6 +2395,14 @@ function syncLinkedRecordOnEditOrDelete(mov, newAmount = 0) {
       if (cItem) cItem.amount = newAmount;
     }
     touchedDuo = true;
+  } else if (mov.duoGoalId && mov.isNeutralWithdrawal && Array.isArray(state.duoGoals)) {
+    const dg = state.duoGoals.find(g => g && g.id === mov.duoGoalId);
+    if (dg) {
+      const diff = newAmount - (Number(mov.amount) || 0);
+      dg.usageMovedToPersonal = Math.max(0, (Number(dg.usageMovedToPersonal) || 0) + diff);
+      dg.updatedAt = Date.now();
+      touchedDuo = true;
+    }
   }
   if (mov.pocketId && Array.isArray(state.savingsPockets)) {
     const pocket = state.savingsPockets.find(p => p.id === mov.pocketId);
@@ -2791,31 +2799,88 @@ function buildSavingsDestAccountOptions(excludeSourceId = "", preferDuo = false)
     ? state.lastSavingsDestAccountId
     : (sorted[0]?.id || "");
 
+  const emptyOpt = !sorted.length
+    ? `<option value="" selected>${escapeHtml(state.language === "en" ? "No savings account yet (optional)" : (state.language === "pt" ? "Sem conta poupança ainda (opcional)" : (state.language === "ja" ? "貯蓄口座なし（任意）" : "Sin cuenta de ahorro aún (opcional)")))}</option>`
+    : "";
   const opts = sorted.map(a =>
     `<option value="${escapeHtml(a.id)}" ${remembered === a.id ? "selected" : ""}>🐷 ${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
   ).join("");
-  return `${opts}<option value="__create_savings__">${escapeHtml(tx("purpose_create_sav_acc"))}</option>`;
+  return `${emptyOpt}${opts}<option value="__create_savings__">${escapeHtml(tx("purpose_create_sav_acc"))}</option>`;
+}
+
+function renderSavingsDestPicker(selectId, sourceSelectId = "", preferDuo = false, excludeSourceId = "") {
+  const hasSav = (state.accounts || []).some(a => a.id !== excludeSourceId && isSavingsAccount(a));
+  const defaultName = preferDuo
+    ? (state.language === "en" ? "Duo Savings" : (state.language === "pt" ? "Poupança Duo" : (state.language === "ja" ? "デュオ貯蓄" : "Cuenta Dúo")))
+    : (state.language === "en" ? "Savings Account" : (state.language === "pt" ? "Conta Poupança" : (state.language === "ja" ? "貯蓄口座" : "Cuenta de Ahorros")));
+  const createBtnLbl = tx("purpose_create_sav_acc");
+  const confirmLbl = state.language === "en" ? "Create" : (state.language === "pt" ? "Criar" : (state.language === "ja" ? "作成" : "Crear"));
+  return `
+    <div id="${selectId}_wrap" style="display:flex; flex-direction:column; gap:6px;">
+      <select id="${selectId}" class="select" onchange="handleSavingsDestSelectChange('${selectId}','${sourceSelectId}',${preferDuo ? "true" : "false"})">${buildSavingsDestAccountOptions(excludeSourceId, preferDuo)}</select>
+      <button type="button" id="${selectId}_toggleBtn" class="btn-outline" style="padding:8px 12px; font-size:12px; border-style:dashed;" onclick="toggleInlineSavingsCreator('${selectId}', true)">${escapeHtml(createBtnLbl)}</button>
+      <div id="${selectId}_creator" class="hidden" style="display:none; gap:6px; align-items:center; padding:8px; border-radius:12px; background:var(--surface-muted); border:1px solid var(--line);">
+        <input id="${selectId}_newName" class="input" type="text" maxlength="40" placeholder="${escapeHtml(t("acc_name_ph"))}" value="${escapeHtml(defaultName)}" style="flex:1; margin:0;" />
+        <button type="button" class="btn-dark" style="padding:8px 12px; font-size:12px; width:auto;" onclick="confirmInlineSavingsAccount('${selectId}','${sourceSelectId}',${preferDuo ? "true" : "false"})">${escapeHtml(confirmLbl)}</button>
+        <button type="button" class="icon-btn" style="width:32px; height:32px; flex-shrink:0;" onclick="toggleInlineSavingsCreator('${selectId}', false)">✕</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleInlineSavingsCreator(selectId, show) {
+  const box = document.getElementById(`${selectId}_creator`);
+  const btn = document.getElementById(`${selectId}_toggleBtn`);
+  const inp = document.getElementById(`${selectId}_newName`);
+  if (!box) return;
+  if (show) {
+    box.classList.remove("hidden");
+    box.style.display = "flex";
+    if (btn) btn.style.display = "none";
+    if (inp) {
+      inp.focus();
+      try { inp.select(); } catch {}
+    }
+  } else {
+    box.classList.add("hidden");
+    box.style.display = "none";
+    if (btn) btn.style.display = "";
+    const sel = document.getElementById(selectId);
+    if (sel && sel.value === "__create_savings__") {
+      sel.selectedIndex = 0;
+    }
+  }
+}
+
+function confirmInlineSavingsAccount(selectId, sourceSelectId = "", preferDuo = false) {
+  const inp = document.getElementById(`${selectId}_newName`);
+  const sel = document.getElementById(selectId);
+  const name = (inp?.value || "").trim();
+  if (!name) {
+    if (inp) inp.focus();
+    return;
+  }
+  const defaultType = preferDuo ? "Ahorro Dúo" : "Ahorros";
+  const newAcc = { id: uid("acc"), name, type: defaultType, balance: 0, isSavings: true };
+  state.accounts.push(newAcc);
+  state.lastSavingsDestAccountId = newAcc.id;
+  persistLocalStateEncrypted();
+  if (sel) {
+    const srcId = sourceSelectId ? (document.getElementById(sourceSelectId)?.value || "") : "";
+    sel.innerHTML = buildSavingsDestAccountOptions(srcId, preferDuo);
+    sel.value = newAcc.id;
+  }
+  toggleInlineSavingsCreator(selectId, false);
+  if (typeof renderAll === "function") {
+    try { renderAccounts(); } catch {}
+  }
+  showQuickToast(`✓ ${name}`);
 }
 
 function handleSavingsDestSelectChange(selectId, sourceSelectId = "", preferDuo = false) {
   const sel = document.getElementById(selectId);
   if (!sel || sel.value !== "__create_savings__") return;
-  const defaultType = preferDuo ? "Ahorro Dúo" : "Ahorros";
-  const defaultName = preferDuo
-    ? (state.language === "en" ? "Duo Savings" : (state.language === "pt" ? "Poupança Duo" : (state.language === "ja" ? "デュオ貯蓄" : "Cuenta Dúo")))
-    : (state.language === "en" ? "Savings Account" : (state.language === "pt" ? "Conta Poupança" : (state.language === "ja" ? "貯蓄口座" : "Cuenta de Ahorros")));
-  const name = (window.prompt(t("acc_name_ph"), defaultName) || "").trim();
-  if (!name) {
-    sel.selectedIndex = 0;
-    return;
-  }
-  const newAcc = { id: uid("acc"), name, type: defaultType, balance: 0, isSavings: true };
-  state.accounts.push(newAcc);
-  state.lastSavingsDestAccountId = newAcc.id;
-  persistLocalStateEncrypted();
-  const srcId = sourceSelectId ? (document.getElementById(sourceSelectId)?.value || "") : "";
-  sel.innerHTML = buildSavingsDestAccountOptions(srcId, preferDuo);
-  sel.value = newAcc.id;
+  toggleInlineSavingsCreator(selectId, true);
 }
 
 function refreshSavingsDestOptions(sourceSelectId, destSelectId, preferDuo = false) {
@@ -2859,7 +2924,7 @@ function quickAllocatePayrollSavings(amountToSave) {
         <label class="row-sub">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
         <select id="payrollSaveAccSelect" class="select" onchange="refreshSavingsDestOptions('payrollSaveAccSelect','payrollSaveDestAccSelect',false)">${accOptions}</select>
         <label class="row-sub">${escapeHtml(tx("purpose_to_acc_lbl"))}</label>
-        <select id="payrollSaveDestAccSelect" class="select" onchange="handleSavingsDestSelectChange('payrollSaveDestAccSelect','payrollSaveAccSelect',false)">${destOptions}</select>
+        ${renderSavingsDestPicker("payrollSaveDestAccSelect", "payrollSaveAccSelect", false, preferredAcc ? preferredAcc.id : "")}
       ` : `
         <div class="row-sub" style="color:var(--red);">${escapeHtml(tx("no_funded_accounts_msg"))}</div>
       `}
@@ -4090,7 +4155,7 @@ function openContributeModal(goalId, presetAmount = 0) {
         <label class="row-sub">${escapeHtml(tx("purpose_from_acc_lbl"))}</label>
         <select id="contribAcc" class="select" onchange="refreshSavingsDestOptions('contribAcc','contribDestAcc',true)">${accOptions}</select>
         <label class="row-sub">${escapeHtml(tx("purpose_to_acc_lbl"))}</label>
-        <select id="contribDestAcc" class="select" onchange="handleSavingsDestSelectChange('contribDestAcc','contribAcc',true)">${destOptions}</select>
+        ${renderSavingsDestPicker("contribDestAcc", "contribAcc", true, preferredSrc ? preferredSrc.id : "")}
       `
       : `<div class="row-sub" style="color:var(--red);">${escapeHtml(tx("no_funded_accounts_msg"))}</div>`)
     : "";
@@ -13746,7 +13811,7 @@ function openPocketTransferModal(pocketId, mode) {
     const destSelect = state.accounts.length
       ? `
         <label class="row-sub">${escapeHtml(tx("purpose_to_acc_lbl"))}</label>
-        <select id="pocketDepositToAcc" class="select" onchange="if(this.value==='__create_savings__'){openQuickCreateSavingsAccountModal('pocketDepositToAcc');}">${buildSavingsDestOptions(firstFromId, false)}</select>
+        ${renderSavingsDestPicker("pocketDepositToAcc", "pocketTransferAcc", false, firstFromId)}
       `
       : "";
     accountsHtml = `${fromSelect}${destSelect}`;
@@ -14439,11 +14504,44 @@ let activeCalendarSelectedDay = 0;
 
 /* --- Feature 1: Account Transfers (Manual + Bank Push) --- */
 function openTransferModal(movId = null, prefill = {}) {
+  const mov = movId ? state.movements.find((m) => m.id === movId) : null;
+  if (mov && (mov.isNeutralWithdrawal || !Array.isArray(state.accounts) || state.accounts.length < 2)) {
+    const fromAcc = mov.accountId ? state.accounts.find((a) => a.id === mov.accountId) : null;
+    const toAcc = mov.toAccountId ? state.accounts.find((a) => a.id === mov.toAccountId) : null;
+    const accFlow = fromAcc && toAcc
+      ? `${fromAcc.name} → ${toAcc.name}`
+      : (toAcc ? toAcc.name : (fromAcc ? fromAcc.name : "—"));
+    const moName = (t("months")[typeof mov.month === "number" ? mov.month : state.selectedMonth] || "").slice(0, 3).toLowerCase();
+    const dateTxt = `${mov.day || 1} ${moName} ${mov.year || state.year}`;
+    showModalHtml(`
+      <div class="modal-head">
+        <span class="modal-title">⇄ ${escapeHtml(mov.title || tx("xfer_modal_edit"))}</span>
+        <button class="icon-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="field-group">
+        <div class="card-box" style="padding:12px 14px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="row-sub">${escapeHtml(tx("pockets_amount_lbl"))}</span>
+            <strong style="font-size:17px; color:var(--accent);">⇄ ${formatMoney(mov.amount || 0)}</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="row-sub">${escapeHtml(state.language === "en" ? "Account" : (state.language === "pt" ? "Conta" : (state.language === "ja" ? "口座" : "Cuenta")))}</span>
+            <span style="font-size:13px; font-weight:600;">${escapeHtml(accFlow)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="row-sub">${escapeHtml(t("day_prefix"))}</span>
+            <span style="font-size:13px;">${escapeHtml(dateTxt)}</span>
+          </div>
+        </div>
+        <button type="button" class="btn-danger" onclick="deleteMovement('${escapeHtml(mov.id)}')">${t("delete_btn")}</button>
+      </div>
+    `);
+    return;
+  }
   if (!Array.isArray(state.accounts) || state.accounts.length < 2) {
     showQuickToast(tx("xfer_need_two_err"));
     return;
   }
-  const mov = movId ? state.movements.find((m) => m.id === movId) : null;
   const fundedFrom = mov ? state.accounts : getFundedSourceAccounts(false);
   const fromPool = fundedFrom.length ? fundedFrom : state.accounts;
   const fromId = (mov ? mov.accountId : prefill.accountId) || fromPool[0].id;
