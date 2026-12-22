@@ -3,6 +3,8 @@ package com.compi.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.Context
@@ -17,7 +19,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.Settings
@@ -324,7 +326,11 @@ class MainActivity : AppCompatActivity() {
 
         // Serve bundled web app over HTTPS Secure Context so Web Crypto AES-256-GCM works natively
         val cacheBust = if (currentVersionCode > 0L) "?v=$currentVersionCode" else ""
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html$cacheBust")
+        rootContainer.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html$cacheBust")
+            }
+        }, 320L)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -549,6 +555,9 @@ class MainActivity : AppCompatActivity() {
         // Start animations AFTER first layout pass so pivotX/pivotY are dead-center (width/2, height/2)
         splash.post {
             splashShownAtMs = SystemClock.elapsedRealtime()
+            val smoothOut = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+            val rippleOut = PathInterpolator(0.16f, 1f, 0.30f, 1f)
+
             logoView.pivotX = logoView.width / 2f
             logoView.pivotY = logoView.height / 2f
             ring1.pivotX = ring1.width / 2f
@@ -556,44 +565,52 @@ class MainActivity : AppCompatActivity() {
             ring2.pivotX = ring2.width / 2f
             ring2.pivotY = ring2.height / 2f
 
-            // 1. Elastic logo entry
+            // 1. Silky GPU-layered logo entrance
             logoView.animate()
+                .withLayer()
                 .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
                 .translationY(0f)
-                .setDuration(720L)
-                .setInterpolator(OvershootInterpolator(1.18f))
+                .setDuration(680L)
+                .setInterpolator(smoothOut)
                 .start()
 
-            // 2. Two fluid centered halo ripples
+            // 2. Two fluid centered GPU-layered halo ripples
             fun startRipple(v: View, delayMs: Long) {
+                v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 val sx = ObjectAnimator.ofFloat(v, View.SCALE_X, 0.90f, 1.88f)
                 val sy = ObjectAnimator.ofFloat(v, View.SCALE_Y, 0.90f, 1.88f)
-                val al = ObjectAnimator.ofFloat(v, View.ALPHA, 0.58f, 0f)
+                val al = ObjectAnimator.ofFloat(v, View.ALPHA, 0.56f, 0f)
                 AnimatorSet().apply {
                     playTogether(sx, sy, al)
-                    duration = 1450L
+                    duration = 1400L
                     startDelay = delayMs
-                    interpolator = DecelerateInterpolator(1.8f)
+                    interpolator = rippleOut
+                    addListener(object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            v.setLayerType(View.LAYER_TYPE_NONE, null)
+                        }
+                    })
                     start()
                 }
             }
-            startRipple(ring1, 140L)
-            startRipple(ring2, 420L)
+            startRipple(ring1, 100L)
+            startRipple(ring2, 380L)
 
-            // 3. Brand + tagline soft rise
+            // 3. Brand + tagline soft GPU-layered rise
             wordCol.animate()
+                .withLayer()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(220L)
-                .setDuration(560L)
-                .setInterpolator(DecelerateInterpolator(1.6f))
+                .setStartDelay(180L)
+                .setDuration(540L)
+                .setInterpolator(smoothOut)
                 .start()
         }
 
         // Safety fallback
-        rootContainer.postDelayed({ dismissNativeSplash(false) }, 3200L)
+        rootContainer.postDelayed({ dismissNativeSplash(false) }, 3400L)
     }
 
     fun dismissNativeSplash(immediate: Boolean = false) {
@@ -606,16 +623,19 @@ class MainActivity : AppCompatActivity() {
         val waitMs = (minDisplayMs - elapsed).coerceAtLeast(0L)
 
         splash.postDelayed({
+            val exitCurve = PathInterpolator(0.22f, 1f, 0.36f, 1f)
             nativeSplashContent?.animate()
+                ?.withLayer()
                 ?.scaleX(1.04f)
                 ?.scaleY(1.04f)
                 ?.setDuration(420L)
-                ?.setInterpolator(DecelerateInterpolator(1.4f))
+                ?.setInterpolator(exitCurve)
                 ?.start()
             splash.animate()
+                .withLayer()
                 .alpha(0f)
                 .setDuration(420L)
-                .setInterpolator(DecelerateInterpolator(1.4f))
+                .setInterpolator(exitCurve)
                 .withEndAction {
                     try {
                         rootContainer.removeView(splash)

@@ -243,7 +243,7 @@ main {
   padding: 8px 6px;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1107,7 +1107,7 @@ nav.bottom-nav {
   border: none;
   padding: 0;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .wt-dot.active {
@@ -1845,7 +1845,23 @@ body.light-theme .row-amt.sav { color: #2563EB; }
 .seg-btn {
   border-radius: 11px;
   padding: 8px 6px;
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth 60fps Light <-> Dark crossfade without layout thrash */
+html.theme-transitioning body,
+html.theme-transitioning .card-box,
+html.theme-transitioning .hero-card,
+html.theme-transitioning .settings-fullscreen,
+html.theme-transitioning .settings-fs-header,
+html.theme-transitioning .modal-sheet,
+html.theme-transitioning .bottom-nav,
+html.theme-transitioning .segmented,
+html.theme-transitioning .seg-btn,
+html.theme-transitioning .input,
+html.theme-transitioning .select,
+html.theme-transitioning header::before {
+  transition: background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 .segmented.cols-3 .seg-btn {
   padding: 7px 4px;
