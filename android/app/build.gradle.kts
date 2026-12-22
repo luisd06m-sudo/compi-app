@@ -11,8 +11,8 @@ android {
         applicationId = "com.compi.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 33
-        versionName = "3.9.0"
+        versionCode = 34
+        versionName = "3.10.0"
     }
 
     signingConfigs {
