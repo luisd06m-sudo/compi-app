@@ -81,8 +81,8 @@
     let str = String(token || "").trim();
     if (!str) return NaN;
     // Strip currency symbols and trailing punctuation like "50.000.-"
-    str = str.replace(/^(?:cop|usd|eur|brl|mxn|clp|ars|pen|us\$|r\$|s\/|[$€¥])+\s*/i, "");
-    str = str.replace(/[.,-]*(?:cop|usd|eur|brl|mxn|pesos?|dolares?|dollars?|reais?|reales?|euros?|[$€¥])+$/i, "");
+    str = str.replace(/^(?:cop|usd|eur|brl|mxn|clp|ars|pen|us\$|mx\$|r\$|s\/|[$€¥])+\s*/i, "");
+    str = str.replace(/[.,-]*(?:cop|usd|eur|brl|mxn|m\.?n\.?|pesos?|dolares?|dollars?|reais?|reales?|euros?|[$€¥])+$/i, "");
     str = str.replace(/\.-$/, "").trim();
     if (!str || !/\d/.test(str)) return NaN;
 
@@ -159,8 +159,8 @@
    */
   function parseSpokenOrCompoundAtom(rawStr) {
     const s = norm(rawStr)
-      .replace(/^(?:cop|usd|eur|brl|mxn|us\$|r\$|[$€¥])+\s*/i, "")
-      .replace(/\s*(?:cop|usd|eur|brl|mxn|pesos?|dolares?|dollars?|reais?|euros?|[$€¥])+$/i, "")
+      .replace(/^(?:cop|usd|eur|brl|mxn|us\$|mx\$|r\$|[$€¥])+\s*/i, "")
+      .replace(/\s*(?:cop|usd|eur|brl|mxn|m\.?n\.?|pesos?|dolares?|dollars?|reais?|euros?|[$€¥])+$/i, "")
       .trim();
     if (!s) return NaN;
 

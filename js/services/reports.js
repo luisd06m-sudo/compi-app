@@ -349,8 +349,8 @@
 
   const CURRENCY_META = {
     COP: { symbol: "$", decimals: 0, locale: "es-CO" },
-    USD: { symbol: "$", decimals: 2, locale: "en-US" },
     MXN: { symbol: "$", decimals: 2, locale: "es-MX" },
+    USD: { symbol: "$", decimals: 2, locale: "en-US" },
     EUR: { symbol: "€", decimals: 2, locale: "es-ES" },
     BRL: { symbol: "R$", decimals: 2, locale: "pt-BR" },
     JPY: { symbol: "¥", decimals: 0, locale: "ja-JP" },
@@ -614,19 +614,155 @@
     const savingsRate = totalIncome > 0 ? Math.round((totalSaving / totalIncome) * 100) : Math.round((totalSaving / baseDenominator) * 100);
 
     const isBiweeklyFreq = st.periodFrequency !== "monthly";
+    const scaleCategoryBudget = (c, pType = periodType) => {
+      const cyclesPerMonth = (isBiweeklyFreq && (c.payrollScope || "both") === "both") ? 2 : 1;
+      const mult = pType === "annual"
+        ? 12 * cyclesPerMonth
+        : (pType === "monthly"
+          ? cyclesPerMonth
+          : (pType === "weekly" ? 0.25 * cyclesPerMonth : 1));
+      return Math.round((Number(c.budget) || 0) * mult);
+    };
+
     const categoryBreakdown = Array.from(catTotals.values())
       .map((c) => {
-        const cyclesPerMonth = (isBiweeklyFreq && (c.payrollScope || "both") === "both") ? 2 : 1;
-        const mult = periodType === "annual"
-          ? 12 * cyclesPerMonth
-          : (periodType === "monthly"
-            ? cyclesPerMonth
-            : (periodType === "weekly" ? 0.25 * cyclesPerMonth : 1));
-        const cap = Math.round((c.budget || 0) * mult);
+        const cap = scaleCategoryBudget(c);
         const pct = cap > 0 ? Math.round((c.spent / cap) * 100) : 0;
         return { ...c, cap, pct, sharePct: totalExpense > 0 ? Math.round((c.spent / totalExpense) * 100) : 0 };
       })
       .sort((a, b) => b.spent - a.spent);
+
+    // Spent by categoryId in current filtered period
+    const spentByCatId = new Map();
+    const savingByCatId = new Map();
+    filtered.forEach((m) => {
+      if (m.type === "transfer" || isDupCardPay(m)) return;
+      const amt = Number(m.amount) || 0;
+      if (m.categoryId) {
+        if (m.type === "saving") savingByCatId.set(m.categoryId, (savingByCatId.get(m.categoryId) || 0) + amt);
+        else if (m.type === "expense") spentByCatId.set(m.categoryId, (spentByCatId.get(m.categoryId) || 0) + amt);
+      }
+    });
+
+    const isFixedPaidForPeriod = (c) => {
+      const pm = c.paidMonths || {};
+      if (periodType === "biweekly") {
+        return Boolean(pm[`${year}-${month}-${activePeriod}`] || pm[`${year}-${month}`]);
+      }
+      return Boolean(pm[`${year}-${month}`] || pm[`${year}-${month}-q1`] || pm[`${year}-${month}-q2`]);
+    };
+
+    const fixedBills = categories
+      .filter((c) => c && c.isFixed && c.bucket !== "ahorros")
+      .map((c) => {
+        const cap = scaleCategoryBudget(c);
+        const spent = spentByCatId.get(c.id) || 0;
+        const paid = isFixedPaidForPeriod(c) || (cap > 0 && spent >= cap);
+        return {
+          id: c.id,
+          name: c.name,
+          bucket: c.bucket || "necesidades",
+          cap,
+          spent,
+          remaining: Math.max(0, cap - spent),
+          paid,
+          dueDay: Number(c.dueDay) || 0
+        };
+      });
+
+    const variableCategories = categories
+      .filter((c) => c && !c.isFixed && c.bucket !== "ahorros")
+      .map((c) => {
+        const cap = scaleCategoryBudget(c);
+        const spent = spentByCatId.get(c.id) || 0;
+        const pct = cap > 0 ? Math.round((spent / cap) * 100) : 0;
+        return {
+          id: c.id,
+          name: c.name,
+          bucket: c.bucket || "gustos",
+          cap,
+          spent,
+          remaining: Math.max(0, cap - spent),
+          pct,
+          sharePct: totalExpense > 0 ? Math.round((spent / totalExpense) * 100) : 0
+        };
+      });
+    // Include any uncategorized or deleted-category variable spend
+    categoryBreakdown.forEach((cb) => {
+      if (!variableCategories.some((v) => v.id === cb.id) && !fixedBills.some((f) => f.id === cb.id)) {
+        variableCategories.push({
+          id: cb.id,
+          name: cb.name,
+          bucket: cb.bucket || "gustos",
+          cap: cb.cap,
+          spent: cb.spent,
+          remaining: Math.max(0, cb.cap - cb.spent),
+          pct: cb.pct,
+          sharePct: cb.sharePct
+        });
+      }
+    });
+    variableCategories.sort((a, b) => b.spent - a.spent || b.cap - a.cap);
+
+    const savingsCategories = categories
+      .filter((c) => c && c.bucket === "ahorros")
+      .map((c) => {
+        const cap = scaleCategoryBudget(c);
+        const spent = (savingByCatId.get(c.id) || 0) + (spentByCatId.get(c.id) || 0);
+        return {
+          name: c.name,
+          cap,
+          spent,
+          remaining: Math.max(0, cap - spent),
+          kind: "budget"
+        };
+      });
+    if (Array.isArray(st.pockets)) {
+      st.pockets.forEach((p) => {
+        if (!p || !p.name) return;
+        const cap = Number(p.target) || 0;
+        const saved = Number(p.saved) || 0;
+        savingsCategories.push({
+          name: p.name,
+          cap,
+          spent: saved,
+          remaining: Math.max(0, cap - saved),
+          kind: "pocket"
+        });
+      });
+    }
+
+    // Q1 vs Q2 biweekly breakdown for the selected month
+    const buildHalfSummary = (halfKey) => {
+      let inc = 0, fix = 0, vari = 0, debtPay = 0, sav = 0, needs = 0, wants = 0;
+      allMovements.forEach((m) => {
+        if (!m || m.type === "transfer" || isDupCardPay(m)) return;
+        const my = Number(m.year) || year;
+        if (my !== year || m.month !== month) return;
+        const mp = m.period || ((Number(m.day) || 1) <= 15 ? "q1" : "q2");
+        if (mp !== halfKey) return;
+        const amt = Number(m.amount) || 0;
+        if (m.type === "income") {
+          inc += amt;
+        } else if (m.type === "saving") {
+          sav += amt;
+        } else {
+          const cat = m.categoryId ? catById.get(m.categoryId) : null;
+          if (cat && cat.bucket === "ahorros") {
+            sav += amt;
+          } else {
+            if (m.isDebtPayment || m.debtId) debtPay += amt;
+            else if (cat && cat.isFixed) fix += amt;
+            else vari += amt;
+            if (cat && cat.bucket === "necesidades") needs += amt;
+            else wants += amt;
+          }
+        }
+      });
+      const totalOut = fix + vari + debtPay;
+      return { income: inc, fixed: fix, variable: vari, debtPay, saving: sav, totalOut, net: inc - totalOut - sav, needs, wants };
+    };
+    const biweeklySplit = { q1: buildHalfSummary("q1"), q2: buildHalfSummary("q2") };
 
     const isSavingsAcc = (a) => {
       if (!a) return false;
@@ -639,8 +775,28 @@
     const totalDebtOwed = owedDebts.reduce((s, d) => s + (Number(d.balance) || 0), 0);
     const totalDebtQuota = owedDebts.reduce((s, d) => s + (Number(d.quota) || 0), 0);
     const totalToCollect = lentDebts.reduce((s, d) => s + (Number(d.balance) || 0), 0);
-    const totalLiquid = accounts.filter((a) => !isSavingsAcc(a)).reduce((s, a) => s + (Number(a.balance) || 0), 0);
+    const operatingAccounts = accounts.filter((a) => !isSavingsAcc(a)).map((a) => ({ name: a.name, type: a.type || "", balance: Number(a.balance) || 0 }));
+    const savingsAccounts = accounts.filter((a) => isSavingsAcc(a)).map((a) => ({ name: a.name, type: a.type || "", balance: Number(a.balance) || 0 }));
+    const totalLiquid = operatingAccounts.reduce((s, a) => s + a.balance, 0);
+    const totalSavingsBalance = savingsAccounts.reduce((s, a) => s + a.balance, 0);
     const debtToIncomePct = totalIncome > 0 ? Math.round((totalDebtQuota / totalIncome) * 100) : 0;
+
+    // Safe to Spend Today (Seguro para gastar hoy)
+    const unpaidFixedTotal = fixedBills.filter((f) => !f.paid).reduce((s, f) => s + f.remaining, 0);
+    const committedPending = unpaidFixedTotal + totalDebtQuota;
+    const saldoLibre = Math.max(0, totalLiquid - committedPending);
+    const totalDaysInMo = daysInMonth(year, month);
+    const todayDay = (nowDate.getFullYear() === year && nowDate.getMonth() === month) ? nowDate.getDate() : 1;
+    const daysLeft = isBiweeklyFreq
+      ? (activePeriod === "q1" ? Math.max(1, 15 - Math.min(todayDay, 15) + 1) : Math.max(1, totalDaysInMo - Math.max(todayDay, 16) + 1))
+      : Math.max(1, totalDaysInMo - todayDay + 1);
+    const safeToday = {
+      availableLiquid: totalLiquid,
+      committedPending,
+      saldoLibre,
+      daysLeft,
+      dailySafe: Math.floor(saldoLibre / Math.max(1, daysLeft))
+    };
 
     // Health score (0 - 100)
     let score = 50;
@@ -672,10 +828,93 @@
       savings: { actual: totalSaving, pct: savingsRate, targetPct: splitSavings, targetAmt: Math.round((totalIncome * splitSavings) / 100) }
     };
 
+    // Annual 12-month matrix & continuous monthly sub-reports (only up to elapsed/active month)
+    let annualMonths = null;
+    let continuousMonthlyReports = null;
+    if (periodType === "annual" && !options._skipAnnualSubReports) {
+      let runningCash = 0;
+      let lastMonthWithActivity = -1;
+      const plannedFixedMo = categories.filter((c) => c && c.isFixed && c.bucket !== "ahorros").reduce((s, c) => s + scaleCategoryBudget(c, "monthly"), 0);
+      const plannedVarMo = categories.filter((c) => c && !c.isFixed && c.bucket !== "ahorros").reduce((s, c) => s + scaleCategoryBudget(c, "monthly"), 0);
+      const plannedSavMo = categories.filter((c) => c && c.bucket === "ahorros").reduce((s, c) => s + scaleCategoryBudget(c, "monthly"), 0);
+
+      annualMonths = months.map((mLabel, mIdx) => {
+        let inc = 0, fix = 0, vari = 0, debtPay = 0, sav = 0;
+        let hasMov = false;
+        allMovements.forEach((m) => {
+          if (!m || m.type === "transfer" || isDupCardPay(m)) return;
+          if ((Number(m.year) || year) !== year || m.month !== mIdx) return;
+          hasMov = true;
+          const amt = Number(m.amount) || 0;
+          if (m.type === "income") inc += amt;
+          else if (m.type === "saving") sav += amt;
+          else {
+            const cat = m.categoryId ? catById.get(m.categoryId) : null;
+            if (cat && cat.bucket === "ahorros") sav += amt;
+            else if (m.isDebtPayment || m.debtId) debtPay += amt;
+            else if (cat && cat.isFixed) fix += amt;
+            else vari += amt;
+          }
+        });
+        if (hasMov) lastMonthWithActivity = Math.max(lastMonthWithActivity, mIdx);
+        const totalOut = fix + vari + debtPay;
+        const net = inc - totalOut - sav;
+        runningCash += net;
+        const plannedOut = plannedFixedMo + plannedVarMo + totalDebtQuota;
+        return {
+          monthIdx: mIdx,
+          label: mLabel.toUpperCase(),
+          income: inc,
+          fixed: fix,
+          variable: vari,
+          debtPay,
+          totalOut,
+          saving: sav,
+          net,
+          cumCash: runningCash,
+          plannedFixed: plannedFixedMo,
+          plannedVariable: plannedVarMo,
+          plannedDebt: totalDebtQuota,
+          plannedSaving: plannedSavMo,
+          savingsRatePct: inc > 0 ? sav / inc : 0,
+          execPct: plannedOut > 0 ? totalOut / plannedOut : 0
+        };
+      });
+
+      const nowYr = nowDate.getFullYear();
+      let maxContinuousMonth = -1;
+      if (year < nowYr) {
+        maxContinuousMonth = 11;
+      } else if (year === nowYr) {
+        maxContinuousMonth = Math.max(nowDate.getMonth(), lastMonthWithActivity);
+      } else {
+        maxContinuousMonth = lastMonthWithActivity;
+      }
+      maxContinuousMonth = Math.min(11, maxContinuousMonth);
+
+      continuousMonthlyReports = [];
+      for (let mIdx = 0; mIdx <= maxContinuousMonth; mIdx++) {
+        const sub = buildReportData(
+          { ...st, year, selectedMonth: mIdx },
+          "monthly",
+          nowDate,
+          { ...options, _skipAnnualSubReports: true }
+        );
+        sub.shortMonthTab = months[mIdx].toUpperCase();
+        continuousMonthlyReports.push(sub);
+      }
+    }
+
     const metrics = {
       periodType,
       periodTitle,
       periodLabel,
+      year,
+      month,
+      activePeriod,
+      periodFrequency: isBiweeklyFreq ? "biweekly" : "monthly",
+      payday1: Number(st.payday1) || 15,
+      payday2: Number(st.payday2) || 30,
       lang,
       currency,
       userName: st.userName || (st.authUser && st.authUser.email) || "Compi!",
@@ -692,9 +931,18 @@
       split,
       timeline,
       categoryBreakdown,
-      accounts: accounts.map((a) => ({ name: a.name, type: a.type || "", balance: Number(a.balance) || 0 })),
+      fixedBills,
+      variableCategories,
+      savingsCategories,
+      biweeklySplit,
+      safeToday,
+      accounts: accounts.map((a) => ({ name: a.name, type: a.type || "", balance: Number(a.balance) || 0, isSavings: isSavingsAcc(a) })),
+      operatingAccounts,
+      savingsAccounts,
       debts: owedDebts.map((d) => ({ name: d.name, balance: Number(d.balance) || 0, quota: Number(d.quota) || 0 })),
+      lentDebts: lentDebts.map((d) => ({ name: d.name, balance: Number(d.balance) || 0 })),
       totalLiquid,
+      totalSavingsBalance,
       totalDebtOwed,
       totalDebtQuota,
       totalToCollect,
@@ -702,7 +950,9 @@
       healthScore: score,
       healthGrade: grade,
       discreetMode: Boolean(st.discreetMode && !(options && options.ignoreDiscreet)),
-      movements: rows
+      movements: rows,
+      annualMonths,
+      continuousMonthlyReports
     };
 
     metrics.recommendations = buildRecommendations(metrics);
@@ -1304,147 +1554,1259 @@
     return s;
   }
 
-  function buildWorksheetXml(rows, colWidths) {
+  /* Style indices matching buildExecutiveStylesXml() */
+  const XS = {
+    PLAIN: 0,
+    TITLE: 1,
+    SUBTITLE: 2,
+    NAVY_HDR: 3,
+    NAVY_HDR_L: 4,
+    SKY_HDR: 5,
+    ROSE_HDR: 6,
+    PEACH_HDR: 7,
+    MINT_HDR: 8,
+    LAV_HDR: 9,
+    SAFE_HDR: 10,
+    KPI_LBL: 11,
+    KPI_CUR: 12,
+    KPI_CUR_POS: 13,
+    KPI_CUR_NEG: 14,
+    CELL: 15,
+    CELL_C: 16,
+    CELL_CUR: 17,
+    CELL_PCT: 18,
+    ZEBRA: 19,
+    ZEBRA_C: 20,
+    ZEBRA_CUR: 21,
+    ZEBRA_PCT: 22,
+    TOTAL_LBL: 23,
+    TOTAL_CUR: 24,
+    TOTAL_PCT: 25,
+    POS_CUR: 26,
+    NEG_CUR: 27,
+    XFER_TXT: 28,
+    SAFE_VAL: 29,
+    SAFE_TXT: 30,
+    BADGE_OK: 31,
+    BADGE_WARN: 32,
+    BADGE_ERR: 33,
+    CELL_WRAP: 34,
+    ZEBRA_WRAP: 35,
+    TOTAL_C: 36,
+    KPI_SUB: 37
+  };
+
+  function xlText(lang, key) {
+    const dict = {
+      es: {
+        annual_title: "RESUMEN FINANCIERO ANUAL",
+        annual_tab: "Resumen Anual",
+        dash_tab: "Dashboard",
+        movs_tab: "Movimientos",
+        accounts_tab: "Cuentas_Presupuesto",
+        kpi_inc: "TOTAL INGRESOS",
+        kpi_exp: "TOTAL GASTOS",
+        kpi_sav: "TOTAL AHORRADO",
+        kpi_net: "SALDO NETO / CAJA",
+        consolidado: "CONSOLIDADO MENSUAL (REAL)",
+        kpis_hdr: "INDICADORES CLAVE DE DESEMPEÑO (KPIs)",
+        row_inc: "Ingreso Total",
+        row_fix: "Gastos Fijos (Facturas)",
+        row_var: "Gastos Variables",
+        row_debt: "Pago de Deuda",
+        row_out: "Total Egresos Operativos y Deuda",
+        row_sav: "Ahorros Realizados",
+        row_net: "Flujo Neto / Restante",
+        row_cum: "Saldo Acumulado",
+        kpi_sav_rate: "Tasa de Ahorro Real (%)",
+        kpi_exec_rate: "Ejecución de Egresos vs Plan (%)",
+        total_anual: "TOTAL ANUAL",
+        chart_trend: "Tendencia: Ingresos, Gastos y Ahorro",
+        chart_dist_annual: "Distribución Anual de Egresos y Ahorro",
+        chart_503020: "Distribución 50/30/20",
+        sec_503020: "RESUMEN 50/30/20",
+        sec_fixed: "FACTURAS (GASTOS FIJOS)",
+        sec_variable: "GASTOS VARIABLES",
+        sec_savings: "AHORROS Y METAS",
+        sec_debts: "PAGO DE DEUDAS Y PRÉSTAMOS",
+        sec_safe: "SEGURO PARA GASTAR HOY",
+        sec_q_comp: "COMPARATIVA QUINCENAL (Q1 vs Q2)",
+        sec_top5: "TOP 5 GASTOS DEL PERÍODO",
+        sec_recs: "DIAGNÓSTICO Y RECOMENDACIONES",
+        sec_op_acc: "CUENTAS OPERATIVAS (DISPONIBLE)",
+        sec_sav_acc: "CUENTAS DE AHORRO Y DÚO",
+        sec_lent: "POR COBRAR (PRESTADO)",
+        col_status: "Estado",
+        col_due: "Día",
+        col_q1: "Quincena 1",
+        col_q2: "Quincena 2",
+        col_var: "Variación",
+        paid_ok: "✓ Pagado",
+        paid_pend: "Pendiente",
+        safe_liquid: "Disponible en cuentas operativas",
+        safe_comm: "Compromisos pendientes (fijos + cuotas)",
+        safe_free: "Saldo libre seguro",
+        safe_days: "Días restantes del ciclo",
+        safe_daily: "Cupo diario seguro",
+        no_items: "Sin registros en esta sección",
+        total_lbl: "TOTAL",
+        mode_biweekly: "Modo Quincenal",
+        mode_monthly: "Modo Mensual"
+      },
+      en: {
+        annual_title: "ANNUAL FINANCIAL SUMMARY",
+        annual_tab: "Annual Summary",
+        dash_tab: "Dashboard",
+        movs_tab: "Transactions",
+        accounts_tab: "Accounts_Budget",
+        kpi_inc: "TOTAL INCOME",
+        kpi_exp: "TOTAL EXPENSES",
+        kpi_sav: "TOTAL SAVED",
+        kpi_net: "NET BALANCE",
+        consolidado: "MONTHLY CONSOLIDATED (ACTUAL)",
+        kpis_hdr: "KEY PERFORMANCE INDICATORS (KPIs)",
+        row_inc: "Total Income",
+        row_fix: "Fixed Bills",
+        row_var: "Variable Expenses",
+        row_debt: "Debt Payments",
+        row_out: "Total Outflows & Debt",
+        row_sav: "Savings Made",
+        row_net: "Net Cash Flow",
+        row_cum: "Cumulative Balance",
+        kpi_sav_rate: "Actual Savings Rate (%)",
+        kpi_exec_rate: "Outflows vs Plan (%)",
+        total_anual: "ANNUAL TOTAL",
+        chart_trend: "Trend: Income, Expenses & Savings",
+        chart_dist_annual: "Annual Outflows & Savings Split",
+        chart_503020: "50/30/20 Split",
+        sec_503020: "50/30/20 SUMMARY",
+        sec_fixed: "FIXED BILLS",
+        sec_variable: "VARIABLE EXPENSES",
+        sec_savings: "SAVINGS & GOALS",
+        sec_debts: "DEBTS & LOANS",
+        sec_safe: "SAFE TO SPEND TODAY",
+        sec_q_comp: "BIWEEKLY COMPARISON (Q1 vs Q2)",
+        sec_top5: "TOP 5 EXPENSES",
+        sec_recs: "DIAGNOSIS & RECOMMENDATIONS",
+        sec_op_acc: "OPERATING ACCOUNTS (LIQUID)",
+        sec_sav_acc: "SAVINGS & DUO ACCOUNTS",
+        sec_lent: "TO COLLECT (LENT)",
+        col_status: "Status",
+        col_due: "Day",
+        col_q1: "Payroll 1",
+        col_q2: "Payroll 2",
+        col_var: "Variance",
+        paid_ok: "✓ Paid",
+        paid_pend: "Pending",
+        safe_liquid: "Liquid operating balance",
+        safe_comm: "Pending commitments (fixed + debts)",
+        safe_free: "Safe free balance",
+        safe_days: "Days left in cycle",
+        safe_daily: "Safe daily budget",
+        no_items: "No records in this section",
+        total_lbl: "TOTAL",
+        mode_biweekly: "Biweekly Mode",
+        mode_monthly: "Monthly Mode"
+      },
+      pt: {
+        annual_title: "RESUMO FINANCEIRO ANUAL",
+        annual_tab: "Resumo Anual",
+        dash_tab: "Dashboard",
+        movs_tab: "Movimentações",
+        accounts_tab: "Contas_Orcamento",
+        kpi_inc: "TOTAL RECEITAS",
+        kpi_exp: "TOTAL DESPESAS",
+        kpi_sav: "TOTAL POUPADO",
+        kpi_net: "SALDO LÍQUIDO",
+        consolidado: "CONSOLIDADO MENSAL (REAL)",
+        kpis_hdr: "INDICADORES-CHAVE (KPIs)",
+        row_inc: "Receita Total",
+        row_fix: "Contas Fixas",
+        row_var: "Gastos Variáveis",
+        row_debt: "Pagamento de Dívidas",
+        row_out: "Total Saídas e Dívidas",
+        row_sav: "Poupança Realizada",
+        row_net: "Fluxo Líquido",
+        row_cum: "Saldo Acumulado",
+        kpi_sav_rate: "Taxa de Poupança Real (%)",
+        kpi_exec_rate: "Execução vs Plano (%)",
+        total_anual: "TOTAL ANUAL",
+        chart_trend: "Tendência: Receitas, Gastos e Poupança",
+        chart_dist_annual: "Distribuição Anual",
+        chart_503020: "Distribuição 50/30/20",
+        sec_503020: "RESUMO 50/30/20",
+        sec_fixed: "CONTAS FIXAS",
+        sec_variable: "GASTOS VARIÁVEIS",
+        sec_savings: "POUPANÇA E METAS",
+        sec_debts: "DÍVIDAS E EMPRÉSTIMOS",
+        sec_safe: "SEGURO PARA GASTAR HOJE",
+        sec_q_comp: "COMPARATIVO QUINZENAL (Q1 vs Q2)",
+        sec_top5: "TOP 5 GASTOS DO PERÍODO",
+        sec_recs: "DIAGNÓSTICO E RECOMENDAÇÕES",
+        sec_op_acc: "CONTAS OPERACIONAIS",
+        sec_sav_acc: "CONTAS DE POUPANÇA E DUO",
+        sec_lent: "A RECEBER",
+        col_status: "Status",
+        col_due: "Dia",
+        col_q1: "Quinzena 1",
+        col_q2: "Quinzena 2",
+        col_var: "Variação",
+        paid_ok: "✓ Pago",
+        paid_pend: "Pendente",
+        safe_liquid: "Disponível em contas",
+        safe_comm: "Compromissos pendentes",
+        safe_free: "Saldo livre seguro",
+        safe_days: "Dias restantes",
+        safe_daily: "Limite diário seguro",
+        no_items: "Sem registros nesta seção",
+        total_lbl: "TOTAL",
+        mode_biweekly: "Modo Quinzenal",
+        mode_monthly: "Modo Mensal"
+      },
+      ja: {
+        annual_title: "年間財務サマリー",
+        annual_tab: "年間サマリー",
+        dash_tab: "ダッシュボード",
+        movs_tab: "取引明細",
+        accounts_tab: "口座_予算",
+        kpi_inc: "総収入",
+        kpi_exp: "総支出",
+        kpi_sav: "総貯蓄",
+        kpi_net: "純収支",
+        consolidado: "月次実績サマリー",
+        kpis_hdr: "主要指標 (KPI)",
+        row_inc: "総収入",
+        row_fix: "固定費",
+        row_var: "変動費",
+        row_debt: "返済",
+        row_out: "支出・返済合計",
+        row_sav: "貯蓄実績",
+        row_net: "純収支",
+        row_cum: "累計残高",
+        kpi_sav_rate: "実質貯蓄率 (%)",
+        kpi_exec_rate: "予算消化率 (%)",
+        total_anual: "年間合計",
+        chart_trend: "推移：収入・支出・貯蓄",
+        chart_dist_annual: "年間内訳",
+        chart_503020: "50/30/20 配分",
+        sec_503020: "50/30/20 サマリー",
+        sec_fixed: "固定費",
+        sec_variable: "変動費",
+        sec_savings: "貯蓄・目標",
+        sec_debts: "負債・ローン",
+        sec_safe: "今日使える安全額",
+        sec_q_comp: "前半 vs 後半 比較",
+        sec_top5: "上位5カテゴリー",
+        sec_recs: "診断とアドバイス",
+        sec_op_acc: "日常口座",
+        sec_sav_acc: "貯蓄・デュオ口座",
+        sec_lent: "貸付（回収予定）",
+        col_status: "状態",
+        col_due: "日",
+        col_q1: "前半",
+        col_q2: "後半",
+        col_var: "差額",
+        paid_ok: "✓ 支払済",
+        paid_pend: "未払",
+        safe_liquid: "利用可能残高",
+        safe_comm: "未払固定費・返済",
+        safe_free: "安全な自由残高",
+        safe_days: "残り日数",
+        safe_daily: "1日あたりの目安",
+        no_items: "記録なし",
+        total_lbl: "合計",
+        mode_biweekly: "隔週モード",
+        mode_monthly: "月次モード"
+      }
+    };
+    const pack = dict[lang] || dict.es;
+    return pack[key] || dict.es[key] || key;
+  }
+
+  function buildExecutiveStylesXml(currency) {
+    const cfg = CURRENCY_META[currency] || CURRENCY_META.COP;
+    const sym = String(cfg.symbol || "$").replace(/"/g, "");
+    const curFmt = cfg.decimals > 0
+      ? `&quot;${sym}&quot;#,##0.00;-&quot;${sym}&quot;#,##0.00;&quot;${sym}&quot;0.00`
+      : `&quot;${sym}&quot;#,##0;-&quot;${sym}&quot;#,##0;&quot;${sym}&quot;0`;
+
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="2">
+    <numFmt numFmtId="164" formatCode="${curFmt}"/>
+    <numFmt numFmtId="165" formatCode="0.0%"/>
+  </numFmts>
+  <fonts count="11">
+    <font><sz val="10"/><color rgb="FF1F2836"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF1A365D"/><name val="Calibri"/></font>
+    <font><b/><sz val="16"/><color rgb="FF1A365D"/><name val="Calibri"/></font>
+    <font><b/><sz val="14"/><color rgb="FF1A365D"/><name val="Calibri"/></font>
+    <font><b/><sz val="9"/><color rgb="FF4B5462"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF065F46"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFB91C1C"/><name val="Calibri"/></font>
+    <font><i/><sz val="9.5"/><color rgb="FF64748B"/><name val="Calibri"/></font>
+    <font><sz val="10"/><color rgb="FF475569"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="14">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1A365D"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFCFE2F3"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF4CCCC"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFD9EAD3"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFD9D2E9"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDCFBE7"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8F9FB"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF4F6F9"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE8EDF4"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="4">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD9E2EC"/></left>
+      <right style="thin"><color rgb="FFD9E2EC"/></right>
+      <top style="thin"><color rgb="FFD9E2EC"/></top>
+      <bottom style="thin"><color rgb="FFD9E2EC"/></bottom>
+      <diagonal/>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFD9E2EC"/></left>
+      <right style="thin"><color rgb="FFD9E2EC"/></right>
+      <top style="thin"><color rgb="FF1A365D"/></top>
+      <bottom style="double"><color rgb="FF1A365D"/></bottom>
+      <diagonal/>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="38">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="10" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="10" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="4" fillId="13" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="7" fillId="8" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="8" fillId="12" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="13" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="13" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="13" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="165" fontId="0" fillId="13" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="9" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="165" fontId="0" fillId="9" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="11" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="2" fillId="11" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="165" fontId="2" fillId="11" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="7" fillId="13" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="8" fillId="13" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="9" fillId="13" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="7" fillId="8" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="8" fillId="12" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="13" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="11" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="13" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+  </cellXfs>
+</styleSheet>`;
+  }
+
+  function buildWorksheetXml(rows, colWidths, opts = {}) {
+    const hideGrid = opts.hideGridlines ? ' showGridLines="0"' : "";
+    const freezeXml = opts.freezeTopRow
+      ? `<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`
+      : "";
+    const viewsXml = `<sheetViews><sheetView workbookViewId="0"${hideGrid}>${freezeXml}</sheetView></sheetViews>`;
+
     const colsXml = colWidths && colWidths.length
       ? `<cols>${colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
       : "";
+
+    const rowHeights = opts.rowHeights || {};
     const rowsXml = rows.map((row, rIdx) => {
       const rNum = rIdx + 1;
+      const ht = rowHeights[rNum] ? ` ht="${rowHeights[rNum]}" customHeight="1"` : "";
+      if (!row || !row.length) {
+        return ht ? `<row r="${rNum}"${ht}/>` : "";
+      }
       const cellsXml = row.map((cell, cIdx) => {
         if (cell === null || cell === undefined || cell === "") return "";
         const ref = `${colLetter(cIdx)}${rNum}`;
-        const obj = (typeof cell === "object" && cell !== null && "v" in cell) ? cell : { v: cell };
+        const obj = (typeof cell === "object" && cell !== null && ("v" in cell || "f" in cell)) ? cell : { v: cell };
         const styleAttr = obj.s ? ` s="${obj.s}"` : "";
+        if (obj.f) {
+          const cached = (typeof obj.v === "number" && Number.isFinite(obj.v)) ? `<v>${obj.v}</v>` : "";
+          return `<c r="${ref}"${styleAttr}><f>${escXml(obj.f)}</f>${cached}</c>`;
+        }
         if (typeof obj.v === "number" && Number.isFinite(obj.v)) {
           return `<c r="${ref}"${styleAttr}><v>${obj.v}</v></c>`;
         }
         return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t>${escXml(obj.v)}</t></is></c>`;
       }).join("");
-      return `<row r="${rNum}">${cellsXml}</row>`;
-    }).join("");
+      return `<row r="${rNum}"${ht}>${cellsXml}</row>`;
+    }).filter(Boolean).join("");
+
+    const merges = Array.isArray(opts.merges) && opts.merges.length
+      ? `<mergeCells count="${opts.merges.length}">${opts.merges.map((rng) => `<mergeCell ref="${rng}"/>`).join("")}</mergeCells>`
+      : "";
+    const autoFilterXml = opts.autoFilter ? `<autoFilter ref="${opts.autoFilter}"/>` : "";
+    const drawingXml = opts.drawingRelId ? `<drawing r:id="${opts.drawingRelId}"/>` : "";
 
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  ${viewsXml}
   ${colsXml}
   <sheetData>${rowsXml}</sheetData>
+  ${autoFilterXml}
+  ${merges}
+  ${drawingXml}
 </worksheet>`;
+  }
+
+  function buildDoughnutChartXml(title, sheetName, catRange, valRange, sliceColors) {
+    const sn = `'${String(sheetName).replace(/'/g, "''")}'`;
+    const dPts = (sliceColors || ["2563EB", "F59E0B", "10B981", "8B5CF6"]).map((hex, i) =>
+      `<c:dPt><c:idx val="${i}"/><c:spPr><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill><a:ln w="12700"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:dPt>`
+    ).join("");
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:roundedCorners val="1"/>
+  <c:chart>
+    <c:title>
+      <c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="1A365D"/></a:solidFill></a:defRPr></a:pPr><a:r><a:t>${escXml(title)}</a:t></a:r></a:p></c:rich></c:tx>
+      <c:overlay val="0"/>
+    </c:title>
+    <c:plotArea>
+      <c:layout/>
+      <c:doughnutChart>
+        <c:varyColors val="1"/>
+        <c:ser>
+          <c:idx val="0"/><c:order val="0"/>
+          ${dPts}
+          <c:dLbls><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/></c:dLbls>
+          <c:cat><c:strRef><c:f>${escXml(sn)}!${catRange}</c:f></c:strRef></c:cat>
+          <c:val><c:numRef><c:f>${escXml(sn)}!${valRange}</c:f></c:numRef></c:val>
+        </c:ser>
+        <c:holeSize val="55"/>
+      </c:doughnutChart>
+    </c:plotArea>
+    <c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>
+    <c:plotVisOnly val="1"/>
+  </c:chart>
+  <c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="D9E2EC"/></a:solidFill></a:ln></c:spPr>
+</c:chartSpace>`;
+  }
+
+  function buildBarChartXml(title, sheetName, catRange, seriesList) {
+    const sn = `'${String(sheetName).replace(/'/g, "''")}'`;
+    const serXml = seriesList.map((ser, idx) => `
+      <c:ser>
+        <c:idx val="${idx}"/><c:order val="${idx}"/>
+        <c:tx><c:v>${escXml(ser.name)}</c:v></c:tx>
+        <c:spPr><a:solidFill><a:srgbClr val="${ser.color}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>
+        <c:cat><c:strRef><c:f>${escXml(sn)}!${catRange}</c:f></c:strRef></c:cat>
+        <c:val><c:numRef><c:f>${escXml(sn)}!${ser.valRange}</c:f></c:numRef></c:val>
+      </c:ser>`).join("");
+
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:roundedCorners val="1"/>
+  <c:chart>
+    <c:title>
+      <c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="1A365D"/></a:solidFill></a:defRPr></a:pPr><a:r><a:t>${escXml(title)}</a:t></a:r></a:p></c:rich></c:tx>
+      <c:overlay val="0"/>
+    </c:title>
+    <c:plotArea>
+      <c:layout/>
+      <c:barChart>
+        <c:barDir val="col"/>
+        <c:grouping val="clustered"/>
+        <c:varyColors val="0"/>
+        ${serXml}
+        <c:gapWidth val="80"/>
+        <c:axId val="111111"/><c:axId val="222222"/>
+      </c:barChart>
+      <c:catAx>
+        <c:axId val="111111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>
+        <c:tickLblPos val="nextTo"/><c:crossAx val="222222"/><c:crosses val="autoZero"/>
+      </c:catAx>
+      <c:valAx>
+        <c:axId val="222222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>
+        <c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>
+        <c:tickLblPos val="nextTo"/><c:crossAx val="111111"/><c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>
+    <c:plotVisOnly val="1"/>
+  </c:chart>
+  <c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="D9E2EC"/></a:solidFill></a:ln></c:spPr>
+</c:chartSpace>`;
+  }
+
+  function buildDrawingXml(anchors) {
+    const items = anchors.map((a, i) => `
+  <xdr:twoCellAnchor>
+    <xdr:from><xdr:col>${a.fromCol}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${a.fromRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+    <xdr:to><xdr:col>${a.toCol}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${a.toRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+    <xdr:graphicFrame macro="">
+      <xdr:nvGraphicFramePr>
+        <xdr:cNvPr id="${i + 2}" name="Chart ${i + 1}"/>
+        <xdr:cNvGraphicFramePr/>
+      </xdr:nvGraphicFramePr>
+      <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
+      <a:graphic>
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId${i + 1}"/>
+        </a:graphicData>
+      </a:graphic>
+    </xdr:graphicFrame>
+    <xdr:clientData/>
+  </xdr:twoCellAnchor>`).join("");
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  ${items}
+</xdr:wsDr>`;
   }
 
   function sanitizeSheetName(name) {
     return String(name || "Sheet").replace(/[\\/*?:[\]]/g, "_").slice(0, 31);
   }
 
+  function buildPeriodDashboardSheet(m, tabName) {
+    const lang = m.lang;
+    const isBiweekly = m.periodFrequency === "biweekly";
+    const rows = [];
+    const merges = [];
+    const rowHeights = { 1: 28, 2: 18, 4: 18, 5: 30 };
+
+    const fillBanner = (text, style, colCount = 6) => {
+      const r = rows.length + 1;
+      const arr = [{ v: text, s: style }];
+      for (let i = 1; i < colCount; i++) arr.push({ v: "", s: style });
+      rows.push(arr);
+      merges.push(`A${r}:${colLetter(colCount - 1)}${r}`);
+      rowHeights[r] = 22;
+      return r;
+    };
+
+    // Row 1-2: Title + Subtitle
+    const modeTag = isBiweekly ? xlText(lang, "mode_biweekly") : xlText(lang, "mode_monthly");
+    rows.push([{ v: `Compi! · ${m.periodTitle.toUpperCase()} — ${m.periodLabel.toUpperCase()}`, s: XS.TITLE }]);
+    merges.push("A1:H1");
+    rows.push([{ v: `${rt(lang, "prepared_for")}: ${m.userName}   ·   ${modeTag}   ·   ${m.currency}   ·   ${rt(lang, "generated_on")}: ${m.generatedAt}`, s: XS.SUBTITLE }]);
+    merges.push("A2:H2");
+    rows.push([]);
+
+    // Row 4-5: 4 Executive KPI Cards (2 cols each across A:H)
+    const netStyle = m.netBalance >= 0 ? XS.KPI_CUR_POS : XS.KPI_CUR_NEG;
+    rows.push([
+      { v: xlText(lang, "kpi_inc"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL },
+      { v: xlText(lang, "kpi_exp"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL },
+      { v: xlText(lang, "kpi_sav"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL },
+      { v: xlText(lang, "kpi_net"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }
+    ]);
+    merges.push("A4:B4", "C4:D4", "E4:F4", "G4:H4");
+    rows.push([
+      { v: m.totalIncome, s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR },
+      { v: m.totalExpense, s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR },
+      { v: m.totalSaving, s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR },
+      { v: m.netBalance, s: netStyle }, { v: "", s: netStyle }
+    ]);
+    merges.push("A5:B5", "C5:D5", "E5:F5", "G5:H5");
+    rows.push([]);
+
+    // Section 1: Resumen 50/30/20 (Pastel Sky Blue)
+    fillBanner(xlText(lang, "sec_503020"), XS.SKY_HDR, 6);
+    rows.push([
+      { v: rt(lang, "col_bucket"), s: XS.NAVY_HDR_L },
+      { v: `${rt(lang, "target_lbl")} %`, s: XS.NAVY_HDR },
+      { v: `${rt(lang, "real_lbl")} %`, s: XS.NAVY_HDR },
+      { v: rt(lang, "col_budget"), s: XS.NAVY_HDR },
+      { v: rt(lang, "real_lbl"), s: XS.NAVY_HDR },
+      { v: rt(lang, "diff_lbl"), s: XS.NAVY_HDR }
+    ]);
+    const splitStartRow = rows.length + 1;
+    const splitData = [
+      { lbl: rt(lang, "needs"), tgtPct: m.split.needs.targetPct / 100, realPct: m.split.needs.pct / 100, tgtAmt: m.split.needs.targetAmt, actual: m.split.needs.actual },
+      { lbl: rt(lang, "wants"), tgtPct: m.split.wants.targetPct / 100, realPct: m.split.wants.pct / 100, tgtAmt: m.split.wants.targetAmt, actual: m.split.wants.actual },
+      { lbl: rt(lang, "savings"), tgtPct: m.split.savings.targetPct / 100, realPct: m.split.savings.pct / 100, tgtAmt: m.split.savings.targetAmt, actual: m.split.savings.actual }
+    ];
+    splitData.forEach((sp, i) => {
+      const rNum = rows.length + 1;
+      const z = i % 2 === 1;
+      rows.push([
+        { v: sp.lbl, s: z ? XS.ZEBRA : XS.CELL },
+        { v: sp.tgtPct, s: z ? XS.ZEBRA_PCT : XS.CELL_PCT },
+        { v: sp.realPct, s: z ? XS.ZEBRA_PCT : XS.CELL_PCT },
+        { v: sp.tgtAmt, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+        { v: sp.actual, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+        { f: `D${rNum}-E${rNum}`, v: sp.tgtAmt - sp.actual, s: (sp.tgtAmt - sp.actual) >= 0 ? XS.POS_CUR : XS.NEG_CUR }
+      ]);
+    });
+    const splitEndRow = rows.length;
+    rows.push([
+      { v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL },
+      { f: `SUM(B${splitStartRow}:B${splitEndRow})`, v: 1, s: XS.TOTAL_PCT },
+      { f: `SUM(C${splitStartRow}:C${splitEndRow})`, v: splitData.reduce((s, x) => s + x.realPct, 0), s: XS.TOTAL_PCT },
+      { f: `SUM(D${splitStartRow}:D${splitEndRow})`, v: splitData.reduce((s, x) => s + x.tgtAmt, 0), s: XS.TOTAL_CUR },
+      { f: `SUM(E${splitStartRow}:E${splitEndRow})`, v: splitData.reduce((s, x) => s + x.actual, 0), s: XS.TOTAL_CUR },
+      { f: `SUM(F${splitStartRow}:F${splitEndRow})`, v: splitData.reduce((s, x) => s + (x.tgtAmt - x.actual), 0), s: XS.TOTAL_CUR }
+    ]);
+    rows.push([]);
+
+    // Section 2: Facturas / Gastos Fijos (Pastel Rose)
+    fillBanner(xlText(lang, "sec_fixed"), XS.ROSE_HDR, 6);
+    rows.push([
+      { v: rt(lang, "col_category"), s: XS.NAVY_HDR_L },
+      { v: xlText(lang, "col_status"), s: XS.NAVY_HDR },
+      { v: xlText(lang, "col_due"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_budget"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_spent"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_remaining"), s: XS.NAVY_HDR }
+    ]);
+    const fixStart = rows.length + 1;
+    const fixedList = (m.fixedBills && m.fixedBills.length) ? m.fixedBills : [];
+    if (fixedList.length === 0) {
+      rows.push([{ v: xlText(lang, "no_items"), s: XS.CELL }, { v: "—", s: XS.CELL_C }, { v: "—", s: XS.CELL_C }, { v: 0, s: XS.CELL_CUR }, { v: 0, s: XS.CELL_CUR }, { v: 0, s: XS.CELL_CUR }]);
+    } else {
+      fixedList.forEach((fb, i) => {
+        const rNum = rows.length + 1;
+        const z = i % 2 === 1;
+        rows.push([
+          { v: fb.name, s: z ? XS.ZEBRA : XS.CELL },
+          { v: fb.paid ? xlText(lang, "paid_ok") : xlText(lang, "paid_pend"), s: fb.paid ? XS.BADGE_OK : XS.BADGE_WARN },
+          { v: fb.dueDay > 0 ? fb.dueDay : "—", s: z ? XS.ZEBRA_C : XS.CELL_C },
+          { v: fb.cap, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { v: fb.spent, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { f: `MAX(0,D${rNum}-E${rNum})`, v: fb.remaining, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }
+        ]);
+      });
+    }
+    const fixEnd = rows.length;
+    rows.push([
+      { v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL },
+      { v: "", s: XS.TOTAL_C },
+      { v: "", s: XS.TOTAL_C },
+      { f: `SUM(D${fixStart}:D${fixEnd})`, v: fixedList.reduce((s, x) => s + x.cap, 0), s: XS.TOTAL_CUR },
+      { f: `SUM(E${fixStart}:E${fixEnd})`, v: fixedList.reduce((s, x) => s + x.spent, 0), s: XS.TOTAL_CUR },
+      { f: `SUM(F${fixStart}:F${fixEnd})`, v: fixedList.reduce((s, x) => s + x.remaining, 0), s: XS.TOTAL_CUR }
+    ]);
+    rows.push([]);
+
+    // Section 3: Gastos Variables (Pastel Peach)
+    fillBanner(xlText(lang, "sec_variable"), XS.PEACH_HDR, 6);
+    rows.push([
+      { v: rt(lang, "col_category"), s: XS.NAVY_HDR_L },
+      { v: rt(lang, "col_bucket"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_budget"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_spent"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_remaining"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_usage"), s: XS.NAVY_HDR }
+    ]);
+    const varStart = rows.length + 1;
+    const varList = (m.variableCategories && m.variableCategories.length) ? m.variableCategories : [];
+    if (varList.length === 0) {
+      rows.push([{ v: xlText(lang, "no_items"), s: XS.CELL }, { v: "—", s: XS.CELL_C }, { v: 0, s: XS.CELL_CUR }, { v: 0, s: XS.CELL_CUR }, { v: 0, s: XS.CELL_CUR }, { v: 0, s: XS.CELL_PCT }]);
+    } else {
+      varList.forEach((vc, i) => {
+        const rNum = rows.length + 1;
+        const z = i % 2 === 1;
+        const usageStyle = vc.pct >= 100 ? XS.BADGE_ERR : (vc.pct >= 80 ? XS.BADGE_WARN : (z ? XS.ZEBRA_PCT : XS.CELL_PCT));
+        rows.push([
+          { v: vc.name, s: z ? XS.ZEBRA : XS.CELL },
+          { v: vc.bucket === "necesidades" ? rt(lang, "needs") : rt(lang, "wants"), s: z ? XS.ZEBRA_C : XS.CELL_C },
+          { v: vc.cap, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { v: vc.spent, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { f: `MAX(0,C${rNum}-D${rNum})`, v: vc.remaining, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { f: `IF(C${rNum}>0,D${rNum}/C${rNum},0)`, v: vc.cap > 0 ? vc.spent / vc.cap : 0, s: usageStyle }
+        ]);
+      });
+    }
+    const varEnd = rows.length;
+    const varCapSum = varList.reduce((s, x) => s + x.cap, 0);
+    const varSpentSum = varList.reduce((s, x) => s + x.spent, 0);
+    rows.push([
+      { v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL },
+      { v: "", s: XS.TOTAL_C },
+      { f: `SUM(C${varStart}:C${varEnd})`, v: varCapSum, s: XS.TOTAL_CUR },
+      { f: `SUM(D${varStart}:D${varEnd})`, v: varSpentSum, s: XS.TOTAL_CUR },
+      { f: `SUM(E${varStart}:E${varEnd})`, v: varList.reduce((s, x) => s + x.remaining, 0), s: XS.TOTAL_CUR },
+      { f: `IF(C${varEnd + 1}>0,D${varEnd + 1}/C${varEnd + 1},0)`, v: varCapSum > 0 ? varSpentSum / varCapSum : 0, s: XS.TOTAL_PCT }
+    ]);
+    rows.push([]);
+
+    // Section 4: Ahorros y Metas (Pastel Mint)
+    fillBanner(xlText(lang, "sec_savings"), XS.MINT_HDR, 6);
+    rows.push([
+      { v: rt(lang, "col_category"), s: XS.NAVY_HDR_L },
+      { v: rt(lang, "col_type"), s: XS.NAVY_HDR },
+      { v: rt(lang, "target_lbl"), s: XS.NAVY_HDR },
+      { v: rt(lang, "real_lbl"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_remaining"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_usage"), s: XS.NAVY_HDR }
+    ]);
+    const savStart = rows.length + 1;
+    const savList = (m.savingsCategories && m.savingsCategories.length) ? m.savingsCategories : [];
+    if (savList.length === 0) {
+      rows.push([{ v: rt(lang, "savings"), s: XS.CELL }, { v: rt(lang, "savings"), s: XS.CELL_C }, { v: m.split.savings.targetAmt, s: XS.CELL_CUR }, { v: m.totalSaving, s: XS.CELL_CUR }, { v: Math.max(0, m.split.savings.targetAmt - m.totalSaving), s: XS.CELL_CUR }, { v: m.split.savings.targetAmt > 0 ? m.totalSaving / m.split.savings.targetAmt : 0, s: XS.CELL_PCT }]);
+    } else {
+      savList.forEach((sc, i) => {
+        const rNum = rows.length + 1;
+        const z = i % 2 === 1;
+        rows.push([
+          { v: sc.name, s: z ? XS.ZEBRA : XS.CELL },
+          { v: sc.kind === "pocket" ? "Meta" : rt(lang, "savings"), s: z ? XS.ZEBRA_C : XS.CELL_C },
+          { v: sc.cap, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { v: sc.spent, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { f: `MAX(0,C${rNum}-D${rNum})`, v: sc.remaining, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { f: `IF(C${rNum}>0,D${rNum}/C${rNum},0)`, v: sc.cap > 0 ? sc.spent / sc.cap : 0, s: (sc.cap > 0 && sc.spent >= sc.cap) ? XS.BADGE_OK : (z ? XS.ZEBRA_PCT : XS.CELL_PCT) }
+        ]);
+      });
+    }
+    const savEnd = rows.length;
+    rows.push([
+      { v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL },
+      { v: "", s: XS.TOTAL_C },
+      { f: `SUM(C${savStart}:C${savEnd})`, v: savList.length ? savList.reduce((s, x) => s + x.cap, 0) : m.split.savings.targetAmt, s: XS.TOTAL_CUR },
+      { f: `SUM(D${savStart}:D${savEnd})`, v: savList.length ? savList.reduce((s, x) => s + x.spent, 0) : m.totalSaving, s: XS.TOTAL_CUR },
+      { f: `SUM(E${savStart}:E${savEnd})`, v: savList.length ? savList.reduce((s, x) => s + x.remaining, 0) : Math.max(0, m.split.savings.targetAmt - m.totalSaving), s: XS.TOTAL_CUR },
+      { f: `IF(C${savEnd + 1}>0,D${savEnd + 1}/C${savEnd + 1},0)`, v: 0, s: XS.TOTAL_PCT }
+    ]);
+    rows.push([]);
+
+    // Section 5: Seguro para gastar hoy (Bright Mint highlight)
+    if (m.safeToday) {
+      fillBanner(xlText(lang, "sec_safe"), XS.SAFE_HDR, 6);
+      const stRows = [
+        [xlText(lang, "safe_liquid"), m.safeToday.availableLiquid, XS.CELL, XS.CELL_CUR],
+        [xlText(lang, "safe_comm"), m.safeToday.committedPending, XS.ZEBRA, XS.ZEBRA_CUR],
+        [xlText(lang, "safe_free"), m.safeToday.saldoLibre, XS.SAFE_TXT, XS.SAFE_VAL],
+        [xlText(lang, "safe_days"), m.safeToday.daysLeft, XS.ZEBRA, XS.ZEBRA_C],
+        [xlText(lang, "safe_daily"), m.safeToday.dailySafe, XS.SAFE_TXT, XS.SAFE_VAL]
+      ];
+      stRows.forEach(([lbl, val, sL, sV]) => {
+        const r = rows.length + 1;
+        rows.push([{ v: lbl, s: sL }, { v: "", s: sL }, { v: "", s: sL }, { v: "", s: sL }, { v: val, s: sV }, { v: "", s: sV }]);
+        merges.push(`A${r}:D${r}`, `E${r}:F${r}`);
+      });
+      rows.push([]);
+    }
+
+    // Section 6: Comparativa Quincenal Q1 vs Q2 (only in Biweekly mode)
+    if (isBiweekly && m.biweeklySplit) {
+      fillBanner(xlText(lang, "sec_q_comp"), XS.SKY_HDR, 6);
+      rows.push([
+        { v: rt(lang, "col_category"), s: XS.NAVY_HDR_L },
+        { v: "", s: XS.NAVY_HDR },
+        { v: xlText(lang, "col_q1"), s: XS.NAVY_HDR },
+        { v: xlText(lang, "col_q2"), s: XS.NAVY_HDR },
+        { v: xlText(lang, "total_lbl"), s: XS.NAVY_HDR },
+        { v: xlText(lang, "col_var"), s: XS.NAVY_HDR }
+      ]);
+      merges.push(`A${rows.length}:B${rows.length}`);
+      const q1 = m.biweeklySplit.q1;
+      const q2 = m.biweeklySplit.q2;
+      const qItems = [
+        [xlText(lang, "row_inc"), q1.income, q2.income],
+        [xlText(lang, "row_fix"), q1.fixed, q2.fixed],
+        [xlText(lang, "row_var"), q1.variable, q2.variable],
+        [xlText(lang, "row_debt"), q1.debtPay, q2.debtPay],
+        [xlText(lang, "row_sav"), q1.saving, q2.saving],
+        [xlText(lang, "row_net"), q1.net, q2.net]
+      ];
+      qItems.forEach(([lbl, v1, v2], i) => {
+        const r = rows.length + 1;
+        const isNet = i === qItems.length - 1;
+        const z = i % 2 === 1;
+        const sL = isNet ? XS.TOTAL_LBL : (z ? XS.ZEBRA : XS.CELL);
+        const sV = isNet ? XS.TOTAL_CUR : (z ? XS.ZEBRA_CUR : XS.CELL_CUR);
+        rows.push([
+          { v: lbl, s: sL }, { v: "", s: sL },
+          { v: v1, s: sV },
+          { v: v2, s: sV },
+          { f: `C${r}+D${r}`, v: v1 + v2, s: sV },
+          { f: `D${r}-C${r}`, v: v2 - v1, s: sV }
+        ]);
+        merges.push(`A${r}:B${r}`);
+      });
+      rows.push([]);
+    }
+
+    // Section 7: Evolución (for Bar Chart source data)
+    const tl = Array.isArray(m.timeline) && m.timeline.length ? m.timeline : [];
+    let tlStart = 0, tlEnd = 0;
+    if (tl.length) {
+      fillBanner(rt(lang, "sec_evolution").toUpperCase(), XS.LAV_HDR, 6);
+      rows.push([
+        { v: rt(lang, "col_date"), s: XS.NAVY_HDR_L },
+        { v: "", s: XS.NAVY_HDR },
+        { v: rt(lang, "kpi_income"), s: XS.NAVY_HDR },
+        { v: rt(lang, "kpi_expense"), s: XS.NAVY_HDR },
+        { v: rt(lang, "kpi_saving"), s: XS.NAVY_HDR },
+        { v: rt(lang, "kpi_net"), s: XS.NAVY_HDR }
+      ]);
+      merges.push(`A${rows.length}:B${rows.length}`);
+      tlStart = rows.length + 1;
+      tl.forEach((pt, i) => {
+        const r = rows.length + 1;
+        const z = i % 2 === 1;
+        rows.push([
+          { v: pt.label, s: z ? XS.ZEBRA : XS.CELL }, { v: "", s: z ? XS.ZEBRA : XS.CELL },
+          { v: pt.income, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { v: pt.expense, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { v: pt.saving, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR },
+          { f: `C${r}-D${r}-E${r}`, v: pt.income - pt.expense - pt.saving, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }
+        ]);
+        merges.push(`A${r}:B${r}`);
+      });
+      tlEnd = rows.length;
+      rows.push([]);
+    }
+
+    // Section 8: Diagnóstico y Recomendaciones
+    fillBanner(xlText(lang, "sec_recs"), XS.SKY_HDR, 6);
+    (m.recommendations || []).forEach((rec, i) => {
+      const r = rows.length + 1;
+      const z = i % 2 === 1;
+      const sT = z ? XS.ZEBRA : XS.CELL;
+      const sB = z ? XS.ZEBRA_WRAP : XS.CELL_WRAP;
+      rows.push([{ v: rec.title, s: sT }, { v: "", s: sT }, { v: rec.body, s: sB }, { v: "", s: sB }, { v: "", s: sB }, { v: "", s: sB }]);
+      merges.push(`A${r}:B${r}`, `C${r}:F${r}`);
+      rowHeights[r] = 32;
+    });
+
+    // Charts anchored cleanly in columns H..L (right side of dashboard)
+    const charts = [
+      {
+        xml: buildDoughnutChartXml(xlText(lang, "chart_503020"), tabName, `$A$${splitStartRow}:$A$${splitEndRow}`, `$E$${splitStartRow}:$E$${splitEndRow}`, ["2563EB", "F59E0B", "10B981"]),
+        anchor: { fromCol: 7, fromRow: 6, toCol: 12, toRow: 19 }
+      }
+    ];
+    if (tlStart && tlEnd >= tlStart) {
+      charts.push({
+        xml: buildBarChartXml(xlText(lang, "chart_trend"), tabName, `$A$${tlStart}:$A$${tlEnd}`, [
+          { name: rt(lang, "kpi_income"), valRange: `$C$${tlStart}:$C$${tlEnd}`, color: "10B981" },
+          { name: rt(lang, "kpi_expense"), valRange: `$D$${tlStart}:$D$${tlEnd}`, color: "EF4444" },
+          { name: rt(lang, "kpi_saving"), valRange: `$E$${tlStart}:$E$${tlEnd}`, color: "2563EB" }
+        ]),
+        anchor: { fromCol: 7, fromRow: 20, toCol: 12, toRow: 34 }
+      });
+    }
+
+    return {
+      name: tabName,
+      rows,
+      colWidths: [24, 15, 16, 16, 16, 15, 3, 14, 14, 14, 14, 14],
+      opts: { hideGridlines: true, merges, rowHeights },
+      charts
+    };
+  }
+
+  function buildAnnualSummarySheet(m, tabName) {
+    const lang = m.lang;
+    const monthsData = m.annualMonths || [];
+    const rows = [];
+    const merges = [];
+    const rowHeights = { 1: 28, 2: 18, 4: 18, 5: 30 };
+
+    // Row 1-2: Title
+    rows.push([{ v: `Compi! · ${xlText(lang, "annual_title")} ${m.year}`, s: XS.TITLE }]);
+    merges.push("A1:N1");
+    rows.push([{ v: `${rt(lang, "prepared_for")}: ${m.userName}   ·   ${m.currency}   ·   ${rt(lang, "generated_on")}: ${m.generatedAt}`, s: XS.SUBTITLE }]);
+    merges.push("A2:N2");
+    rows.push([]);
+
+    // Row 4-5: 4 KPI Cards across B..N
+    const netStyle = m.netBalance >= 0 ? XS.KPI_CUR_POS : XS.KPI_CUR_NEG;
+    rows.push([
+      { v: xlText(lang, "kpi_inc"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL },
+      { v: xlText(lang, "kpi_exp"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL },
+      { v: xlText(lang, "kpi_sav"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL },
+      { v: xlText(lang, "kpi_net"), s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }, { v: "", s: XS.KPI_LBL }
+    ]);
+    merges.push("A4:C4", "D4:F4", "G4:I4", "J4:N4");
+    rows.push([
+      { v: m.totalIncome, s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR },
+      { v: m.totalExpense, s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR },
+      { v: m.totalSaving, s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR }, { v: "", s: XS.KPI_CUR },
+      { v: m.netBalance, s: netStyle }, { v: "", s: netStyle }, { v: "", s: netStyle }, { v: "", s: netStyle }, { v: "", s: netStyle }
+    ]);
+    merges.push("A5:C5", "D5:F5", "G5:I5", "J5:N5");
+    rows.push([]);
+
+    // Row 7: Consolidado Mensual (Real) header
+    const hdrRow = rows.length + 1;
+    rows.push([
+      { v: xlText(lang, "consolidado"), s: XS.NAVY_HDR_L },
+      ...monthsData.map((mo) => ({ v: mo.label, s: XS.NAVY_HDR })),
+      { v: xlText(lang, "total_anual"), s: XS.NAVY_HDR }
+    ]);
+    rowHeights[hdrRow] = 24;
+
+    const addMatrixRow = (label, vals, isTotal = false, isGreen = false, zebra = false) => {
+      const r = rows.length + 1;
+      const sL = isGreen ? XS.SAFE_TXT : (isTotal ? XS.TOTAL_LBL : (zebra ? XS.ZEBRA : XS.CELL));
+      const sV = isGreen ? XS.SAFE_VAL : (isTotal ? XS.TOTAL_CUR : (zebra ? XS.ZEBRA_CUR : XS.CELL_CUR));
+      const sum = vals.reduce((s, v) => s + v, 0);
+      rows.push([
+        { v: label, s: sL },
+        ...vals.map((v) => ({ v, s: sV })),
+        { f: `SUM(B${r}:M${r})`, v: sum, s: isGreen ? XS.SAFE_VAL : XS.TOTAL_CUR }
+      ]);
+      return r;
+    };
+
+    const rInc = addMatrixRow(xlText(lang, "row_inc"), monthsData.map((x) => x.income), false, false, false);
+    const rFix = addMatrixRow(xlText(lang, "row_fix"), monthsData.map((x) => x.fixed), false, false, true);
+    const rVar = addMatrixRow(xlText(lang, "row_var"), monthsData.map((x) => x.variable), false, false, false);
+    const rDebt = addMatrixRow(xlText(lang, "row_debt"), monthsData.map((x) => x.debtPay), false, false, true);
+    const rOut = addMatrixRow(xlText(lang, "row_out"), monthsData.map((x) => x.totalOut), true, false, false);
+    const rSav = addMatrixRow(xlText(lang, "row_sav"), monthsData.map((x) => x.saving), false, false, true);
+    addMatrixRow(xlText(lang, "row_net"), monthsData.map((x) => x.net), false, true, false);
+    rows.push([]);
+
+    // KPIs % table
+    const kpiHdrRow = rows.length + 1;
+    rows.push([
+      { v: xlText(lang, "kpis_hdr"), s: XS.NAVY_HDR_L },
+      ...monthsData.map((mo) => ({ v: mo.label, s: XS.NAVY_HDR })),
+      { v: xlText(lang, "total_anual"), s: XS.NAVY_HDR }
+    ]);
+    rowHeights[kpiHdrRow] = 22;
+    const rSavPct = rows.length + 1;
+    rows.push([
+      { v: xlText(lang, "kpi_sav_rate"), s: XS.CELL },
+      ...monthsData.map((mo, i) => ({ f: `IF(${colLetter(i + 1)}${rInc}>0,${colLetter(i + 1)}${rSav}/${colLetter(i + 1)}${rInc},0)`, v: mo.savingsRatePct, s: XS.CELL_PCT })),
+      { f: `IF(N${rInc}>0,N${rSav}/N${rInc},0)`, v: m.totalIncome > 0 ? m.totalSaving / m.totalIncome : 0, s: XS.TOTAL_PCT }
+    ]);
+    rows.push([
+      { v: xlText(lang, "kpi_exec_rate"), s: XS.ZEBRA },
+      ...monthsData.map((mo) => ({ v: mo.execPct, s: mo.execPct > 1 ? XS.BADGE_ERR : XS.ZEBRA_PCT })),
+      { v: monthsData.reduce((s, x) => s + x.execPct, 0) / Math.max(1, monthsData.filter((x) => x.totalOut > 0).length || 12), s: XS.TOTAL_PCT }
+    ]);
+    rows.push([]);
+
+    // Mini summary table for Doughnut chart (Distribution of annual outflows & savings)
+    const distHdr = rows.length + 1;
+    rows.push([{ v: rt(lang, "col_category"), s: XS.NAVY_HDR_L }, { v: xlText(lang, "total_anual"), s: XS.NAVY_HDR }]);
+    const distStart = rows.length + 1;
+    const distRows = [
+      [xlText(lang, "row_fix"), monthsData.reduce((s, x) => s + x.fixed, 0)],
+      [xlText(lang, "row_var"), monthsData.reduce((s, x) => s + x.variable, 0)],
+      [xlText(lang, "row_debt"), monthsData.reduce((s, x) => s + x.debtPay, 0)],
+      [xlText(lang, "row_sav"), monthsData.reduce((s, x) => s + x.saving, 0)]
+    ];
+    distRows.forEach(([lbl, val], i) => {
+      const z = i % 2 === 1;
+      rows.push([{ v: lbl, s: z ? XS.ZEBRA : XS.CELL }, { v: val, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }]);
+    });
+    const distEnd = rows.length;
+
+    const charts = [
+      {
+        xml: buildBarChartXml(xlText(lang, "chart_trend"), tabName, `$B$${hdrRow}:$M$${hdrRow}`, [
+          { name: rt(lang, "kpi_income"), valRange: `$B$${rInc}:$M$${rInc}`, color: "10B981" },
+          { name: rt(lang, "kpi_expense"), valRange: `$B$${rOut}:$M$${rOut}`, color: "EF4444" },
+          { name: rt(lang, "kpi_saving"), valRange: `$B$${rSav}:$M$${rSav}`, color: "2563EB" }
+        ]),
+        anchor: { fromCol: 2, fromRow: distHdr - 1, toCol: 8, toRow: distHdr + 14 }
+      },
+      {
+        xml: buildDoughnutChartXml(xlText(lang, "chart_dist_annual"), tabName, `$A$${distStart}:$A$${distEnd}`, `$B$${distStart}:$B$${distEnd}`, ["F43F5E", "F59E0B", "8B5CF6", "10B981"]),
+        anchor: { fromCol: 8, fromRow: distHdr - 1, toCol: 14, toRow: distHdr + 14 }
+      }
+    ];
+
+    return {
+      name: tabName,
+      rows,
+      colWidths: [30, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 15],
+      opts: { hideGridlines: true, merges, rowHeights },
+      charts
+    };
+  }
+
+  function buildMovementsSheet(m, tabName) {
+    const lang = m.lang;
+    const rows = [
+      [
+        { v: rt(lang, "col_date"), s: XS.NAVY_HDR },
+        { v: rt(lang, "col_title"), s: XS.NAVY_HDR_L },
+        { v: rt(lang, "col_type"), s: XS.NAVY_HDR },
+        { v: rt(lang, "col_category"), s: XS.NAVY_HDR_L },
+        { v: rt(lang, "col_bucket"), s: XS.NAVY_HDR },
+        { v: rt(lang, "col_account"), s: XS.NAVY_HDR_L },
+        { v: rt(lang, "col_amount"), s: XS.NAVY_HDR }
+      ]
+    ];
+    const rowHeights = { 1: 24 };
+    let netSum = 0;
+    (m.movements || []).forEach((r, i) => {
+      const z = i % 2 === 1;
+      let amtCell;
+      if (r.type === "transfer") {
+        amtCell = { v: `⇄ ${formatMoney(r.amount, m.currency)}`, s: XS.XFER_TXT };
+      } else {
+        const signed = r.type === "income" ? r.amount : -r.amount;
+        netSum += signed;
+        amtCell = { v: signed, s: r.type === "income" ? XS.POS_CUR : (r.type === "saving" ? (z ? XS.ZEBRA_CUR : XS.CELL_CUR) : XS.NEG_CUR) };
+      }
+      rows.push([
+        { v: r.date, s: z ? XS.ZEBRA_C : XS.CELL_C },
+        { v: r.title, s: z ? XS.ZEBRA : XS.CELL },
+        { v: r.typeLabel, s: z ? XS.ZEBRA_C : XS.CELL_C },
+        { v: r.category, s: z ? XS.ZEBRA : XS.CELL },
+        { v: r.bucket, s: z ? XS.ZEBRA_C : XS.CELL_C },
+        { v: r.account, s: z ? XS.ZEBRA : XS.CELL },
+        amtCell
+      ]);
+    });
+    const lastDataRow = rows.length;
+    if (lastDataRow >= 2) {
+      rows.push([
+        { v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL },
+        { v: "", s: XS.TOTAL_LBL }, { v: "", s: XS.TOTAL_C }, { v: "", s: XS.TOTAL_LBL }, { v: "", s: XS.TOTAL_C }, { v: "", s: XS.TOTAL_LBL },
+        { f: `SUM(G2:G${lastDataRow})`, v: netSum, s: XS.TOTAL_CUR }
+      ]);
+    }
+    return {
+      name: tabName,
+      rows,
+      colWidths: [14, 32, 15, 22, 16, 22, 18],
+      opts: { freezeTopRow: true, autoFilter: `A1:G${Math.max(1, lastDataRow)}`, rowHeights },
+      charts: []
+    };
+  }
+
+  function buildAccountsBudgetSheet(m, tabName) {
+    const lang = m.lang;
+    const rows = [];
+    const merges = [];
+    const rowHeights = {};
+
+    const addBanner = (text, style, cols = 6) => {
+      const r = rows.length + 1;
+      const arr = [{ v: text, s: style }];
+      for (let i = 1; i < cols; i++) arr.push({ v: "", s: style });
+      rows.push(arr);
+      merges.push(`A${r}:${colLetter(cols - 1)}${r}`);
+      rowHeights[r] = 22;
+    };
+
+    // Operating Accounts
+    addBanner(xlText(lang, "sec_op_acc"), XS.SKY_HDR, 4);
+    rows.push([
+      { v: rt(lang, "col_acc_name"), s: XS.NAVY_HDR_L },
+      { v: rt(lang, "col_acc_type"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_acc_bal"), s: XS.NAVY_HDR },
+      { v: "", s: XS.NAVY_HDR }
+    ]);
+    const opList = m.operatingAccounts || [];
+    const opStart = rows.length + 1;
+    if (!opList.length) {
+      rows.push([{ v: xlText(lang, "no_items"), s: XS.CELL }, { v: "—", s: XS.CELL_C }, { v: 0, s: XS.CELL_CUR }, { v: "", s: XS.CELL }]);
+    } else {
+      opList.forEach((a, i) => {
+        const z = i % 2 === 1;
+        rows.push([{ v: a.name, s: z ? XS.ZEBRA : XS.CELL }, { v: a.type, s: z ? XS.ZEBRA_C : XS.CELL_C }, { v: a.balance, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }, { v: "", s: z ? XS.ZEBRA : XS.CELL }]);
+      });
+    }
+    const opEnd = rows.length;
+    rows.push([{ v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL }, { v: "", s: XS.TOTAL_C }, { f: `SUM(C${opStart}:C${opEnd})`, v: m.totalLiquid || 0, s: XS.TOTAL_CUR }, { v: "", s: XS.TOTAL_C }]);
+    rows.push([]);
+
+    // Savings / Duo Accounts
+    addBanner(xlText(lang, "sec_sav_acc"), XS.MINT_HDR, 4);
+    rows.push([
+      { v: rt(lang, "col_acc_name"), s: XS.NAVY_HDR_L },
+      { v: rt(lang, "col_acc_type"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_acc_bal"), s: XS.NAVY_HDR },
+      { v: "", s: XS.NAVY_HDR }
+    ]);
+    const svList = m.savingsAccounts || [];
+    const svStart = rows.length + 1;
+    if (!svList.length) {
+      rows.push([{ v: xlText(lang, "no_items"), s: XS.CELL }, { v: "—", s: XS.CELL_C }, { v: 0, s: XS.CELL_CUR }, { v: "", s: XS.CELL }]);
+    } else {
+      svList.forEach((a, i) => {
+        const z = i % 2 === 1;
+        rows.push([{ v: a.name, s: z ? XS.ZEBRA : XS.CELL }, { v: a.type, s: z ? XS.ZEBRA_C : XS.CELL_C }, { v: a.balance, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }, { v: "", s: z ? XS.ZEBRA : XS.CELL }]);
+      });
+    }
+    const svEnd = rows.length;
+    rows.push([{ v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL }, { v: "", s: XS.TOTAL_C }, { f: `SUM(C${svStart}:C${svEnd})`, v: m.totalSavingsBalance || 0, s: XS.TOTAL_CUR }, { v: "", s: XS.TOTAL_C }]);
+    rows.push([]);
+
+    // Debts
+    addBanner(xlText(lang, "sec_debts"), XS.LAV_HDR, 4);
+    rows.push([
+      { v: rt(lang, "col_debt_name"), s: XS.NAVY_HDR_L },
+      { v: rt(lang, "col_debt_balance"), s: XS.NAVY_HDR },
+      { v: rt(lang, "col_debt_quota"), s: XS.NAVY_HDR },
+      { v: "", s: XS.NAVY_HDR }
+    ]);
+    const dList = m.debts || [];
+    const dStart = rows.length + 1;
+    if (!dList.length) {
+      rows.push([{ v: xlText(lang, "no_items"), s: XS.CELL }, { v: 0, s: XS.CELL_CUR }, { v: 0, s: XS.CELL_CUR }, { v: "", s: XS.CELL }]);
+    } else {
+      dList.forEach((d, i) => {
+        const z = i % 2 === 1;
+        rows.push([{ v: d.name, s: z ? XS.ZEBRA : XS.CELL }, { v: d.balance, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }, { v: d.quota, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }, { v: "", s: z ? XS.ZEBRA : XS.CELL }]);
+      });
+    }
+    const dEnd = rows.length;
+    rows.push([
+      { v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL },
+      { f: `SUM(B${dStart}:B${dEnd})`, v: m.totalDebtOwed || 0, s: XS.TOTAL_CUR },
+      { f: `SUM(C${dStart}:C${dEnd})`, v: m.totalDebtQuota || 0, s: XS.TOTAL_CUR },
+      { v: "", s: XS.TOTAL_C }
+    ]);
+
+    if (m.lentDebts && m.lentDebts.length) {
+      rows.push([]);
+      addBanner(xlText(lang, "sec_lent"), XS.SAFE_HDR, 4);
+      rows.push([{ v: rt(lang, "col_debt_name"), s: XS.NAVY_HDR_L }, { v: rt(lang, "col_debt_balance"), s: XS.NAVY_HDR }, { v: "", s: XS.NAVY_HDR }, { v: "", s: XS.NAVY_HDR }]);
+      const lStart = rows.length + 1;
+      m.lentDebts.forEach((l, i) => {
+        const z = i % 2 === 1;
+        rows.push([{ v: l.name, s: z ? XS.ZEBRA : XS.CELL }, { v: l.balance, s: z ? XS.ZEBRA_CUR : XS.CELL_CUR }, { v: "", s: z ? XS.ZEBRA : XS.CELL }, { v: "", s: z ? XS.ZEBRA : XS.CELL }]);
+      });
+      const lEnd = rows.length;
+      rows.push([{ v: xlText(lang, "total_lbl"), s: XS.TOTAL_LBL }, { f: `SUM(B${lStart}:B${lEnd})`, v: m.totalToCollect || 0, s: XS.TOTAL_CUR }, { v: "", s: XS.TOTAL_C }, { v: "", s: XS.TOTAL_C }]);
+    }
+
+    return {
+      name: tabName,
+      rows,
+      colWidths: [28, 18, 18, 14],
+      opts: { hideGridlines: true, merges, rowHeights },
+      charts: []
+    };
+  }
+
   function generateReportXlsxBytes(report) {
     const m = report;
     const lang = m.lang;
-    const sSummary = sanitizeSheetName(rt(lang, "sheet_summary"));
-    const sMovs = sanitizeSheetName(rt(lang, "sheet_movements"));
-    const sBudget = sanitizeSheetName(rt(lang, "sheet_budget"));
+    const sheets = [];
 
-    // Sheet 1: Executive Summary + 50/30/20 + Personalized Recommendations
-    const summaryRows = [
-      [{ v: `Compi! · ${m.periodTitle} (${m.periodLabel})`, s: 1 }, { v: "", s: 1 }, { v: "", s: 1 }, { v: "", s: 1 }],
-      [rt(lang, "prepared_for"), m.userName, rt(lang, "generated_on"), m.generatedAt],
-      [rt(lang, "health_score"), { v: m.healthScore, s: 2 }, m.healthGrade, m.currency],
-      [],
-      [{ v: rt(lang, "kpi_income"), s: 1 }, { v: rt(lang, "kpi_expense"), s: 1 }, { v: rt(lang, "kpi_saving"), s: 1 }, { v: rt(lang, "kpi_net"), s: 1 }],
-      [{ v: m.totalIncome, s: 3 }, { v: m.totalExpense, s: 3 }, { v: m.totalSaving, s: 3 }, { v: m.netBalance, s: 3 }],
-      [],
-      [{ v: rt(lang, "sec_503020"), s: 1 }, { v: rt(lang, "real_lbl"), s: 1 }, { v: `${rt(lang, "real_lbl")} %`, s: 1 }, { v: `${rt(lang, "target_lbl")} %`, s: 1 }],
-      [rt(lang, "needs"), { v: m.split.needs.actual, s: 3 }, m.split.needs.pct, m.split.needs.targetPct],
-      [rt(lang, "wants"), { v: m.split.wants.actual, s: 3 }, m.split.wants.pct, m.split.wants.targetPct],
-      [rt(lang, "savings"), { v: m.split.savings.actual, s: 3 }, m.split.savings.pct, m.split.savings.targetPct],
-      [],
-      [{ v: rt(lang, "sec_recs"), s: 1 }, { v: "", s: 1 }, { v: "", s: 1 }, { v: "", s: 1 }],
-      ...(m.recommendations || []).map((rec) => [{ v: rec.title, s: 2 }, rec.body])
+    if (m.periodType === "annual" && Array.isArray(m.annualMonths)) {
+      sheets.push(buildAnnualSummarySheet(m, sanitizeSheetName(xlText(lang, "annual_tab"))));
+      sheets.push(buildMovementsSheet(m, sanitizeSheetName(xlText(lang, "movs_tab"))));
+      sheets.push(buildAccountsBudgetSheet(m, sanitizeSheetName(xlText(lang, "accounts_tab"))));
+      // Continuous monthly tabs (only up to elapsed/active month of the year)
+      if (Array.isArray(m.continuousMonthlyReports)) {
+        m.continuousMonthlyReports.forEach((sub) => {
+          const tab = sanitizeSheetName(sub.shortMonthTab || `${sub.month + 1}`);
+          sheets.push(buildPeriodDashboardSheet(sub, tab));
+        });
+      }
+    } else {
+      sheets.push(buildPeriodDashboardSheet(m, sanitizeSheetName(xlText(lang, "dash_tab"))));
+      sheets.push(buildMovementsSheet(m, sanitizeSheetName(xlText(lang, "movs_tab"))));
+      sheets.push(buildAccountsBudgetSheet(m, sanitizeSheetName(xlText(lang, "accounts_tab"))));
+    }
+
+    // Deduplicate sheet names safely
+    const usedNames = new Set();
+    sheets.forEach((sh) => {
+      let nm = sh.name;
+      let idx = 2;
+      while (usedNames.has(nm.toLowerCase())) {
+        nm = sanitizeSheetName(`${sh.name.slice(0, 28)}_${idx++}`);
+      }
+      sh.name = nm;
+      usedNames.add(nm.toLowerCase());
+    });
+
+    const zipEntries = [];
+    const contentTypeOverrides = [
+      `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>`,
+      `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>`
     ];
+    const wbSheetsXml = [];
+    const wbRelsXml = [];
 
-    // Sheet 2: Full Movements Ledger
-    const movRows = [
-      [
-        { v: rt(lang, "col_date"), s: 1 },
-        { v: rt(lang, "col_title"), s: 1 },
-        { v: rt(lang, "col_type"), s: 1 },
-        { v: rt(lang, "col_category"), s: 1 },
-        { v: rt(lang, "col_bucket"), s: 1 },
-        { v: rt(lang, "col_account"), s: 1 },
-        { v: rt(lang, "col_amount"), s: 1 }
-      ],
-      ...m.movements.map((r) => [
-        r.date,
-        r.title,
-        r.typeLabel,
-        r.category,
-        r.bucket,
-        r.account,
-        r.type === "transfer"
-          ? `⇄ ${formatMoney(r.amount, m.currency)}`
-          : { v: r.type === "income" ? r.amount : -r.amount, s: 3 }
-      ])
-    ];
+    let chartCounter = 0;
+    let drawingCounter = 0;
 
-    // Sheet 3: Categories Budget + Accounts + Debts
-    const budgetRows = [
-      [
-        { v: rt(lang, "col_category"), s: 1 },
-        { v: rt(lang, "col_bucket"), s: 1 },
-        { v: rt(lang, "col_budget"), s: 1 },
-        { v: rt(lang, "col_spent"), s: 1 },
-        { v: rt(lang, "col_remaining"), s: 1 },
-        { v: rt(lang, "col_usage"), s: 1 }
-      ],
-      ...m.categoryBreakdown.map((c) => [
-        c.name,
-        c.bucket === "necesidades" ? rt(lang, "needs") : rt(lang, "wants"),
-        { v: c.cap, s: 3 },
-        { v: c.spent, s: 3 },
-        { v: Math.max(0, c.cap - c.spent), s: 3 },
-        c.pct
-      ]),
-      [],
-      [{ v: rt(lang, "col_acc_name"), s: 1 }, { v: rt(lang, "col_acc_type"), s: 1 }, { v: rt(lang, "col_acc_bal"), s: 1 }],
-      ...m.accounts.map((a) => [a.name, a.type, { v: a.balance, s: 3 }]),
-      [],
-      [{ v: rt(lang, "col_debt_name"), s: 1 }, { v: rt(lang, "col_debt_balance"), s: 1 }, { v: rt(lang, "col_debt_quota"), s: 1 }],
-      ...m.debts.map((d) => [d.name, { v: d.balance, s: 3 }, { v: d.quota, s: 3 }])
-    ];
+    sheets.forEach((sh, idx) => {
+      const sheetNum = idx + 1;
+      const sheetFile = `xl/worksheets/sheet${sheetNum}.xml`;
+      wbSheetsXml.push(`<sheet name="${escXml(sh.name)}" sheetId="${sheetNum}" r:id="rId${sheetNum}"/>`);
+      wbRelsXml.push(`<Relationship Id="rId${sheetNum}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${sheetNum}.xml"/>`);
+      contentTypeOverrides.push(`<Override PartName="/${sheetFile}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
 
-    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <numFmts count="1">
-    <numFmt numFmtId="164" formatCode="#,##0.00;-#,##0.00;0"/>
-  </numFmts>
-  <fonts count="3">
-    <font><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
-    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
-    <font><b/><sz val="11"/><color rgb="FF1E3A8A"/><name val="Calibri"/></font>
-  </fonts>
-  <fills count="3">
-    <fill><patternFill patternType="none"/></fill>
-    <fill><patternFill patternType="gray125"/></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/><bgColor indexed="64"/></patternFill></fill>
-  </fills>
-  <borders count="1">
-    <border><left/><right/><top/><bottom/><diagonal/></border>
-  </borders>
-  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="4">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
-    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-    <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
-  </cellXfs>
-</styleSheet>`;
+      const wsOpts = { ...(sh.opts || {}) };
+      if (Array.isArray(sh.charts) && sh.charts.length > 0) {
+        drawingCounter += 1;
+        const drawingFile = `xl/drawings/drawing${drawingCounter}.xml`;
+        const drawingRelsFile = `xl/drawings/_rels/drawing${drawingCounter}.xml.rels`;
+        const sheetRelsFile = `xl/worksheets/_rels/sheet${sheetNum}.xml.rels`;
+        wsOpts.drawingRelId = "rId1";
+
+        const drawingRels = [];
+        const anchors = [];
+        sh.charts.forEach((ch, cIdx) => {
+          chartCounter += 1;
+          const chartFile = `xl/charts/chart${chartCounter}.xml`;
+          zipEntries.push({ name: chartFile, data: ch.xml });
+          contentTypeOverrides.push(`<Override PartName="/${chartFile}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`);
+          drawingRels.push(`<Relationship Id="rId${cIdx + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${chartCounter}.xml"/>`);
+          anchors.push(ch.anchor);
+        });
+
+        zipEntries.push({ name: drawingFile, data: buildDrawingXml(anchors) });
+        zipEntries.push({
+          name: drawingRelsFile,
+          data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${drawingRels.join("\n  ")}
+</Relationships>`
+        });
+        zipEntries.push({
+          name: sheetRelsFile,
+          data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${drawingCounter}.xml"/>
+</Relationships>`
+        });
+        contentTypeOverrides.push(`<Override PartName="/${drawingFile}" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`);
+      }
+
+      zipEntries.push({ name: sheetFile, data: buildWorksheetXml(sh.rows, sh.colWidths, wsOpts) });
+    });
+
+    const stylesRelId = sheets.length + 1;
+    wbRelsXml.push(`<Relationship Id="rId${stylesRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`);
 
     const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-  <Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  ${contentTypeOverrides.join("\n  ")}
 </Types>`;
 
     const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -1455,18 +2817,13 @@
     const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
-    <sheet name="${escXml(sSummary)}" sheetId="1" r:id="rId1"/>
-    <sheet name="${escXml(sMovs)}" sheetId="2" r:id="rId2"/>
-    <sheet name="${escXml(sBudget)}" sheetId="3" r:id="rId3"/>
+    ${wbSheetsXml.join("\n    ")}
   </sheets>
 </workbook>`;
 
     const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
-  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>
-  <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  ${wbRelsXml.join("\n  ")}
 </Relationships>`;
 
     return buildZipStore([
@@ -1474,10 +2831,8 @@
       { name: "_rels/.rels", data: rootRelsXml },
       { name: "xl/workbook.xml", data: workbookXml },
       { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
-      { name: "xl/styles.xml", data: stylesXml },
-      { name: "xl/worksheets/sheet1.xml", data: buildWorksheetXml(summaryRows, [28, 56, 18, 18]) },
-      { name: "xl/worksheets/sheet2.xml", data: buildWorksheetXml(movRows, [14, 30, 14, 20, 16, 18, 16]) },
-      { name: "xl/worksheets/sheet3.xml", data: buildWorksheetXml(budgetRows, [26, 18, 16, 16, 16, 12]) }
+      { name: "xl/styles.xml", data: buildExecutiveStylesXml(m.currency) },
+      ...zipEntries
     ]);
   }
 

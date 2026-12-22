@@ -104,6 +104,14 @@ header {
   position: sticky;
   top: 0;
   z-index: 40;
+  isolation: isolate;
+}
+header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: color-mix(in srgb, var(--bg) 36%, transparent);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);

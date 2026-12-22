@@ -1176,5 +1176,136 @@ test("Coherence v3.7.1: Excel export renders transfers neutrally with ⇄ so SUM
   assert.ok(!rawXml.includes("<v>350000</v>"), "Transfer row should not store raw numeric 350000 in amount column");
 });
 
+test("v3.9.0: Peso Mexicano (MXN) formatting/parsing & Mexican bank push notifications (SPEI, OXXO, retiro sin tarjeta, NIP/CVV)", () => {
+  // 1. MXN money parsing & report formatting preserve 2 decimals
+  assert.equal(CompiMoneyParser.parseAmount("$1,250.50 MXN", "MXN"), 1250.5);
+  assert.equal(CompiMoneyParser.parseAmount("MX$489.90", "MXN"), 489.9);
+  const formatted = CompiReports.formatMoney(1250.5, "MXN");
+  assert.ok(formatted.includes("1,250.50") || formatted.includes("1250.50"), `Expected MXN formatted decimal amount, got: ${formatted}`);
+
+  const mxState = {
+    currency: "MXN",
+    userName: "Luis",
+    accounts: [
+      { id: "acc_bbva", name: "BBVA", type: "Nómina", balance: 15000 },
+      { id: "acc_banorte", name: "Banorte", type: "Débito", balance: 8500 },
+      { id: "acc_nu", name: "Nu", type: "Billetera", balance: 3200 },
+      { id: "acc_cash", name: "Efectivo", type: "Efectivo", balance: 1000 }
+    ],
+    categories: [
+      { id: "c_mkt", name: "Mercado", bucket: "necesidades", budget: 3000 },
+      { id: "c_svc", name: "Servicios", bucket: "necesidades", budget: 1500 }
+    ],
+    movements: []
+  };
+
+  const t0 = 1766400000000;
+
+  // 2. BBVA México purchase at OXXO auto-categorizes into Mercado and parses decimals
+  const oxxo = CompiSmartCapture.parseBankPushNotification(
+    { id: "mx1", pkg: "com.bancomer.mbanking", appName: "BBVA México", title: "BBVA", text: "Compra autorizada por $189.50 MXN en OXXO Reforma", timestamp: t0 },
+    mxState,
+    [],
+    []
+  );
+  assert.equal(oxxo.accepted, true);
+  assert.equal(oxxo.expense.type, "expense");
+  assert.equal(oxxo.expense.amount, 189.5);
+  assert.equal(oxxo.expense.bankName, "BBVA");
+  assert.equal(oxxo.expense.accountId, "acc_bbva");
+  assert.equal(oxxo.expense.categoryId, "c_mkt");
+
+  // 3. Cross-bank SPEI transfer (Banorte -> Nu) within 10 minutes pairs as neutral self_transfer
+  const speiBatch = CompiSmartCapture.processBankPushBatch([
+    { id: "mx2", pkg: "com.banorte.movil", appName: "Banorte Móvil", title: "Banorte", text: "Envio SPEI por $2,500.00 MN", timestamp: t0 + 60000 },
+    { id: "mx3", pkg: "com.nu.mexico", appName: "Nu", title: "Nu México", text: "Abono SPEI recibido por $2,500.00 MXN", timestamp: t0 + 180000 }
+  ], mxState, []);
+  assert.equal(speiBatch.acceptedItems.length, 1);
+  assert.equal(speiBatch.acceptedItems[0].kind, "self_transfer");
+  assert.equal(speiBatch.acceptedItems[0].type, "transfer");
+  assert.equal(speiBatch.acceptedItems[0].amount, 2500);
+  assert.equal(speiBatch.acceptedItems[0].accountId, "acc_banorte");
+  assert.equal(speiBatch.acceptedItems[0].toAccountId, "acc_nu");
+
+  // 4. Retiro sin tarjeta (BBVA) automatically maps to Efectivo self_transfer
+  const retiro = CompiSmartCapture.parseBankPushNotification(
+    { id: "mx4", pkg: "com.bancomer.mbanking", appName: "BBVA México", title: "BBVA", text: "Retiro sin tarjeta exitoso por $600.00 MXN", timestamp: t0 + 300000 },
+    mxState,
+    [],
+    []
+  );
+  assert.equal(retiro.accepted, true);
+  assert.equal(retiro.expense.kind, "self_transfer");
+  assert.equal(retiro.expense.isAtmWithdrawal, true);
+  assert.equal(retiro.expense.accountId, "acc_bbva");
+  assert.equal(retiro.expense.toAccountId, "acc_cash");
+
+  // 5. Security / NIP / CVV dinámico notifications must be ignored
+  const cvv = CompiSmartCapture.parseBankPushNotification(
+    { id: "mx5", pkg: "com.bancomer.mbanking", appName: "BBVA México", title: "BBVA", text: "Tu CVV dinámico es 482 válido por 5 minutos", timestamp: t0 + 360000 },
+    mxState,
+    [],
+    []
+  );
+  assert.equal(cvv.accepted, false);
+});
+
+test("v3.10.0: Executive Excel/Sheets export (reference navy/pastel palette, native charts, Q1 vs Q2, and continuous annual monthly tabs)", () => {
+  const baseState = {
+    language: "es",
+    currency: "COP",
+    year: 2026,
+    selectedMonth: 2, // March
+    period: "q1",
+    periodFrequency: "biweekly",
+    payday1: 15,
+    payday2: 30,
+    userName: "Luis",
+    accounts: [
+      { id: "a1", name: "BBVA", type: "Nómina", balance: 1800000 },
+      { id: "a2", name: "Ahorros", type: "Ahorros", balance: 950000, isSavings: true }
+    ],
+    categories: [
+      { id: "c_arr", name: "Arriendo", bucket: "necesidades", budget: 800000, isFixed: true, dueDay: 30, payrollScope: "q2", paidMonths: { "2026-2-q2": "m2" } },
+      { id: "c_mkt", name: "Mercado", bucket: "necesidades", budget: 200000, isFixed: false, payrollScope: "both" },
+      { id: "c_rest", name: "Restaurantes", bucket: "gustos", budget: 150000, isFixed: false, payrollScope: "both" },
+      { id: "c_sav", name: "Fondo Emergencia", bucket: "ahorros", budget: 300000, isFixed: false, payrollScope: "both" }
+    ],
+    debts: [
+      { id: "d1", name: "Tarjeta Nu", debtType: "card", balance: 450000, quota: 120000 }
+    ],
+    movements: [
+      { id: "m1", type: "income", title: "Nómina Q1", amount: 1900000, year: 2026, month: 2, period: "q1", day: 15, accountId: "a1" },
+      { id: "m2", type: "expense", title: "Arriendo", amount: 800000, categoryId: "c_arr", year: 2026, month: 2, period: "q2", day: 30, accountId: "a1" },
+      { id: "m3", type: "expense", title: "Mercado", amount: 140000, categoryId: "c_mkt", year: 2026, month: 2, period: "q1", day: 16, accountId: "a1" },
+      { id: "m4", type: "saving", title: "Ahorro Q1", amount: 300000, categoryId: "c_sav", year: 2026, month: 2, period: "q1", day: 15, accountId: "a1" }
+    ]
+  };
+
+  // 1. Biweekly / Monthly Dashboard XLSX
+  const biRep = CompiReports.buildReportData(baseState, "monthly", new Date(2026, 2, 18));
+  const biXlsx = CompiReports.generateReportXlsxBytes(biRep);
+  const biStr = Buffer.from(biXlsx).toString("utf8");
+  assert.ok(biStr.includes("FF1A365D"), "Should include reference Navy header color");
+  assert.ok(biStr.includes("FFF4CCCC"), "Should include pastel rose color for Fixed Bills");
+  assert.ok(biStr.includes("FFDCFBE7"), "Should include bright mint color for Safe to Spend Today");
+  assert.ok(biStr.includes('showGridLines="0"'), "Dashboard should hide gridlines");
+  assert.ok(biStr.includes("xl/charts/chart1.xml"), "Should embed native Doughnut chart");
+  assert.ok(biStr.includes("xl/charts/chart2.xml"), "Should embed native Bar chart");
+  assert.ok(biStr.includes("COMPARATIVA QUINCENAL (Q1 vs Q2)"), "Biweekly mode should include Q1 vs Q2 comparison");
+  assert.ok(biStr.includes("SEGURO PARA GASTAR HOY"), "Should include Safe to Spend Today block");
+
+  // 2. Annual XLSX with continuous monthly tabs (March 2026 -> only ENE, FEB, MAR, NOT ABR..DIC)
+  const annRep = CompiReports.buildReportData(baseState, "annual", new Date(2026, 2, 18));
+  assert.equal(annRep.continuousMonthlyReports.length, 3, "March 2026 should generate exactly 3 continuous monthly tabs (ENE, FEB, MAR)");
+  const annXlsx = CompiReports.generateReportXlsxBytes(annRep);
+  const annStr = Buffer.from(annXlsx).toString("utf8");
+  assert.ok(annStr.includes('name="Resumen Anual"'), "Annual workbook should have Resumen Anual tab");
+  assert.ok(annStr.includes('name="ENE"') && annStr.includes('name="FEB"') && annStr.includes('name="MAR"'), "Should include ENE, FEB, MAR tabs");
+  assert.ok(!annStr.includes('name="ABR"'), "Should NOT include future month ABR tab");
+});
+
+
+
 
 
