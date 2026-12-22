@@ -16,14 +16,24 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <div id="appBootSplash" class="app-boot-splash" aria-hidden="true">
-    <img class="app-boot-logo" src="./icons/icon-192.png" alt="Compi!" />
-    <span class="app-boot-brand">Compi!</span>
+  <div id="appBootSplash" class="app-boot-splash" aria-hidden="true" onclick="dismissBootSplash(true)">
+    <div class="app-boot-icon-wrap">
+      <span class="app-boot-ring ring-1" aria-hidden="true"></span>
+      <span class="app-boot-ring ring-2" aria-hidden="true"></span>
+      <img class="app-boot-logo" src="./icons/icon-192.png" alt="Compi!" />
+    </div>
+    <div class="app-boot-word">
+      <span class="app-boot-brand">Compi!</span>
+      <span id="appBootTagline" class="app-boot-tagline">Tu plata en calma</span>
+    </div>
   </div>
   <div class="app">
-    <header>
+    <header class="sticky-glass-header">
       <div class="header-top-row">
-        <span class="brand">Compi!</span>
+        <span class="brand-wrap" onclick="triggerBrandCapyHop()" role="button" tabindex="0" aria-label="Compi!" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();triggerBrandCapyHop();}">
+          <img id="brandCapyIcon" class="brand-capy-icon" src="./icons/capibara-badge.png" alt="" aria-hidden="true" />
+          <span class="brand">Compi!</span>
+        </span>
         <div class="header-controls">
           <div class="date-dropdown-wrap" id="dateDropdownWrap">
             <button id="monthSelectBtn" type="button" class="btn-outline date-dropdown-trigger" aria-label="Mes" aria-haspopup="listbox" aria-expanded="false" onclick="toggleHeaderDateMenu(event)">
@@ -36,19 +46,18 @@
             <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           </button>
           <button id="headerSettingsBtn" class="icon-btn" onclick="openSettingsModal()" title="Ajustes" aria-label="Ajustes">
-            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           </button>
         </div>
       </div>
+    </header>
 
+    <div class="header-scroll-intro">
       <!-- Independent clean greeting block -->
       <div id="greetingBlock" class="greeting-block">
-        <div class="greeting-text-col">
-          <span id="greetingDate" class="greeting-date"></span>
-          <div id="greetingTitle" class="greeting-title"></div>
-          <div id="greetingSub" class="greeting-sub"></div>
-        </div>
-        <img class="capy-greeting-badge" src="./icons/capibara-badge.png" alt="Compi!" />
+        <span id="greetingDate" class="greeting-date"></span>
+        <div id="greetingTitle" class="greeting-title"></div>
+        <div id="greetingSub" class="greeting-sub"></div>
       </div>
 
       <!-- Independent payroll cycle switcher / monthly indicator -->
@@ -59,12 +68,15 @@
         </button>
         <span id="monthlyCycleBadge" class="monthly-cycle-pill hidden"></span>
       </div>
-    </header>
+    </div>
 
     <main>
       <!-- TAB 1: RESUMEN -->
       <section id="tab-resumen" class="tab-view">
-        <div class="hero-card hero-card-flippable" id="resumenHeroCard" onclick="toggleResumenHeroFace()">
+        <div class="hero-card hero-card-flippable capy-reactive-card" id="resumenHeroCard" onclick="toggleResumenHeroFace()">
+          <div class="capy-hero-topline" id="capyToplineResumen" aria-hidden="true"></div>
+          <div class="capy-hero-glow" id="capyGlowResumen" aria-hidden="true"></div>
+
           <!-- Face 1: Disponible total -->
           <div id="heroFaceAvailable" class="hero-face">
             <div class="hero-top hero-top-single">
@@ -76,9 +88,15 @@
                 <button id="rolloverBtn" class="hero-action-btn hidden" onclick="event.stopPropagation(); openRolloverModal()"></button>
               </div>
             </div>
-            <div class="hero-amount">
-              <span id="heroBalance">$0</span>
-              <small id="heroCurrencyCode">COP</small>
+            <div class="capy-amount-row">
+              <div class="capy-amount-col">
+                <div class="hero-amount">
+                  <span id="heroBalance">$0</span>
+                  <small id="heroCurrencyCode">COP</small>
+                </div>
+                <div class="capy-mood-line" id="capyMoodResumenAvail"></div>
+              </div>
+              <div class="capy-hero-medallion" id="capyMedalResumenAvail" aria-hidden="true"></div>
             </div>
             <div class="hero-metrics">
               <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openMovementModal('income')">
@@ -104,9 +122,15 @@
                 <span class="hero-flip-ico" aria-hidden="true">⇄</span>
               </div>
             </div>
-            <div class="hero-amount">
-              <span id="heroSaldoLibreVal">$0</span>
-              <small id="heroSaldoLibreCurrencyCode">COP</small>
+            <div class="capy-amount-row">
+              <div class="capy-amount-col">
+                <div class="hero-amount">
+                  <span id="heroSaldoLibreVal">$0</span>
+                  <small id="heroSaldoLibreCurrencyCode">COP</small>
+                </div>
+                <div class="capy-mood-line" id="capyMoodResumenFree"></div>
+              </div>
+              <div class="capy-hero-medallion" id="capyMedalResumenFree" aria-hidden="true"></div>
             </div>
             <div class="hero-metrics">
               <div class="metric-item metric-interactive" onclick="event.stopPropagation(); openSaldoLibreModal()">
@@ -216,16 +240,24 @@
           <button class="seg-btn" data-bucket="ahorros" onclick="setBudgetBucket('ahorros')" id="segSavingsBtn">Ahorros</button>
         </div>
 
-        <div class="hero-card">
+        <div class="hero-card capy-reactive-card" id="budgetHeroCard">
+          <div class="capy-hero-topline" id="capyToplineBudget" aria-hidden="true"></div>
+          <div class="capy-hero-glow" id="capyGlowBudget" aria-hidden="true"></div>
           <div class="hero-top">
-            <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" data-i18n="budget_cut">Presupuesto</span></span>
+            <span class="hero-label" data-i18n="budget_cut">Presupuesto</span>
             <button class="hero-action-btn accent" onclick="openCategoryModal()" data-i18n="add_category">+ Agregar categoría</button>
           </div>
-          <div class="hero-amount">
-            <span id="budgetHeroTotal">$0</span>
-            <small id="budgetCurrencyCode">COP</small>
+          <div class="capy-amount-row">
+            <div class="capy-amount-col">
+              <div class="hero-amount">
+                <span id="budgetHeroTotal">$0</span>
+                <small id="budgetCurrencyCode">COP</small>
+              </div>
+              <div class="hero-sub" id="budgetHeroSub">Ejecutado: $0 · Quedan: $0</div>
+              <div class="capy-mood-line" id="capyMoodBudget"></div>
+            </div>
+            <div class="capy-hero-medallion" id="capyMedalBudget" aria-hidden="true"></div>
           </div>
-          <div class="hero-sub" id="budgetHeroSub">Ejecutado: $0 · Quedan: $0</div>
           <div id="wantsValueHint" class="hero-sub hidden"></div>
         </div>
 
@@ -237,14 +269,22 @@
 
       <!-- TAB 3: DEUDAS -->
       <section id="tab-deudas" class="tab-view hidden">
-        <div class="hero-card">
+        <div class="hero-card capy-reactive-card" id="debtHeroCard">
+          <div class="capy-hero-topline" id="capyToplineDebt" aria-hidden="true"></div>
+          <div class="capy-hero-glow" id="capyGlowDebt" aria-hidden="true"></div>
           <div class="hero-top">
-            <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" data-i18n="debt_total_label">Saldo total de deudas</span></span>
+            <span class="hero-label" data-i18n="debt_total_label">Saldo total de deudas</span>
             <button id="debtAddHeroBtn" class="hero-action-btn accent" onclick="openDebtModal()" data-i18n="new_debt">+ Nueva deuda</button>
           </div>
-          <div class="hero-amount">
-            <span id="debtTotalBalance">$0</span>
-            <small id="debtCurrencyCode">COP</small>
+          <div class="capy-amount-row">
+            <div class="capy-amount-col">
+              <div class="hero-amount">
+                <span id="debtTotalBalance">$0</span>
+                <small id="debtCurrencyCode">COP</small>
+              </div>
+              <div class="capy-mood-line" id="capyMoodDebt"></div>
+            </div>
+            <div class="capy-hero-medallion" id="capyMedalDebt" aria-hidden="true"></div>
           </div>
           <div class="hero-metrics">
             <div class="metric-item">
@@ -289,10 +329,18 @@
         </div>
 
         <div id="duo-mercado-view" class="duo-subview">
-          <div class="card-box">
-            <div class="sec-head">
-              <span class="sec-title" data-i18n="market_list">Lista de Mercado</span>
-              <span class="sec-meta" id="marketProgressMeta">0 listos</span>
+          <div class="card-box capy-reactive-card" id="duoMarketHeroCard">
+            <div class="capy-hero-topline" id="capyToplineMarket" aria-hidden="true"></div>
+            <div class="capy-hero-glow" id="capyGlowMarket" aria-hidden="true"></div>
+            <div class="capy-market-head">
+              <div class="capy-market-head-left">
+                <div class="capy-market-title-row">
+                  <span class="sec-title" data-i18n="market_list">Lista de Mercado</span>
+                  <span class="sec-meta" id="marketProgressMeta">0 listos</span>
+                </div>
+                <div class="capy-mood-line" id="capyMoodMarket"></div>
+              </div>
+              <div class="capy-hero-medallion sm" id="capyMedalMarket" aria-hidden="true"></div>
             </div>
             <div class="chips-wrap" id="quickMarketChips"></div>
           </div>
@@ -316,16 +364,24 @@
         </div>
 
         <div id="duo-metas-view" class="duo-subview hidden">
-          <div class="hero-card">
+          <div class="hero-card capy-reactive-card" id="duoGoalsHeroCard">
+            <div class="capy-hero-topline" id="capyToplineDuo" aria-hidden="true"></div>
+            <div class="capy-hero-glow" id="capyGlowDuo" aria-hidden="true"></div>
             <div class="hero-top">
-              <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" data-i18n="shared_savings_total">Ahorro compartido total</span></span>
+              <span class="hero-label" data-i18n="shared_savings_total">Ahorro compartido total</span>
               <button class="hero-action-btn accent" onclick="openGoalModal()" data-i18n="create_goal">+ Crear meta</button>
             </div>
-            <div class="hero-amount">
-              <span id="duoSavedTotal">$0</span>
-              <small id="duoCurrencyCode">COP</small>
+            <div class="capy-amount-row">
+              <div class="capy-amount-col">
+                <div class="hero-amount">
+                  <span id="duoSavedTotal">$0</span>
+                  <small id="duoCurrencyCode">COP</small>
+                </div>
+                <div class="hero-sub" id="duoGoalGlobalSub">Meta global: $0 · 0% completado</div>
+                <div class="capy-mood-line" id="capyMoodDuo"></div>
+              </div>
+              <div class="capy-hero-medallion" id="capyMedalDuo" aria-hidden="true"></div>
             </div>
-            <div class="hero-sub" id="duoGoalGlobalSub">Meta global: $0 · 0% completado</div>
           </div>
 
           <div id="duoGoalsDailyNote" class="purpose-margin-card"></div>
@@ -349,17 +405,25 @@
           </div>
         </div>
 
-        <div class="hero-card">
+        <div class="hero-card capy-reactive-card" id="annualHeroCard">
+          <div class="capy-hero-topline" id="capyToplineAnnual" aria-hidden="true"></div>
+          <div class="capy-hero-glow" id="capyGlowAnnual" aria-hidden="true"></div>
           <div class="hero-top">
-            <span class="hero-label-with-capy"><img class="capy-tab-badge" src="./icons/capibara-badge.png" alt="" aria-hidden="true" /><span class="hero-label" id="annualHeroLabel" data-i18n="annual_net_balance">Balance neto anual</span></span>
+            <span class="hero-label" id="annualHeroLabel" data-i18n="annual_net_balance">Balance neto anual</span>
             <div class="hero-actions-wrap">
               <button type="button" class="hero-action-btn" id="annualWrappedBtn" onclick="openMonthlyWrappedModal()">✨ Tu mes</button>
               <button type="button" class="hero-action-btn accent" id="annualExportReportBtn" onclick="openContextualFinancialReport()">📊 Exportar</button>
             </div>
           </div>
-          <div class="hero-amount">
-            <span id="annualNetBalance">$0</span>
-            <small id="annualCurrencyCode">COP</small>
+          <div class="capy-amount-row">
+            <div class="capy-amount-col">
+              <div class="hero-amount">
+                <span id="annualNetBalance">$0</span>
+                <small id="annualCurrencyCode">COP</small>
+              </div>
+              <div class="capy-mood-line" id="capyMoodAnnual"></div>
+            </div>
+            <div class="capy-hero-medallion" id="capyMedalAnnual" aria-hidden="true"></div>
           </div>
           <div class="hero-metrics">
             <div class="metric-item">

@@ -1377,7 +1377,9 @@
         r.category,
         r.bucket,
         r.account,
-        { v: (r.type === "income" || r.type === "transfer") ? r.amount : -r.amount, s: 3 }
+        r.type === "transfer"
+          ? `⇄ ${formatMoney(r.amount, m.currency)}`
+          : { v: r.type === "income" ? r.amount : -r.amount, s: 3 }
       ])
     ];
 

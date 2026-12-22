@@ -96,12 +96,28 @@ body.light-theme {
 }
 
 header {
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 8px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 18px;
+  margin-bottom: -10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--bg) 36%, transparent);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+}
+
+.header-scroll-intro {
+  padding: 2px 18px 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   position: relative;
-  z-index: 30;
+  z-index: 10;
 }
 
 .header-top-row {
@@ -3130,19 +3146,20 @@ body.light-theme .pocket-btn.primary {
   flex-shrink: 0;
 }
 
-/* ===== v2.10 Upgraded Metas Juntos (Duo Goals) ===== */
+/* ===== v3.8.0 Upgraded Metas Juntos (Duo Goals) & Plan de gasto ===== */
 .duo-goal-card {
-  padding: 14px 15px;
-  border-radius: 18px;
-  background: var(--card);
-  border: 1px solid var(--border);
+  padding: 15px 16px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.16);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 .duo-goal-card.completed {
   border-color: rgba(16, 185, 129, 0.42);
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), var(--card));
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), var(--surface));
 }
 .duo-goal-top {
   display: flex;
@@ -3153,20 +3170,47 @@ body.light-theme .pocket-btn.primary {
 .duo-goal-id {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   min-width: 0;
   flex: 1;
   cursor: pointer;
 }
 .duo-goal-ico {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 19px;
-  background: rgba(59, 130, 246, 0.14);
+  font-size: 20px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.16);
   flex-shrink: 0;
+}
+.duo-goal-pct-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--green);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  flex-shrink: 0;
+}
+.duo-goal-rhythm-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 13px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.duo-goal-rhythm-pill strong {
+  color: var(--ink);
+  font-weight: 700;
 }
 .duo-milestone-pill {
   display: inline-flex;
@@ -3189,9 +3233,9 @@ body.light-theme .duo-milestone-pill.mid {
 }
 .duo-split-track {
   width: 100%;
-  height: 9px;
+  height: 8px;
   border-radius: 999px;
-  background: var(--bg-soft);
+  background: var(--surface-muted);
   overflow: hidden;
   display: flex;
 }
@@ -3228,7 +3272,7 @@ body.light-theme .duo-milestone-pill.mid {
 .duo-goal-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   margin-top: 2px;
 }
 .duo-contrib-note {
@@ -3244,8 +3288,8 @@ body.light-theme .duo-milestone-pill.mid {
   margin-top: 5px;
 }
 .duo-react-chip {
-  border: 1px solid var(--border);
-  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
   color: var(--ink-soft);
   border-radius: 999px;
   padding: 2px 7px;
@@ -3258,7 +3302,54 @@ body.light-theme .duo-milestone-pill.mid {
   color: var(--ink);
 }
 
-/* ===== v3.0 Smooth Boot Splash ===== */
+/* ===== v3.8.0 Plan de gasto (Rubros dentro de Modo En uso) ===== */
+.spending-plan-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+}
+.spending-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.spending-plan-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.spending-plan-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.spending-plan-row-top .rubro-over {
+  color: var(--red);
+  font-weight: 700;
+}
+.spending-plan-tpl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.spending-plan-item-edit {
+  display: grid;
+  grid-template-columns: 1fr 112px 32px;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ===== v3.8.0 Fluid Halo Líquido Boot Splash ===== */
 .app-boot-splash {
   position: fixed;
   inset: 0;
@@ -3267,33 +3358,84 @@ body.light-theme .duo-milestone-pill.mid {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  background: radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.16), transparent 56%), #090A0F;
-  transition: opacity 0.38s ease, transform 0.38s ease, visibility 0.38s ease;
+  gap: 18px;
+  background: radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.18), transparent 58%), var(--bg, #090A0F);
+  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), filter 0.5s ease, visibility 0.5s ease;
+  cursor: pointer;
 }
 .app-boot-splash.fade-out {
   opacity: 0;
-  transform: scale(1.03);
+  transform: scale(1.06);
+  filter: blur(8px);
   visibility: hidden;
   pointer-events: none;
 }
+.app-boot-icon-wrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-boot-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+}
+.app-boot-ring.ring-1 {
+  border: 2px solid rgba(59, 130, 246, 0.45);
+  animation: bootHaloRipple 1.65s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards;
+}
+.app-boot-ring.ring-2 {
+  border: 1.5px solid rgba(16, 185, 129, 0.42);
+  animation: bootHaloRipple 1.65s cubic-bezier(0.16, 1, 0.3, 1) 0.46s forwards;
+}
 .app-boot-logo {
-  width: 78px;
-  height: 78px;
-  border-radius: 22px;
-  box-shadow: 0 14px 38px rgba(37, 99, 235, 0.38);
-  animation: bootLogoEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  position: relative;
+  z-index: 2;
+  width: 82px;
+  height: 82px;
+  border-radius: 23px;
+  object-fit: cover;
+  box-shadow: 0 16px 40px rgba(37, 99, 235, 0.34);
+  animation: bootLogoElastic 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-boot-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  animation: bootWordRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
 }
 .app-boot-brand {
-  font-size: 22px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #F8FAFC;
-  animation: bootLogoEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  color: var(--ink, #F8FAFC);
 }
-@keyframes bootLogoEnter {
-  from { opacity: 0; transform: scale(0.90) translateY(6px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+.app-boot-tagline {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft, rgba(248, 250, 252, 0.72));
+}
+@keyframes bootLogoElastic {
+  0% { opacity: 0; transform: scale(0.66) translateY(14px); }
+  60% { opacity: 1; transform: scale(1.05) translateY(-3px); }
+  82% { transform: scale(0.985) translateY(1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes bootHaloRipple {
+  0% { opacity: 0.6; transform: scale(0.88); }
+  100% { opacity: 0; transform: scale(1.92); }
+}
+@keyframes bootWordRise {
+  0% { opacity: 0; transform: translateY(12px); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
 /* ===== v3.0 Saldo Libre (Option A: integrated in Hero Card) ===== */
@@ -4027,43 +4169,150 @@ details > summary::-webkit-details-marker {
 }
 
 /* v3.7.0: Subtle Capibara mascot badges (additive only — preserves existing design) */
-.greeting-block {
+/* v3.7.0: Animated official Capibara brand icon + reactive Medallón vivo */
+.brand-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@keyframes brandCapyAlive {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-1.8px) rotate(-3.5deg) scale(1.03); }
+  50% { transform: translateY(0) rotate(0deg) scale(1); }
+  75% { transform: translateY(-1.2px) rotate(3.5deg) scale(1.02); }
+}
+@keyframes brandCapyHop {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: translateY(-5px) scale(1.13) rotate(-6deg); }
+  70% { transform: translateY(0) scale(0.96) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.brand-capy-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(59, 130, 246, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transform-origin: center 75%;
+  animation: brandCapyAlive 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+.brand-capy-icon.hop {
+  animation: brandCapyHop 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.capy-reactive-card {
+  position: relative;
+  overflow: hidden;
+}
+.capy-hero-topline {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 5%, rgba(16, 185, 129, 0.55) 50%, transparent 95%);
+  transition: background 0.3s ease;
+  z-index: 1;
+}
+.capy-hero-glow {
+  pointer-events: none;
+  position: absolute;
+  top: -42px;
+  right: -42px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: #10B981;
+  opacity: 0.16;
+  filter: blur(28px);
+  transition: background 0.3s ease;
+  z-index: 0;
+}
+.capy-reactive-card > *:not(.capy-hero-topline):not(.capy-hero-glow) {
+  position: relative;
+  z-index: 2;
+}
+.capy-amount-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
-.greeting-text-col {
+.capy-amount-col {
   min-width: 0;
   flex: 1;
 }
-@keyframes capyFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2.5px); }
+.capy-mood-line {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 4px;
+  color: #10B981;
+  transition: color 0.25s ease;
 }
-.capy-greeting-badge {
+.capy-mood-line:empty {
+  display: none;
+}
+@keyframes capyMedalFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+.capy-hero-medallion {
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid var(--line);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-  animation: capyFloat 3.6s ease-in-out infinite;
-}
-.hero-label-with-capy {
-  display: inline-flex;
+  border-radius: 50%;
+  display: flex;
   align-items: center;
-  gap: 7px;
-  min-width: 0;
+  justify-content: center;
+  padding: 2px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid #10B981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+  animation: capyMedalFloat 3.2s ease-in-out infinite;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
 }
-.capy-tab-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid var(--line);
+body.light-theme .card-box .capy-hero-medallion {
+  background: #F8FAFC;
+}
+.capy-hero-medallion.sm {
+  width: 40px;
+  height: 40px;
+}
+.capy-hero-medallion svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.capy-market-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.capy-market-head-left {
+  min-width: 0;
+  flex: 1;
+}
+.capy-market-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-capy-icon,
+  .capy-hero-medallion {
+    animation: none;
+  }
 }
 .hero-amount,
 .metric-item strong,
