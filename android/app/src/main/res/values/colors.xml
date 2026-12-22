@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="compi_bg_dark">#090A0F</color>
-    <color name="compi_bg_light">#F5F6FA</color>
+    <color name="compi_bg_light">#F5F7FB</color>
+    <color name="compi_splash_bg">#F5F7FB</color>
     <color name="compi_accent">#3B82F6</color>
 </resources>

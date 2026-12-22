@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Compi" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/compi_splash_bg</item>
+        <item name="android:navigationBarColor">@color/compi_splash_bg</item>
+        <item name="android:windowBackground">@color/compi_splash_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/compi_splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>
