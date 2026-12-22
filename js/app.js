@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.11.0";
+const COMPI_APP_VERSION = "3.12.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -211,7 +211,7 @@ const I18N = {
     savings_health_tip: "Apartar primero fortalece tu colchón.",
     challenge_completed_badge: "✓ Cumplido",
     or_sep: "o",
-    acc_name_ph: "Nombre (ej. Nómina, Nequi)",
+    acc_name_ph: "Nombre de tu banco o cuenta",
     acc_bal_ph: "Saldo",
     mov_title_ph: "Concepto libre (ej. Nómina, Bono, Venta...)",
     mov_amount_ph: "Valor",
@@ -425,7 +425,7 @@ const I18N = {
     savings_health_tip: "Paying yourself first builds your cushion.",
     challenge_completed_badge: "✓ Completed",
     or_sep: "or",
-    acc_name_ph: "Name (e.g. Payroll, Debit)",
+    acc_name_ph: "Bank or account name",
     acc_bal_ph: "Balance",
     mov_title_ph: "Free description (e.g. Payroll, Bonus, Sale...)",
     mov_amount_ph: "Amount",
@@ -639,7 +639,7 @@ const I18N = {
     savings_health_tip: "Separar primeiro fortalece sua reserva.",
     challenge_completed_badge: "✓ Concluído",
     or_sep: "ou",
-    acc_name_ph: "Nome (ex. Folha, Débito)",
+    acc_name_ph: "Nome do banco ou conta",
     acc_bal_ph: "Saldo",
     mov_title_ph: "Descrição livre (ex. Folha, Bônus, Venda...)",
     mov_amount_ph: "Valor",
@@ -853,7 +853,7 @@ const I18N = {
     savings_health_tip: "先取り貯蓄が安心の土台をつくります。",
     challenge_completed_badge: "✓ 達成",
     or_sep: "または",
-    acc_name_ph: "口座名（例: 給与、デビット）",
+    acc_name_ph: "銀行名または口座名",
     acc_bal_ph: "残高",
     mov_title_ph: "内容（例: 給与、ボーナス、売上...）",
     mov_amount_ph: "金額",
@@ -6107,13 +6107,16 @@ const SETTINGS_EXTRA_I18N = {
     setup_split_custom: "Personalizar ▾",
     setup_split_hide: "Ocultar ▴",
     setup_acc_lbl: "4. Tu cuenta principal (opcional)",
-    setup_acc_name_ph: "Ej. BBVA / Bancolombia / Efectivo",
+    setup_acc_name_ph: "Nombre de tu banco o cuenta",
     setup_acc_bal_ph: "Saldo actual",
     setup_acc_type_payroll: "Nómina",
     setup_acc_type_debit: "Débito",
     setup_acc_type_cash: "Efectivo",
     setup_save_btn: "Guardar y empezar ✨",
     setup_saved_toast: "✓ Todo listo para empezar",
+    capy_res_funded_empty: "✨ Registra tu primer gasto o ahorro",
+    empty_resumen_funded_title: "Tu saldo ya está listo",
+    empty_resumen_funded_sub: "Registra tu primer gasto, ingreso o ahorro para ver tu avance en tiempo real.",
     capy_debt_free: "🎉 ¡Libre de deudas! Disfruta tu paz",
     capy_debt_calm: "🟢 Al día con tus cuotas este mes",
     capy_debt_warn: "🟡 Tienes cuotas pendientes este mes",
@@ -6738,13 +6741,16 @@ const SETTINGS_EXTRA_I18N = {
     setup_split_custom: "Customize ▾",
     setup_split_hide: "Hide ▴",
     setup_acc_lbl: "4. Your main account (optional)",
-    setup_acc_name_ph: "e.g. Checking / Cash",
+    setup_acc_name_ph: "Bank or account name",
     setup_acc_bal_ph: "Current balance",
     setup_acc_type_payroll: "Payroll",
     setup_acc_type_debit: "Debit",
     setup_acc_type_cash: "Cash",
     setup_save_btn: "Save & start ✨",
     setup_saved_toast: "✓ All set to start",
+    capy_res_funded_empty: "✨ Log your first expense or saving",
+    empty_resumen_funded_title: "Your balance is ready",
+    empty_resumen_funded_sub: "Log your first expense, income or saving to track your progress in real time.",
     capy_debt_free: "🎉 Debt-free! Enjoy your peace",
     capy_debt_calm: "🟢 On track with payments this month",
     capy_debt_warn: "🟡 Payments pending this month",
@@ -7369,13 +7375,16 @@ const SETTINGS_EXTRA_I18N = {
     setup_split_custom: "Personalizar ▾",
     setup_split_hide: "Ocultar ▴",
     setup_acc_lbl: "4. Sua conta principal (opcional)",
-    setup_acc_name_ph: "Ex. Nubank / Itaú / Dinheiro",
+    setup_acc_name_ph: "Nome do banco ou conta",
     setup_acc_bal_ph: "Saldo atual",
     setup_acc_type_payroll: "Salário",
     setup_acc_type_debit: "Débito",
     setup_acc_type_cash: "Dinheiro",
     setup_save_btn: "Salvar e começar ✨",
     setup_saved_toast: "✓ Tudo pronto para começar",
+    capy_res_funded_empty: "✨ Registre seu primeiro gasto ou poupança",
+    empty_resumen_funded_title: "Seu saldo já está pronto",
+    empty_resumen_funded_sub: "Registre seu primeiro gasto, entrada ou poupança para acompanhar seu progresso em tempo real.",
     capy_debt_free: "🎉 Livre de dívidas! Aproveite a paz",
     capy_debt_calm: "🟢 Em dia com as parcelas do mês",
     capy_debt_warn: "🟡 Você tem parcelas pendentes neste mês",
@@ -8000,13 +8009,16 @@ const SETTINGS_EXTRA_I18N = {
     setup_split_custom: "カスタマイズ ▾",
     setup_split_hide: "閉じる ▴",
     setup_acc_lbl: "4. メイン口座（任意）",
-    setup_acc_name_ph: "例: メイン銀行 / 現金",
+    setup_acc_name_ph: "銀行名または口座名",
     setup_acc_bal_ph: "現在の残高",
     setup_acc_type_payroll: "給与",
     setup_acc_type_debit: "デビット",
     setup_acc_type_cash: "現金",
     setup_save_btn: "保存して始める ✨",
     setup_saved_toast: "✓ 準備ができました",
+    capy_res_funded_empty: "✨ 最初の支出や貯蓄を記録しましょう",
+    empty_resumen_funded_title: "残高の準備ができました",
+    empty_resumen_funded_sub: "最初の支出・収入・貯蓄を記録して、リアルタイムに進捗を確認しましょう。",
     capy_debt_free: "🎉 借入ゼロ！安心ですね",
     capy_debt_calm: "🟢 今月の返済は順調です",
     capy_debt_warn: "🟡 今月の返済が予定されています",
@@ -8395,8 +8407,8 @@ function openSettingsModal(resetDraft = true) {
       <div>
         <label class="field-label">${dt("appearance_lbl")}</label>
         <div class="segmented cols-2">
-          <button type="button" class="seg-btn ${d.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark'); updateSettingsDirtyBar();">${dt("theme_dark")}</button>
-          <button type="button" class="seg-btn ${d.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light'); updateSettingsDirtyBar();">${dt("theme_light")}</button>
+          <button type="button" id="setThemeDarkBtn" class="seg-btn ${d.themeMode === "dark" ? "active" : ""}" onclick="setThemeFromSettings('dark'); updateSettingsDirtyBar();">${dt("theme_dark")}</button>
+          <button type="button" id="setThemeLightBtn" class="seg-btn ${d.themeMode === "light" ? "active" : ""}" onclick="setThemeFromSettings('light'); updateSettingsDirtyBar();">${dt("theme_light")}</button>
         </div>
       </div>
       <div class="toggle-row">
@@ -8592,8 +8604,10 @@ function openSettingsModal(resetDraft = true) {
       <button type="button" class="btn-dark" style="width:100%;" onclick="saveGlobalSettings()">${dt("save_settings")}</button>
     </div>
   `;
+  const prevSettingsScroll = !resetDraft && fsView ? fsView.scrollTop : 0;
   fsView.classList.remove("hidden");
   if (resetDraft) fsView.scrollTop = 0;
+  else if (prevSettingsScroll > 0) fsView.scrollTop = prevSettingsScroll;
 }
 
 let activeReportPeriod = "monthly";
@@ -8692,9 +8706,38 @@ function openFinancialReportModal(period = null, contextualOnly = false) {
   `);
 }
 
-function exportFinancialReportPdf() {
+let _pendingDiscreetExportAction = null;
+
+function openDiscreetExportConfirmModal(actionFn) {
+  _pendingDiscreetExportAction = typeof actionFn === "function" ? actionFn : null;
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">👁️ ${escapeHtml(tx("reports_modal_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group">
+      <div class="row-sub" style="font-size:13px; line-height:1.45;">${escapeHtml(tx("discreet_export_confirm"))}</div>
+      <div style="display:flex; gap:8px; margin-top:4px;">
+        <button type="button" class="btn-outline" style="flex:1;" onclick="_pendingDiscreetExportAction=null; closeModal();">${escapeHtml(st("cancel_btn"))}</button>
+        <button type="button" class="btn-dark" style="flex:1;" onclick="confirmDiscreetExportAction()">${escapeHtml(tx("welcome_continue_btn"))}</button>
+      </div>
+    </div>
+  `);
+}
+
+function confirmDiscreetExportAction() {
+  const fn = _pendingDiscreetExportAction;
+  _pendingDiscreetExportAction = null;
+  closeModal();
+  if (typeof fn === "function") fn();
+}
+
+function exportFinancialReportPdf(bypassDiscreetConfirm = false) {
   if (!window.CompiReports) return;
-  if (state.discreetMode && !window.confirm(tx("discreet_export_confirm"))) return;
+  if (state.discreetMode && !bypassDiscreetConfirm) {
+    openDiscreetExportConfirmModal(() => exportFinancialReportPdf(true));
+    return;
+  }
   const report = window.CompiReports.buildReportData(state, activeReportPeriod, new Date(), { ignoreDiscreet: true });
   const html = window.CompiReports.generateReportHtml(report);
   const jobTitle = window.CompiReports.buildReportFilename(report, "pdf").replace(/\.pdf$/i, "");
@@ -8727,9 +8770,12 @@ function exportFinancialReportPdf() {
   } catch (_) {}
 }
 
-function exportFinancialReportXlsx(openDirectly = false) {
+function exportFinancialReportXlsx(openDirectly = false, bypassDiscreetConfirm = false) {
   if (!window.CompiReports) return;
-  if (state.discreetMode && !window.confirm(tx("discreet_export_confirm"))) return;
+  if (state.discreetMode && !bypassDiscreetConfirm) {
+    openDiscreetExportConfirmModal(() => exportFinancialReportXlsx(openDirectly, true));
+    return;
+  }
   const report = window.CompiReports.buildReportData(state, activeReportPeriod, new Date(), { ignoreDiscreet: true });
   const filename = window.CompiReports.buildReportFilename(report, "xlsx");
   const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -8794,13 +8840,33 @@ function liveChangeSettingsLang(newLang) {
   openSettingsModal(false);
 }
 
+let _themeTransitionTimer = null;
+
 function setThemeFromSettings(mode) {
+  const nextMode = mode === "light" ? "light" : "dark";
   syncDraftFromInputs();
-  settingsDraft.themeMode = mode;
-  state.themeMode = mode;
+  if (settingsDraft) settingsDraft.themeMode = nextMode;
+  if (state.themeMode === nextMode) return;
+  state.themeMode = nextMode;
   persistLocalStateEncrypted();
-  applyThemeClass();
-  openSettingsModal(false);
+
+  const darkBtn = document.getElementById("setThemeDarkBtn");
+  const lightBtn = document.getElementById("setThemeLightBtn");
+  if (darkBtn) darkBtn.classList.toggle("active", nextMode === "dark");
+  if (lightBtn) lightBtn.classList.toggle("active", nextMode === "light");
+
+  const rootEl = document.documentElement;
+  if (rootEl) {
+    rootEl.classList.add("theme-transitioning");
+    if (_themeTransitionTimer) clearTimeout(_themeTransitionTimer);
+    _themeTransitionTimer = setTimeout(() => {
+      rootEl.classList.remove("theme-transitioning");
+      _themeTransitionTimer = null;
+    }, 280);
+  }
+  requestAnimationFrame(() => {
+    applyThemeClass();
+  });
 }
 
 function setPeriodFrequencyFromSettings(freq) {
@@ -9858,7 +9924,9 @@ function renderResumen() {
     let resLabel = tx("capy_res_calm");
     if (totalInflow === 0 && expense === 0 && savedCycle === 0) {
       resMood = "start";
-      resLabel = tx("capy_res_empty");
+      resLabel = (state.accounts.length > 0 && heroAvailable > 0)
+        ? tx("capy_res_funded_empty")
+        : tx("capy_res_empty");
     } else if ((slInfo && slInfo.saldoLibre < 0) || (spendBudget > 0 && expense > spendBudget)) {
       resMood = "over";
       resLabel = tx("capy_res_over");
@@ -10146,6 +10214,17 @@ function renderResumen() {
           <div class="onboarding-empty-actions">
             <button type="button" class="btn-dark" style="flex:1; min-width:140px;" onclick="openAccountModal()">+ ${escapeHtml(tx("empty_add_account"))}</button>
             <button type="button" class="btn-outline" style="flex:1; min-width:140px;" onclick="openMovementModal('income')">${t("btn_add_income")}</button>
+          </div>
+        </div>`;
+    } else if (state.accounts.length > 0 && state.movements.length === 0) {
+      movList.innerHTML = `
+        <div class="onboarding-empty-card">
+          <div class="onboarding-empty-ico">${UI_SVG.list}</div>
+          <div class="onboarding-empty-title">${escapeHtml(tx("empty_resumen_funded_title"))}</div>
+          <div class="onboarding-empty-sub">${escapeHtml(tx("empty_resumen_funded_sub"))}</div>
+          <div class="onboarding-empty-actions">
+            <button type="button" class="btn-dark" style="flex:1; min-width:130px;" onclick="openMovementModal('expense')">${t("quick_expense")}</button>
+            <button type="button" class="btn-outline" style="flex:1; min-width:130px;" onclick="openMovementModal('income')">${t("btn_add_income")}</button>
           </div>
         </div>`;
     } else {
