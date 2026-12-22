@@ -3,15 +3,21 @@ package com.compi.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.Settings
@@ -401,41 +407,108 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density.coerceAtLeast(1f)
         fun dp(v: Int): Int = (v * density).roundToInt()
 
+        val nightMask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES
+        val bgColor = if (isDark) Color.parseColor("#090A0F") else Color.parseColor("#F5F7FB")
+        val titleColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
+        val subColor = if (isDark) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+        val lang = resources.configuration.locales.get(0)?.language ?: "es"
+        val taglineText = when (lang) {
+            "en" -> "Your money at ease"
+            "pt" -> "Seu dinheiro em paz"
+            "ja" -> "お金を、おだやかに"
+            else -> "Tu plata en calma"
+        }
+
         val splash = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#090A0F"))
+            setBackgroundColor(bgColor)
             isClickable = true
             isFocusable = true
+            setOnClickListener { dismissNativeSplash(true) }
         }
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            alpha = 0f
-            scaleX = 0.88f
-            scaleY = 0.88f
+            clipChildren = false
+            clipToPadding = false
         }
+
+        // Icon + 2 fluid ripple rings container
+        val iconFrame = FrameLayout(this).apply {
+            clipChildren = false
+            clipToPadding = false
+        }
+
+        fun makeRing(strokeColor: Int, strokeDp: Int): View {
+            return View(this).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.TRANSPARENT)
+                    setStroke(dp(strokeDp), strokeColor)
+                }
+                alpha = 0f
+                scaleX = 0.88f
+                scaleY = 0.88f
+            }
+        }
+
+        val ring1 = makeRing(Color.parseColor("#733B82F6"), 2)
+        val ring2 = makeRing(Color.parseColor("#6B10B981"), 2)
+        val logoSize = dp(84)
+        val frameSize = dp(180)
 
         val logoView = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
             scaleType = ImageView.ScaleType.FIT_CENTER
+            alpha = 0f
+            scaleX = 0.68f
+            scaleY = 0.68f
+            translationY = dp(14).toFloat()
         }
+
+        iconFrame.addView(ring1, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
+        iconFrame.addView(ring2, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
+        iconFrame.addView(logoView, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
+
+        val wordCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            alpha = 0f
+            translationY = dp(12).toFloat()
+        }
+
         val brandView = TextView(this).apply {
             text = getString(R.string.app_name)
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(titleColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        val tagView = TextView(this).apply {
+            text = taglineText
+            setTextColor(subColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             gravity = Gravity.CENTER
         }
 
-        content.addView(logoView, LinearLayout.LayoutParams(dp(86), dp(86)))
-        content.addView(
-            brandView,
+        wordCol.addView(brandView)
+        wordCol.addView(
+            tagView,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(14)
-            }
+            ).apply { topMargin = dp(4) }
+        )
+
+        content.addView(iconFrame, LinearLayout.LayoutParams(frameSize, dp(110)))
+        content.addView(
+            wordCol,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) }
         )
 
         splash.addView(
@@ -456,34 +529,71 @@ class MainActivity : AppCompatActivity() {
         )
         nativeSplashView = splash
 
-        content.animate()
+        // 1. Elastic logo entry
+        logoView.animate()
             .alpha(1f)
             .scaleX(1f)
             .scaleY(1f)
-            .setDuration(360L)
+            .translationY(0f)
+            .setDuration(780L)
+            .setInterpolator(OvershootInterpolator(1.25f))
             .start()
 
-        // Safety fallback in case WebView takes unexpectedly long
-        rootContainer.postDelayed({ dismissNativeSplash() }, 2800L)
+        // 2. Two fluid halo ripples
+        fun startRipple(v: View, delayMs: Long) {
+            val sx = ObjectAnimator.ofFloat(v, View.SCALE_X, 0.88f, 1.92f)
+            val sy = ObjectAnimator.ofFloat(v, View.SCALE_Y, 0.88f, 1.92f)
+            val al = ObjectAnimator.ofFloat(v, View.ALPHA, 0.62f, 0f)
+            AnimatorSet().apply {
+                playTogether(sx, sy, al)
+                duration = 1600L
+                startDelay = delayMs
+                interpolator = DecelerateInterpolator(1.8f)
+                start()
+            }
+        }
+        startRipple(ring1, 140L)
+        startRipple(ring2, 440L)
+
+        // 3. Brand + tagline soft rise
+        wordCol.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(260L)
+            .setDuration(600L)
+            .setInterpolator(DecelerateInterpolator(1.6f))
+            .start()
+
+        // Safety fallback
+        rootContainer.postDelayed({ dismissNativeSplash(false) }, 3200L)
     }
 
-    fun dismissNativeSplash() {
+    fun dismissNativeSplash(immediate: Boolean = false) {
         if (nativeSplashDismissed) return
         val splash = nativeSplashView ?: return
         nativeSplashDismissed = true
 
-        splash.animate()
-            .alpha(0f)
-            .setDuration(140L)
-            .withEndAction {
-                try {
-                    rootContainer.removeView(splash)
-                } catch (_: Exception) {}
-                if (nativeSplashView === splash) {
-                    nativeSplashView = null
+        val elapsed = SystemClock.elapsedRealtime() - splashShownAtMs
+        val minDisplayMs = if (immediate) 0L else 1950L
+        val waitMs = (minDisplayMs - elapsed).coerceAtLeast(0L)
+
+        splash.postDelayed({
+            splash.animate()
+                .alpha(0f)
+                .scaleX(1.05f)
+                .scaleY(1.05f)
+                .setDuration(460L)
+                .setInterpolator(DecelerateInterpolator(1.4f))
+                .withEndAction {
+                    try {
+                        rootContainer.removeView(splash)
+                    } catch (_: Exception) {}
+                    if (nativeSplashView === splash) {
+                        nativeSplashView = null
+                    }
                 }
-            }
-            .start()
+                .start()
+        }, waitMs)
     }
 
     fun requestPostNotificationsPermission() {

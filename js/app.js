@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.8.0";
+const COMPI_APP_VERSION = "3.8.1";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -1980,12 +1980,39 @@ function markMatchedFixedFromModal(catId) {
   payFixedCategoryWithAmount(catId, typedAmt > 0 ? typedAmt : cat.budget, accId);
 }
 
+function openFundingRequiredModal(titleLabel) {
+  const hasAnyAccount = Array.isArray(state.accounts) && state.accounts.length > 0;
+  showModalHtml(`
+    <div class="modal-head">
+      <span class="modal-title">${escapeHtml(titleLabel || tx("funding_need_account_title"))}</span>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-group" style="text-align:center; padding:6px 2px;">
+      <div style="font-size:34px; line-height:1;">${hasAnyAccount ? "💰" : "🏦"}</div>
+      <div class="row-sub" style="font-size:13.5px; line-height:1.45; color:var(--ink);">
+        ${escapeHtml(hasAnyAccount ? tx("funding_need_income_desc") : tx("funding_need_account_desc"))}
+      </div>
+      ${hasAnyAccount
+        ? `
+          <button type="button" class="btn-dark" onclick="closeModal(); openMovementModal('income');">${escapeHtml(tx("funding_add_income_btn"))}</button>
+          <button type="button" class="btn-outline block" onclick="closeModal(); openAccountModal();">${escapeHtml(tx("funding_create_acc_btn"))}</button>
+        `
+        : `<button type="button" class="btn-dark" onclick="closeModal(); openAccountModal();">${escapeHtml(tx("funding_create_acc_btn"))}</button>`
+      }
+    </div>
+  `);
+}
+
 /* Direct, non-redundant Movement Modal with folded account selector */
 function openMovementModal(defaultType = "expense", movId = null, prefill = {}) {
   const mov = movId ? state.movements.find(m => m.id === movId) : null;
   const type = mov ? mov.type : defaultType;
   if (type === "transfer") {
     openTransferModal(movId, prefill);
+    return;
+  }
+  if (!mov && (type === "saving" || type === "expense") && !prefill.fromBankPush && getFundedSourceAccounts(false).length === 0) {
+    openFundingRequiredModal(type === "saving" ? t("btn_add_saving") : t("quick_expense"));
     return;
   }
   movCategoryManuallyChosen = Boolean((mov && mov.categoryId) || (prefill && prefill.categoryId));
@@ -2805,6 +2832,10 @@ function quickAllocatePayrollSavings(amountToSave) {
   const amt = Math.max(0, Math.round(Number(amountToSave) || 0));
   if (!amt) return;
   const fundedAccounts = getFundedSourceAccounts(false);
+  if (!fundedAccounts.length) {
+    openFundingRequiredModal(t("purpose_save_btn"));
+    return;
+  }
   const preferredAcc = findPreferredPayrollSourceAccount(amt);
   const accOptions = fundedAccounts.map((a) => `
     <option value="${escapeHtml(a.id)}" ${preferredAcc && preferredAcc.id === a.id ? "selected" : ""}>${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
@@ -4040,9 +4071,13 @@ function pickDuoNoteChip(btn) {
 function openContributeModal(goalId, presetAmount = 0) {
   const g = state.duoGoals.find(x => x.id === goalId);
   if (!g) return;
+  const fundedAccounts = getFundedSourceAccounts(false);
+  if (!fundedAccounts.length) {
+    openFundingRequiredModal(`${g.icon || "🎯"} ${g.title}`);
+    return;
+  }
   contribNoteManuallyEdited = false;
   const defaultAmt = presetAmount > 0 ? presetAmount : (Number(g.quickAmount) || "");
-  const fundedAccounts = getFundedSourceAccounts(false);
   const preferredSrc = findPreferredPayrollSourceAccount(Number(defaultAmt) || 0);
   const accOptions = fundedAccounts.map((a) => `
     <option value="${escapeHtml(a.id)}" ${preferredSrc && preferredSrc.id === a.id ? "selected" : ""}>${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>
@@ -5968,6 +6003,19 @@ const SETTINGS_EXTRA_I18N = {
     capy_bud_over: "🔴 Pasado por {extra}",
     capy_bud_sav_prog: "🟢 Llevas el {pct}% de tu meta",
     capy_bud_sav_win: "🎉 ¡Ahorro cumplido! Bien hecho",
+    capy_bud_empty_needs: "✨ Agrega tus gastos esenciales",
+    capy_bud_empty_wants: "✨ Define un tope para tus gustos",
+    capy_bud_empty_savings: "✨ Crea tu primer bolsillo de ahorro",
+    capy_duo_empty: "✨ Crea su primera meta juntos",
+    duo_goal_pace_biweekly_one: "Cada uno: {amt} esta quincena",
+    duo_goal_pace_biweekly_many: "Cada uno: {amt} × {n} quincenas",
+    duo_goal_pace_monthly_one: "Cada uno: {amt} este mes",
+    duo_goal_pace_monthly_many: "Cada uno: {amt} × {n} meses",
+    funding_need_account_title: "Primero crea una cuenta",
+    funding_need_account_desc: "Crea primero tu cuenta con el saldo que tienes para saber de dónde sale el dinero.",
+    funding_need_income_desc: "Tus cuentas están en $0. Registra primero un ingreso o actualiza el saldo de una cuenta.",
+    funding_create_acc_btn: "+ Crear cuenta",
+    funding_add_income_btn: "+ Registrar ingreso",
     capy_debt_free: "🎉 ¡Libre de deudas! Disfruta tu paz",
     capy_debt_calm: "🟢 Al día con tus cuotas este mes",
     capy_debt_warn: "🟡 Tienes cuotas pendientes este mes",
@@ -6560,6 +6608,19 @@ const SETTINGS_EXTRA_I18N = {
     capy_bud_over: "🔴 Over by {extra}",
     capy_bud_sav_prog: "🟢 {pct}% of your savings goal",
     capy_bud_sav_win: "🎉 Savings goal met! Well done",
+    capy_bud_empty_needs: "✨ Add your essential expenses",
+    capy_bud_empty_wants: "✨ Set a cap for your wants",
+    capy_bud_empty_savings: "✨ Create your first savings pocket",
+    capy_duo_empty: "✨ Create your first shared goal",
+    duo_goal_pace_biweekly_one: "Each: {amt} this cycle",
+    duo_goal_pace_biweekly_many: "Each: {amt} × {n} cycles",
+    duo_goal_pace_monthly_one: "Each: {amt} this month",
+    duo_goal_pace_monthly_many: "Each: {amt} × {n} months",
+    funding_need_account_title: "Create an account first",
+    funding_need_account_desc: "Create your first account with your current balance so Compi! knows where the money comes from.",
+    funding_need_income_desc: "Your accounts are at $0. Log an income first or update an account balance.",
+    funding_create_acc_btn: "+ Add account",
+    funding_add_income_btn: "+ Log income",
     capy_debt_free: "🎉 Debt-free! Enjoy your peace",
     capy_debt_calm: "🟢 On track with payments this month",
     capy_debt_warn: "🟡 Payments pending this month",
@@ -7152,6 +7213,19 @@ const SETTINGS_EXTRA_I18N = {
     capy_bud_over: "🔴 Passou por {extra}",
     capy_bud_sav_prog: "🟢 {pct}% da sua meta de economia",
     capy_bud_sav_win: "🎉 Meta de economia cumprida!",
+    capy_bud_empty_needs: "✨ Adicione seus gastos essenciais",
+    capy_bud_empty_wants: "✨ Defina um limite para seus desejos",
+    capy_bud_empty_savings: "✨ Crie seu primeiro cofrinho",
+    capy_duo_empty: "✨ Crie a primeira meta juntos",
+    duo_goal_pace_biweekly_one: "Cada um: {amt} nesta quinzena",
+    duo_goal_pace_biweekly_many: "Cada um: {amt} × {n} quinzenas",
+    duo_goal_pace_monthly_one: "Cada um: {amt} neste mês",
+    duo_goal_pace_monthly_many: "Cada um: {amt} × {n} meses",
+    funding_need_account_title: "Crie uma conta primeiro",
+    funding_need_account_desc: "Crie primeiro sua conta com o saldo atual para sabermos de onde sai o dinheiro.",
+    funding_need_income_desc: "Suas contas estão zeradas. Registre primeiro uma renda ou atualize seu saldo.",
+    funding_create_acc_btn: "+ Criar conta",
+    funding_add_income_btn: "+ Registrar renda",
     capy_debt_free: "🎉 Livre de dívidas! Aproveite a paz",
     capy_debt_calm: "🟢 Em dia com as parcelas do mês",
     capy_debt_warn: "🟡 Você tem parcelas pendentes neste mês",
@@ -7744,6 +7818,19 @@ const SETTINGS_EXTRA_I18N = {
     capy_bud_over: "🔴 {extra} オーバー",
     capy_bud_sav_prog: "🟢 貯蓄目標の {pct}% 達成",
     capy_bud_sav_win: "🎉 貯蓄目標達成！よくできました",
+    capy_bud_empty_needs: "✨ 必須の支出を追加しましょう",
+    capy_bud_empty_wants: "✨ ほしいものの上限を決めましょう",
+    capy_bud_empty_savings: "✨ 最初の貯蓄ポケットを作りましょう",
+    capy_duo_empty: "✨ ふたりの最初の目標を作りましょう",
+    duo_goal_pace_biweekly_one: "各自: 今期 {amt}",
+    duo_goal_pace_biweekly_many: "各自: {amt} × {n}回",
+    duo_goal_pace_monthly_one: "各自: 今月 {amt}",
+    duo_goal_pace_monthly_many: "各自: {amt} × {n}か月",
+    funding_need_account_title: "まず口座を作成しましょう",
+    funding_need_account_desc: "お金の出どころを記録するため、まず現在の残高で口座を作成してください。",
+    funding_need_income_desc: "すべての口座残高が0です。先に収入を記録するか、残高を更新してください。",
+    funding_create_acc_btn: "+ 口座を追加",
+    funding_add_income_btn: "+ 収入を記録",
     capy_debt_free: "🎉 借入ゼロ！安心ですね",
     capy_debt_calm: "🟢 今月の返済は順調です",
     capy_debt_warn: "🟡 今月の返済が予定されています",
@@ -9592,7 +9679,7 @@ function renderResumen() {
     let resMood = "calm";
     let resLabel = tx("capy_res_calm");
     if (totalInflow === 0 && expense === 0 && savedCycle === 0) {
-      resMood = "warn";
+      resMood = "start";
       resLabel = tx("capy_res_empty");
     } else if ((slInfo && slInfo.saldoLibre < 0) || (spendBudget > 0 && expense > spendBudget)) {
       resMood = "over";
@@ -9964,7 +10051,12 @@ function renderPresupuesto() {
     const budPct = totalAssigned > 0 ? Math.round((totalSpent / totalAssigned) * 100) : 0;
     let budMood = "calm";
     let budLabel = tx("capy_bud_calm").replace("{pct}", String(Math.min(100, budPct)));
-    if (state.budgetBucket === "ahorros") {
+    if (totalAssigned <= 0 && totalSpent <= 0) {
+      budMood = "start";
+      budLabel = state.budgetBucket === "ahorros"
+        ? tx("capy_bud_empty_savings")
+        : (state.budgetBucket === "deseos" ? tx("capy_bud_empty_wants") : tx("capy_bud_empty_needs"));
+    } else if (state.budgetBucket === "ahorros") {
       if (totalAssigned > 0 && totalSpent >= totalAssigned) {
         budMood = "win";
         budLabel = tx("capy_bud_sav_win");
@@ -10577,7 +10669,7 @@ function renderDuo() {
   try {
     const hasInUse = state.duoGoals.some(g => g.usageMode === "in_use" && !g.completed);
     let duoMood = "start";
-    let duoLabel = tx("capy_duo_start");
+    let duoLabel = state.duoGoals.length === 0 ? tx("capy_duo_empty") : tx("capy_duo_start");
     if (hasInUse) {
       duoMood = "use";
       duoLabel = tx("capy_duo_use");
@@ -10712,19 +10804,17 @@ function renderDuo() {
           if (state.periodFrequency !== "monthly") {
             const cycles = Math.max(1, Math.ceil(daysLeft / 15));
             const perCycle = Math.ceil(perPersonRemaining / cycles);
-            const rawPace = tx("duo_goal_pace_biweekly").replace("{amt}", formatMoney(perCycle)).replace("{n}", String(cycles));
-            const fixedPace = cycles === 1
-              ? rawPace.replace(/\b1 quincenas\b/i, "1 quincena").replace(/\b1 biweekly cycles\b/i, "1 biweekly cycle").replace(/\b1 quinzenas\b/i, "1 quinzena")
-              : rawPace;
-            paceHtml = `<div class="duo-goal-rhythm-pill"><span>🤝 ${escapeHtml(fixedPace)}</span></div>`;
+            const cleanPace = cycles === 1
+              ? tx("duo_goal_pace_biweekly_one").replace("{amt}", formatMoney(perCycle))
+              : tx("duo_goal_pace_biweekly_many").replace("{amt}", formatMoney(perCycle)).replace("{n}", String(cycles));
+            paceHtml = `<div class="duo-goal-rhythm-pill"><span>🤝 ${escapeHtml(cleanPace)}</span></div>`;
           } else {
             const monthsLeft = Math.max(1, Math.ceil(daysLeft / 30));
             const perMonth = Math.ceil(perPersonRemaining / monthsLeft);
-            const rawPace = tx("duo_goal_pace_monthly").replace("{amt}", formatMoney(perMonth)).replace("{n}", String(monthsLeft));
-            const fixedPace = monthsLeft === 1
-              ? rawPace.replace(/\b1 meses\b/i, "1 mes").replace(/\b1 months\b/i, "1 month")
-              : rawPace;
-            paceHtml = `<div class="duo-goal-rhythm-pill"><span>🤝 ${escapeHtml(fixedPace)}</span></div>`;
+            const cleanPace = monthsLeft === 1
+              ? tx("duo_goal_pace_monthly_one").replace("{amt}", formatMoney(perMonth))
+              : tx("duo_goal_pace_monthly_many").replace("{amt}", formatMoney(perMonth)).replace("{n}", String(monthsLeft));
+            paceHtml = `<div class="duo-goal-rhythm-pill"><span>🤝 ${escapeHtml(cleanPace)}</span></div>`;
           }
         }
       }
@@ -11043,7 +11133,7 @@ function renderAnual() {
     let annMood = "calm";
     let annLabel = tx("capy_ann_calm");
     if (incTotal === 0 && expTotal === 0 && totalSavings === 0) {
-      annMood = "warn";
+      annMood = "start";
       annLabel = tx("capy_ann_empty").replace("{year}", String(state.year));
     } else if (netVal < 0) {
       annMood = "over";
@@ -13606,6 +13696,10 @@ function openPocketTransferModal(pocketId, mode) {
   const p = pockets.find((x) => x.id === pocketId);
   if (!p) return;
   const isWithdraw = mode === "withdraw";
+  if (!isWithdraw && getFundedSourceAccounts(false).length === 0) {
+    openFundingRequiredModal(`${p.icon || "🛡️"} ${p.name}`);
+    return;
+  }
 
   let accountsHtml = "";
   let disableSave = false;
@@ -13798,9 +13892,11 @@ function dismissBootSplash(immediate = false) {
     taglineEl.textContent = tx("boot_tagline");
   }
 
-  // On native Android, release the static native overlay immediately so our fluid Halo líquido animation plays seamlessly
+  // On native Android, MainActivity runs the single 60fps Halo líquido splash from 0ms without double-layer flicker
   if (window.CompiNative && typeof window.CompiNative.onAppReady === "function") {
+    if (splash) splash.style.display = "none";
     try { window.CompiNative.onAppReady(); } catch (_) {}
+    return;
   }
 
   if (!splash) return;
