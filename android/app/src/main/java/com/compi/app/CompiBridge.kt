@@ -21,7 +21,7 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-3.12.1"
+    fun getPlatformInfo(): String = "android-native-3.13.0"
 
     @JavascriptInterface
     fun updateHomeWidget(jsonPayload: String) {
@@ -176,6 +176,7 @@ class CompiBridge(private val activity: MainActivity) {
     fun syncBackgroundConfig(jsonConfig: String) {
         SecureStore.putString(activity, CompiBackgroundWorker.BG_CONFIG_KEY, jsonConfig)
         CompiBackgroundWorker.schedulePeriodic(activity)
+        CompiBackgroundWorker.scheduleDailyAlarms(activity)
     }
 
     @JavascriptInterface

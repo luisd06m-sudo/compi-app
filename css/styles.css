@@ -112,11 +112,12 @@ header::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: color-mix(in srgb, var(--bg) 36%, transparent);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 94%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 86%, transparent) 78%,
+    transparent 100%
+  );
 }
 
 .header-scroll-intro {
@@ -1912,7 +1913,7 @@ html.theme-transitioning header::before {
   padding: 11px 14px;
 }
 
-/* Floating Glass Pill Bottom Navigation */
+/* Floating Glass Pill Bottom Navigation (GPU-friendly for 60fps scroll on Android) */
 nav.bottom-nav {
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: 0;
@@ -1921,20 +1922,19 @@ nav.bottom-nav {
   width: calc(100% - 26px);
   max-width: 468px;
   border-radius: 28px;
-  background: var(--nav-bg);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  background: rgba(15, 19, 32, 0.95);
   border: 1px solid var(--line-strong);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.42),
+    0 10px 26px rgba(0, 0, 0, 0.36),
     var(--glass-highlight);
   padding: 7px 6px;
   gap: 2px;
 }
 body.light-theme nav.bottom-nav {
+  background: rgba(255, 255, 255, 0.96);
   box-shadow:
-    0 12px 32px rgba(15, 23, 42, 0.12),
-    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+    0 10px 24px rgba(15, 23, 42, 0.11),
+    0 1px 0 rgba(255, 255, 255, 0.95) inset;
 }
 
 .nav-btn {
@@ -4249,16 +4249,18 @@ details > summary::-webkit-details-marker {
 .capy-hero-glow {
   pointer-events: none;
   position: absolute;
-  top: -42px;
-  right: -42px;
-  width: 132px;
-  height: 132px;
+  top: -52px;
+  right: -52px;
+  width: 176px;
+  height: 176px;
   border-radius: 50%;
-  background: #10B981;
-  opacity: 0.16;
-  filter: blur(28px);
-  transition: background 0.3s ease;
+  background: radial-gradient(circle, var(--capy-glow-color, #10B981) 0%, transparent 68%);
+  opacity: 0.22;
   z-index: 0;
+}
+.tab-view,
+.card-box {
+  contain: layout style;
 }
 .capy-reactive-card > *:not(.capy-hero-topline):not(.capy-hero-glow) {
   position: relative;

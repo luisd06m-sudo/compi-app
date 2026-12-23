@@ -1305,6 +1305,61 @@ test("v3.10.0: Executive Excel/Sheets export (reference navy/pastel palette, nat
   assert.ok(!annStr.includes('name="ABR"'), "Should NOT include future month ABR tab");
 });
 
+test("v3.13.0: Morning Brief & Night Review smart notification payload, Discreet Mode & 4-language parity", async () => {
+  const now = new Date();
+  const todayDay = now.getDate();
+  const maxDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const tomorrowDay = Math.min(maxDay, todayDay + 1);
+
+  for (const lang of ["es", "en", "pt", "ja"]) {
+    const L = CompiBackground.getLangPack(lang);
+    assert.ok(L.morning_title && L.morning_body_budget && L.morning_body_discreet, `${lang} missing morning keys`);
+    assert.ok(L.night_title && L.night_body_pending_bank && L.night_body_no_activity && L.night_body_discreet, `${lang} missing night keys`);
+  }
+
+  const sampleState = {
+    language: "es",
+    currency: "COP",
+    year: now.getFullYear(),
+    selectedMonth: now.getMonth(),
+    period: "q1",
+    periodFrequency: "biweekly",
+    payday1: 15,
+    payday2: 30,
+    discreetMode: true,
+    bgMorningBrief: true,
+    bgMorningHour: 8,
+    bgMorningMinute: 0,
+    bgNightReview: true,
+    bgNightHour: 20,
+    bgNightMinute: 30,
+    accounts: [{ id: "a1", name: "Nómina", type: "Nómina", balance: 900000 }],
+    categories: [
+      { id: "c1", name: "Internet", bucket: "necesidades", budget: 100000, isFixed: true, dueDay: todayDay },
+      { id: "c2", name: "Arriendo", bucket: "necesidades", budget: 600000, isFixed: true, dueDay: tomorrowDay }
+    ],
+    debts: [],
+    movements: [],
+    pendingBankExpenses: [{ id: "pb1", amount: 25000, merchant: "D1" }],
+    streakDays: []
+  };
+
+  const payload = await CompiBackground.buildNativeSyncPayload(sampleState);
+  assert.equal(payload.version, 2);
+  assert.equal(payload.prefs.morningBriefEnabled, true);
+  assert.equal(payload.prefs.morningBriefHour, 8);
+  assert.equal(payload.prefs.morningBriefMinute, 0);
+  assert.equal(payload.prefs.nightReviewEnabled, true);
+  assert.equal(payload.prefs.nightReviewHour, 20);
+  assert.equal(payload.prefs.nightReviewMinute, 30);
+  assert.equal(payload.prefs.discreetMode, true);
+  assert.ok(payload.morningSummary.upcomingBills.some((b) => b.name === "Internet"), "Today's unpaid fixed bill should be in upcomingBills");
+  assert.equal(payload.nightSummary.pendingBankCount, 1);
+  assert.equal(payload.nightSummary.pendingTodayBillsCount, 1);
+  assert.equal(payload.nightSummary.pendingTodayBillName, "Internet");
+});
+
+
 
 
 

@@ -158,7 +158,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        CompiBackgroundWorker.schedulePeriodic(this)
 
         rootContainer = FrameLayout(this).apply {
             clipChildren = false
@@ -220,7 +219,8 @@ class MainActivity : AppCompatActivity() {
             allowContentAccess = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             mediaPlaybackRequiresUserGesture = false
-            cacheMode = WebSettings.LOAD_NO_CACHE
+            // Keep WebView bytecode/resource cache between launches (cleared automatically on versionCode change)
+            cacheMode = WebSettings.LOAD_DEFAULT
             textZoom = 100
         }
 
@@ -326,11 +326,20 @@ class MainActivity : AppCompatActivity() {
 
         // Serve bundled web app over HTTPS Secure Context so Web Crypto AES-256-GCM works natively
         val cacheBust = if (currentVersionCode > 0L) "?v=$currentVersionCode" else ""
-        rootContainer.postDelayed({
+        rootContainer.post {
             if (!isFinishing && !isDestroyed) {
                 webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html$cacheBust")
             }
-        }, 320L)
+        }
+        // Defer non-critical background scheduling so cold-start frames stay completely unblocked
+        rootContainer.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                try {
+                    CompiBackgroundWorker.schedulePeriodic(applicationContext)
+                    CompiBackgroundWorker.scheduleDailyAlarms(applicationContext)
+                } catch (_: Exception) {}
+            }
+        }, 1200L)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -389,12 +398,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        isAppInForeground = false
         hasPausedOnce = true
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        isAppInForeground = true
         if (hasPausedOnce && isWebPageReady && ::webView.isInitialized) {
             webView.evaluateJavascript(
                 "window.__compiOnAppResume && window.__compiOnAppResume();",
@@ -454,8 +465,6 @@ class MainActivity : AppCompatActivity() {
 
         val splash = FrameLayout(this).apply {
             setBackgroundColor(bgColor)
-            clipChildren = false
-            clipToPadding = false
             isClickable = true
             isFocusable = true
             setOnClickListener { dismissNativeSplash(true) }
@@ -464,53 +473,13 @@ class MainActivity : AppCompatActivity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            clipChildren = false
-            clipToPadding = false
         }
 
-        // Icon + 2 fluid ripple rings container (full 180dp square so 1.92x rings never clip)
-        val iconFrame = FrameLayout(this).apply {
-            clipChildren = false
-            clipToPadding = false
-        }
-
-        fun makeRing(strokeColor: Int, strokeDp: Int): View {
-            return View(this).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.TRANSPARENT)
-                    setStroke(dp(strokeDp), strokeColor)
-                }
-                alpha = 0f
-                scaleX = 0.90f
-                scaleY = 0.90f
-            }
-        }
-
-        val ring1 = makeRing(Color.parseColor("#733B82F6"), 2)
-        val ring2 = makeRing(Color.parseColor("#6B10B981"), 2)
         val logoSize = dp(84)
-        val frameSize = dp(180)
-
-        // Start logo already visible (alpha=1) so there is NEVER a blank-screen flash
+        // Clean, crisp, static logo + title from frame 0 — zero competing animations while WebView parses JS/CSS
         val logoView = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher_round)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            alpha = 1f
-            scaleX = 0.94f
-            scaleY = 0.94f
-            translationY = 0f
-        }
-
-        iconFrame.addView(ring1, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
-        iconFrame.addView(ring2, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
-        iconFrame.addView(logoView, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
-
-        val wordCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            alpha = 0f
-            translationY = dp(8).toFloat()
         }
 
         val brandView = TextView(this).apply {
@@ -528,22 +497,20 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }
 
-        wordCol.addView(brandView)
-        wordCol.addView(
+        content.addView(logoView, LinearLayout.LayoutParams(logoSize, logoSize))
+        content.addView(
+            brandView,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        )
+        content.addView(
             tagView,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(4) }
-        )
-
-        content.addView(iconFrame, LinearLayout.LayoutParams(frameSize, frameSize))
-        content.addView(
-            wordCol,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(-24) }
         )
 
         splash.addView(
@@ -565,63 +532,8 @@ class MainActivity : AppCompatActivity() {
         nativeSplashView = splash
         nativeSplashContent = content
 
-        // Start animations AFTER first layout pass so pivotX/pivotY are dead-center (width/2, height/2)
-        splash.post {
-            splashShownAtMs = SystemClock.elapsedRealtime()
-            val smoothOut = PathInterpolator(0.22f, 1f, 0.36f, 1f)
-            val rippleOut = PathInterpolator(0.16f, 1f, 0.30f, 1f)
-
-            logoView.pivotX = logoView.width / 2f
-            logoView.pivotY = logoView.height / 2f
-            ring1.pivotX = ring1.width / 2f
-            ring1.pivotY = ring1.height / 2f
-            ring2.pivotX = ring2.width / 2f
-            ring2.pivotY = ring2.height / 2f
-
-            // 1. Gentle GPU-layered logo breathe-in (already visible from frame 0)
-            logoView.animate()
-                .withLayer()
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(480L)
-                .setInterpolator(smoothOut)
-                .start()
-
-            // 2. Two fluid centered GPU-layered halo ripples
-            fun startRipple(v: View, delayMs: Long) {
-                v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                val sx = ObjectAnimator.ofFloat(v, View.SCALE_X, 0.90f, 1.88f)
-                val sy = ObjectAnimator.ofFloat(v, View.SCALE_Y, 0.90f, 1.88f)
-                val al = ObjectAnimator.ofFloat(v, View.ALPHA, 0.56f, 0f)
-                AnimatorSet().apply {
-                    playTogether(sx, sy, al)
-                    duration = 1400L
-                    startDelay = delayMs
-                    interpolator = rippleOut
-                    addListener(object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator) {
-                            v.setLayerType(View.LAYER_TYPE_NONE, null)
-                        }
-                    })
-                    start()
-                }
-            }
-            startRipple(ring1, 100L)
-            startRipple(ring2, 380L)
-
-            // 3. Brand + tagline soft GPU-layered rise
-            wordCol.animate()
-                .withLayer()
-                .alpha(1f)
-                .translationY(0f)
-                .setStartDelay(180L)
-                .setDuration(540L)
-                .setInterpolator(smoothOut)
-                .start()
-        }
-
-        // Safety fallback
-        rootContainer.postDelayed({ dismissNativeSplash(false) }, 3400L)
+        // Safety fallback in case JS ready callback is delayed
+        rootContainer.postDelayed({ dismissNativeSplash(false) }, 2600L)
     }
 
     fun dismissNativeSplash(immediate: Boolean = false) {
@@ -630,23 +542,17 @@ class MainActivity : AppCompatActivity() {
         nativeSplashDismissed = true
 
         val elapsed = SystemClock.elapsedRealtime() - splashShownAtMs
-        val minDisplayMs = if (immediate) 0L else 1750L
+        val minDisplayMs = if (immediate) 0L else 320L
         val waitMs = (minDisplayMs - elapsed).coerceAtLeast(0L)
 
         splash.postDelayed({
-            val exitCurve = PathInterpolator(0.22f, 1f, 0.36f, 1f)
-            nativeSplashContent?.animate()
-                ?.withLayer()
-                ?.scaleX(1.04f)
-                ?.scaleY(1.04f)
-                ?.setDuration(420L)
-                ?.setInterpolator(exitCurve)
-                ?.start()
+            if (isFinishing || isDestroyed) return@postDelayed
+            // Single hardware-layered alpha fade-out (60fps smooth, zero contention)
             splash.animate()
                 .withLayer()
                 .alpha(0f)
-                .setDuration(420L)
-                .setInterpolator(exitCurve)
+                .setDuration(220L)
+                .setInterpolator(DecelerateInterpolator())
                 .withEndAction {
                     try {
                         rootContainer.removeView(splash)
@@ -1051,6 +957,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        isAppInForeground = false
         stopVoiceCapture(silent = true)
         CompiNotificationListener.onNewBankPushCaptured = null
         QuickCaptureActivity.onQuickExpenseSaved = null
@@ -1058,5 +965,10 @@ class MainActivity : AppCompatActivity() {
         activePrintWebView = null
         webView.destroy()
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        var isAppInForeground: Boolean = false
     }
 }

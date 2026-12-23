@@ -8,8 +8,11 @@ import androidx.work.WorkManager
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        val appCtx = context.applicationContext
         val work = OneTimeWorkRequestBuilder<CompiBackgroundWorker>().build()
-        WorkManager.getInstance(context.applicationContext).enqueue(work)
+        WorkManager.getInstance(appCtx).enqueue(work)
+        // Re-arm tomorrow's Morning & Night alarms reliably (even on Xiaomi/Android 12+)
+        CompiBackgroundWorker.scheduleDailyAlarms(appCtx)
     }
 }
 
@@ -18,6 +21,7 @@ class BootReceiver : BroadcastReceiver() {
         val action = intent?.action ?: return
         if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             CompiBackgroundWorker.schedulePeriodic(context)
+            CompiBackgroundWorker.scheduleDailyAlarms(context)
         }
     }
 }

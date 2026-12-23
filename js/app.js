@@ -2,7 +2,7 @@
  * Cloud sync and Duo rooms now use end-to-end encrypted Supabase (js/services/supabase.js + js/services/crypto.js).
  */
 
-const COMPI_APP_VERSION = "3.12.1";
+const COMPI_APP_VERSION = "3.13.0";
 
 const CURRENCIES = {
   COP: { code: "COP", symbol: "$", locale: "es-CO", decimals: 0, label: "COP ($) · Pesos Colombianos" },
@@ -1092,6 +1092,12 @@ const DEFAULT_STATE = {
   bgDailyStreakReminder: true,
   bgStreakHour: 20,
   bgStreakMinute: 0,
+  bgMorningBrief: true,
+  bgMorningHour: 8,
+  bgMorningMinute: 0,
+  bgNightReview: true,
+  bgNightHour: 20,
+  bgNightMinute: 30,
   bgAutoSync: true,
   bankPushEnabled: false,
   bankPushAutoSave: false,
@@ -5719,6 +5725,10 @@ const SETTINGS_EXTRA_I18N = {
     bg_debt_lbl: "Alertas de fecha de corte y vencimiento de deudas",
     bg_streak_lbl: "Recordatorio diario de racha y gastos",
     bg_streak_time_lbl: "Hora del recordatorio diario",
+    bg_morning_lbl: "☀️ Resumen de la mañana (presupuesto del día y pagos)",
+    bg_morning_time_lbl: "Hora del aviso de la mañana",
+    bg_night_lbl: "🌙 Revisión de la noche (pendientes y cierre del día)",
+    bg_night_time_lbl: "Hora del aviso de la noche",
     notif_enabled_toast: "🔔 Notificaciones activadas",
     notif_check_toast: "🔔 Revisa permisos del sistema",
     clean_start_btn: "Empezar cuenta desde cero",
@@ -6353,6 +6363,10 @@ const SETTINGS_EXTRA_I18N = {
     bg_debt_lbl: "Debt closing & due date alerts",
     bg_streak_lbl: "Daily streak & expense reminder",
     bg_streak_time_lbl: "Daily reminder time",
+    bg_morning_lbl: "☀️ Morning brief (daily budget & upcoming bills)",
+    bg_morning_time_lbl: "Morning alert time",
+    bg_night_lbl: "🌙 Night review (pending items & end-of-day check)",
+    bg_night_time_lbl: "Night alert time",
     notif_enabled_toast: "🔔 Notifications enabled",
     notif_check_toast: "🔔 Check system notification permissions",
     clean_start_btn: "Start fresh",
@@ -6987,6 +7001,10 @@ const SETTINGS_EXTRA_I18N = {
     bg_debt_lbl: "Alertas de fechamento e vencimento de dívidas",
     bg_streak_lbl: "Lembrete diário de sequência e gastos",
     bg_streak_time_lbl: "Horário do lembrete diário",
+    bg_morning_lbl: "☀️ Resumo da manhã (limite do dia e contas)",
+    bg_morning_time_lbl: "Horário do aviso da manhã",
+    bg_night_lbl: "🌙 Revisão da noite (pendências e fechamento)",
+    bg_night_time_lbl: "Horário do aviso da noite",
     notif_enabled_toast: "🔔 Notificações ativadas",
     notif_check_toast: "🔔 Verifique as permissões do sistema",
     clean_start_btn: "Começar do zero",
@@ -7621,6 +7639,10 @@ const SETTINGS_EXTRA_I18N = {
     bg_debt_lbl: "締め日・支払日アラート",
     bg_streak_lbl: "毎日の連続記録・支出リマインダー",
     bg_streak_time_lbl: "毎日の通知時刻",
+    bg_morning_lbl: "☀️ 朝のサマリー（今日の予算と支払い予定）",
+    bg_morning_time_lbl: "朝の通知時刻",
+    bg_night_lbl: "🌙 夜のふりかえり（未確認項目と1日の締め）",
+    bg_night_time_lbl: "夜の通知時刻",
     notif_enabled_toast: "🔔 通知を有効にしました",
     notif_check_toast: "🔔 端末の通知権限を確認してください",
     clean_start_btn: "最初から始める",
@@ -8218,6 +8240,12 @@ function snapshotCurrentSettingsDraft() {
     bgDailyStreakReminder: state.bgDailyStreakReminder !== false,
     bgStreakHour: Number.isFinite(state.bgStreakHour) ? state.bgStreakHour : 20,
     bgStreakMinute: Number.isFinite(state.bgStreakMinute) ? state.bgStreakMinute : 0,
+    bgMorningBrief: state.bgMorningBrief !== false,
+    bgMorningHour: Number.isFinite(state.bgMorningHour) ? state.bgMorningHour : 8,
+    bgMorningMinute: Number.isFinite(state.bgMorningMinute) ? state.bgMorningMinute : 0,
+    bgNightReview: state.bgNightReview !== false,
+    bgNightHour: Number.isFinite(state.bgNightHour) ? state.bgNightHour : 20,
+    bgNightMinute: Number.isFinite(state.bgNightMinute) ? state.bgNightMinute : 30,
     bgAutoSync: state.bgAutoSync !== false,
     authUser: state.authUser ? structuredClone(state.authUser) : null
   };
@@ -8232,7 +8260,9 @@ function isSettingsDraftDirty() {
     "paydayWindowDays", "monthlyStartDay", "themeMode", "splitNeeds", "splitWants",
     "splitSavings", "alert80", "showDailyTip", "dailyPenaltyEnabled",
     "categoryRepeatDefault", "debtAutoProjectInstallments", "bgPaydayReminders",
-    "bgDebtReminders", "bgDailyStreakReminder", "bgStreakHour", "bgStreakMinute"
+    "bgDebtReminders", "bgDailyStreakReminder", "bgStreakHour", "bgStreakMinute",
+    "bgMorningBrief", "bgMorningHour", "bgMorningMinute",
+    "bgNightReview", "bgNightHour", "bgNightMinute"
   ];
   return keys.some((k) => String(settingsDraft[k]) !== String(settingsBaselineSnapshot[k]));
 }
@@ -8265,6 +8295,10 @@ function syncDraftFromInputs() {
   const bgDebtEl = document.getElementById("setBgDebt");
   const bgStreakEl = document.getElementById("setBgStreak");
   const bgTimeEl = document.getElementById("setBgStreakTime");
+  const bgMorningEl = document.getElementById("setBgMorning");
+  const bgMorningTimeEl = document.getElementById("setBgMorningTime");
+  const bgNightEl = document.getElementById("setBgNight");
+  const bgNightTimeEl = document.getElementById("setBgNightTime");
 
   if (uEl) settingsDraft.userName = uEl.value;
   if (lEl) settingsDraft.language = lEl.value;
@@ -8288,6 +8322,18 @@ function syncDraftFromInputs() {
     const [hh, mm] = bgTimeEl.value.split(":").map((v) => parseInt(v, 10));
     if (Number.isFinite(hh)) settingsDraft.bgStreakHour = Math.min(23, Math.max(0, hh));
     if (Number.isFinite(mm)) settingsDraft.bgStreakMinute = Math.min(59, Math.max(0, mm));
+  }
+  if (bgMorningEl) settingsDraft.bgMorningBrief = Boolean(bgMorningEl.checked);
+  if (bgMorningTimeEl && bgMorningTimeEl.value && bgMorningTimeEl.value.includes(":")) {
+    const [hh, mm] = bgMorningTimeEl.value.split(":").map((v) => parseInt(v, 10));
+    if (Number.isFinite(hh)) settingsDraft.bgMorningHour = Math.min(23, Math.max(0, hh));
+    if (Number.isFinite(mm)) settingsDraft.bgMorningMinute = Math.min(59, Math.max(0, mm));
+  }
+  if (bgNightEl) settingsDraft.bgNightReview = Boolean(bgNightEl.checked);
+  if (bgNightTimeEl && bgNightTimeEl.value && bgNightTimeEl.value.includes(":")) {
+    const [hh, mm] = bgNightTimeEl.value.split(":").map((v) => parseInt(v, 10));
+    if (Number.isFinite(hh)) settingsDraft.bgNightHour = Math.min(23, Math.max(0, hh));
+    if (Number.isFinite(mm)) settingsDraft.bgNightMinute = Math.min(59, Math.max(0, mm));
   }
 }
 
@@ -8361,6 +8407,8 @@ function openSettingsModal(resetDraft = true) {
 
   const pad2 = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
   const streakTimeVal = `${pad2(d.bgStreakHour ?? 20)}:${pad2(d.bgStreakMinute ?? 0)}`;
+  const morningTimeVal = `${pad2(d.bgMorningHour ?? 8)}:${pad2(d.bgMorningMinute ?? 0)}`;
+  const nightTimeVal = `${pad2(d.bgNightHour ?? 20)}:${pad2(d.bgNightMinute ?? 30)}`;
   const rotIdx = Math.max(0, Number(state.dailyPenalty && state.dailyPenalty.rotationIndex) || 0) % 3;
   const nextPenKey = rotIdx === 0 ? "penalty_name_a" : (rotIdx === 1 ? "penalty_name_b" : "penalty_name_d");
   const nextPenText = st("daily_penalty_next_lbl").replace("{label}", st(nextPenKey));
@@ -8487,6 +8535,22 @@ function openSettingsModal(resetDraft = true) {
     <details class="card-box field-group" data-sec="reminders" ${settingsOpenSection === "reminders" ? "open" : ""} ontoggle="onSettingsAccordionToggle('reminders', this)">
       <summary style="${accSummaryStyle}"><span>🔔 ${escapeHtml(st("group_reminders"))}</span><span style="color:var(--ink-faint);">▾</span></summary>
       <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_morning_lbl"))}</span>
+        <label class="switch"><input id="setBgMorning" type="checkbox" ${d.bgMorningBrief !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions(); updateSettingsDirtyBar();" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_morning_time_lbl"))}</span>
+        <input id="setBgMorningTime" class="input" type="time" value="${morningTimeVal}" style="width:auto; min-width:110px;" onchange="updateSettingsDirtyBar()" />
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_night_lbl"))}</span>
+        <label class="switch"><input id="setBgNight" type="checkbox" ${d.bgNightReview !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions(); updateSettingsDirtyBar();" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_night_time_lbl"))}</span>
+        <input id="setBgNightTime" class="input" type="time" value="${nightTimeVal}" style="width:auto; min-width:110px;" onchange="updateSettingsDirtyBar()" />
+      </div>
+      <div class="toggle-row" style="border-top:1px solid var(--line); padding-top:8px;">
         <span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(st("bg_payday_lbl"))}</span>
         <label class="switch"><input id="setBgPayday" type="checkbox" ${d.bgPaydayReminders !== false ? "checked" : ""} onchange="if(this.checked && window.CompiBackground) window.CompiBackground.requestPermissions(); updateSettingsDirtyBar();" /><span class="slider"></span></label>
       </div>
@@ -9466,6 +9530,12 @@ function saveGlobalSettings() {
   state.bgDailyStreakReminder = settingsDraft.bgDailyStreakReminder;
   state.bgStreakHour = settingsDraft.bgStreakHour;
   state.bgStreakMinute = settingsDraft.bgStreakMinute;
+  state.bgMorningBrief = settingsDraft.bgMorningBrief;
+  state.bgMorningHour = settingsDraft.bgMorningHour;
+  state.bgMorningMinute = settingsDraft.bgMorningMinute;
+  state.bgNightReview = settingsDraft.bgNightReview;
+  state.bgNightHour = settingsDraft.bgNightHour;
+  state.bgNightMinute = settingsDraft.bgNightMinute;
   state.bgAutoSync = settingsDraft.bgAutoSync;
   state.authUser = settingsDraft.authUser;
   closeSettingsFullscreen();
@@ -9734,44 +9804,53 @@ function getDailyBankMessage(bankKey, bankOffset = 1, dateObj = new Date()) {
   return cleanDailyMessageText(list[idx]);
 }
 
+let _lastAppliedStaticLang = "";
+
 function render() {
-  applyStaticTranslations();
+  const curLang = state.language || "es";
+  if (_lastAppliedStaticLang !== curLang) {
+    applyStaticTranslations();
+    _lastAppliedStaticLang = curLang;
+  }
   applyThemeClass();
   const currCfg = CURRENCIES[state.currency] || CURRENCIES.COP;
-  document.getElementById("heroCurrencyCode").textContent = currCfg.code;
-  document.getElementById("budgetCurrencyCode").textContent = currCfg.code;
-  document.getElementById("debtCurrencyCode").textContent = currCfg.code;
-  document.getElementById("duoCurrencyCode").textContent = currCfg.code;
-  document.getElementById("annualCurrencyCode").textContent = currCfg.code;
+  const setCurr = (id) => { const el = document.getElementById(id); if (el && el.textContent !== currCfg.code) el.textContent = currCfg.code; };
+  setCurr("heroCurrencyCode");
+  setCurr("budgetCurrencyCode");
+  setCurr("debtCurrencyCode");
+  setCurr("duoCurrencyCode");
+  setCurr("annualCurrencyCode");
 
+  const isResumen = state.activeTab === "resumen";
   // Independent clean greeting block (only in Resumen)
   const greetBlock = document.getElementById("greetingBlock");
-  if (greetBlock) greetBlock.classList.toggle("hidden", state.activeTab !== "resumen");
-  const now = new Date();
-  const hour = now.getHours();
-  const greetLead = hour < 12 ? t("greet_morning") : (hour < 19 ? t("greet_afternoon") : t("greet_evening"));
-  const rawDateStr = now.toLocaleDateString(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" });
-  const dateStr = rawDateStr ? rawDateStr.charAt(0).toUpperCase() + rawDateStr.slice(1) : "";
-  document.getElementById("greetingDate").textContent = dateStr;
-  const cleanName = ((state.userName || "").trim() === "Compi") ? "" : (state.userName || "").trim();
-  const langCode = state.language || "es";
-  let greetingText = greetLead;
-  if (langCode === "es") {
-    greetingText = cleanName ? `¡${greetLead}, ${cleanName}!` : `¡${greetLead}!`;
-  } else if (langCode === "ja") {
-    greetingText = cleanName ? `${greetLead}、${cleanName}さん` : greetLead;
-  } else {
-    greetingText = cleanName ? `${greetLead}, ${cleanName}!` : `${greetLead}!`;
-  }
-  document.getElementById("greetingTitle").textContent = greetingText;
-  const greetBankKey = hour < 12 ? "greetMorning" : (hour < 19 ? "greetAfternoon" : "greetEvening");
-  const greetBankOffset = hour < 12 ? 3 : (hour < 19 ? 7 : 11);
-  const tipEl = document.getElementById("greetingSub");
-  if (tipEl) {
-    const showTip = state.showDailyTip !== false;
-    tipEl.classList.toggle("hidden", !showTip);
-    if (showTip) {
-      tipEl.innerHTML = `<span class="greeting-sub-ico" aria-hidden="true">💡</span><span>${escapeHtml(getDailyBankMessage(greetBankKey, greetBankOffset, now))}</span>`;
+  if (greetBlock) greetBlock.classList.toggle("hidden", !isResumen);
+  if (isResumen) {
+    const now = new Date();
+    const hour = now.getHours();
+    const greetLead = hour < 12 ? t("greet_morning") : (hour < 19 ? t("greet_afternoon") : t("greet_evening"));
+    const rawDateStr = now.toLocaleDateString(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" });
+    const dateStr = rawDateStr ? rawDateStr.charAt(0).toUpperCase() + rawDateStr.slice(1) : "";
+    document.getElementById("greetingDate").textContent = dateStr;
+    const cleanName = ((state.userName || "").trim() === "Compi") ? "" : (state.userName || "").trim();
+    let greetingText = greetLead;
+    if (curLang === "es") {
+      greetingText = cleanName ? `¡${greetLead}, ${cleanName}!` : `¡${greetLead}!`;
+    } else if (curLang === "ja") {
+      greetingText = cleanName ? `${greetLead}、${cleanName}さん` : greetLead;
+    } else {
+      greetingText = cleanName ? `${greetLead}, ${cleanName}!` : `${greetLead}!`;
+    }
+    document.getElementById("greetingTitle").textContent = greetingText;
+    const greetBankKey = hour < 12 ? "greetMorning" : (hour < 19 ? "greetAfternoon" : "greetEvening");
+    const greetBankOffset = hour < 12 ? 3 : (hour < 19 ? 7 : 11);
+    const tipEl = document.getElementById("greetingSub");
+    if (tipEl) {
+      const showTip = state.showDailyTip !== false;
+      tipEl.classList.toggle("hidden", !showTip);
+      if (showTip) {
+        tipEl.innerHTML = `<span class="greeting-sub-ico" aria-hidden="true">💡</span><span>${escapeHtml(getDailyBankMessage(greetBankKey, greetBankOffset, now))}</span>`;
+      }
     }
   }
 
@@ -9781,24 +9860,27 @@ function render() {
   const pLabel = document.getElementById("payrollCycleLabel");
   const mBadge = document.getElementById("monthlyCycleBadge");
   const isMonthlyFreq = state.periodFrequency === "monthly";
-  if (pRow) pRow.classList.toggle("hidden", state.activeTab !== "resumen");
-  if (pBtn) pBtn.classList.toggle("hidden", isMonthlyFreq);
-  if (pLabel) pLabel.textContent = getActiveCycleRangeLabel(state.year, state.selectedMonth, state.period);
-  if (mBadge) {
-    mBadge.classList.toggle("hidden", !isMonthlyFreq);
-    mBadge.textContent = t("freq_monthly");
+  if (pRow) pRow.classList.toggle("hidden", !isResumen);
+  if (isResumen) {
+    if (pBtn) pBtn.classList.toggle("hidden", isMonthlyFreq);
+    if (pLabel) pLabel.textContent = getActiveCycleRangeLabel(state.year, state.selectedMonth, state.period);
+    if (mBadge) {
+      mBadge.classList.toggle("hidden", !isMonthlyFreq);
+      mBadge.textContent = t("freq_monthly");
+    }
   }
 
   const gearBtn = document.getElementById("headerSettingsBtn");
-  if (gearBtn) gearBtn.classList.toggle("hidden", state.activeTab !== "resumen");
+  if (gearBtn) gearBtn.classList.toggle("hidden", !isResumen);
 
-  
-      syncHeaderDateSelector();
-  renderResumen();
-  renderPresupuesto();
-  renderDeudas();
-  renderDuo();
-  renderAnual();
+  syncHeaderDateSelector();
+
+  // Render only the active tab for buttery-smooth 60fps navigation and low CPU overhead
+  if (state.activeTab === "presupuesto") renderPresupuesto();
+  else if (state.activeTab === "deudas") renderDeudas();
+  else if (state.activeTab === "duo") renderDuo();
+  else if (state.activeTab === "anual") renderAnual();
+  else renderResumen();
 }
 
 function triggerBrandCapyHop() {
@@ -9871,7 +9953,7 @@ function applyCapyMedallion({ medalIds, moodIds, toplineId, glowId, mood, face, 
   }
   if (glowId) {
     const gl = document.getElementById(glowId);
-    if (gl) gl.style.background = accent;
+    if (gl) gl.style.setProperty("--capy-glow-color", accent);
   }
 }
 
