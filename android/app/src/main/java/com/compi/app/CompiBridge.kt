@@ -21,7 +21,7 @@ class CompiBridge(private val activity: MainActivity) {
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getPlatformInfo(): String = "android-native-3.12.0"
+    fun getPlatformInfo(): String = "android-native-3.12.1"
 
     @JavascriptInterface
     fun updateHomeWidget(jsonPayload: String) {
@@ -195,7 +195,7 @@ class CompiBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun setThemeBar(isLight: Boolean) {
         activity.runOnUiThread {
-            activity.applySystemBarsTheme(isLight)
+            activity.applySystemBarsTheme(isLight, true)
         }
     }
 
