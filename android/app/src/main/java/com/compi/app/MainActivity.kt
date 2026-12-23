@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private var nativeSplashContent: View? = null
     private var splashShownAtMs: Long = 0L
     private var nativeSplashDismissed: Boolean = false
+    private var lastAppliedLightTheme: Boolean? = null
     private var activePrintWebView: WebView? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isWebPageReady: Boolean = false
@@ -181,8 +182,7 @@ class MainActivity : AppCompatActivity() {
         )
         attachNativeSplashOverlay()
         setContentView(rootContainer)
-        val isDarkNow = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        applySystemBarsTheme(!isDarkNow)
+        applySystemBarsTheme(isSavedLightTheme(), false)
 
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { _, insets ->
             val sysBars = insets.getInsets(
@@ -421,14 +421,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isSavedLightTheme(): Boolean {
+        return try {
+            val prefs = getSharedPreferences("compi_prefs", Context.MODE_PRIVATE)
+            if (prefs.contains("theme_is_light")) {
+                prefs.getBoolean("theme_is_light", false)
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun attachNativeSplashOverlay() {
         splashShownAtMs = SystemClock.elapsedRealtime()
         nativeSplashDismissed = false
         val density = resources.displayMetrics.density.coerceAtLeast(1f)
         fun dp(v: Int): Int = (v * density).roundToInt()
 
-        val nightMask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES
+        val isDark = !isSavedLightTheme()
         val bgColor = if (isDark) Color.parseColor("#090A0F") else Color.parseColor("#F5F7FB")
         val titleColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
         val subColor = if (isDark) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
@@ -470,8 +482,8 @@ class MainActivity : AppCompatActivity() {
                     setStroke(dp(strokeDp), strokeColor)
                 }
                 alpha = 0f
-                scaleX = 0.88f
-                scaleY = 0.88f
+                scaleX = 0.90f
+                scaleY = 0.90f
             }
         }
 
@@ -480,13 +492,14 @@ class MainActivity : AppCompatActivity() {
         val logoSize = dp(84)
         val frameSize = dp(180)
 
+        // Start logo already visible (alpha=1) so there is NEVER a blank-screen flash
         val logoView = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher_round)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            alpha = 0f
-            scaleX = 0.72f
-            scaleY = 0.72f
-            translationY = dp(10).toFloat()
+            alpha = 1f
+            scaleX = 0.94f
+            scaleY = 0.94f
+            translationY = 0f
         }
 
         iconFrame.addView(ring1, FrameLayout.LayoutParams(logoSize, logoSize, Gravity.CENTER))
@@ -497,7 +510,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             alpha = 0f
-            translationY = dp(10).toFloat()
+            translationY = dp(8).toFloat()
         }
 
         val brandView = TextView(this).apply {
@@ -565,14 +578,12 @@ class MainActivity : AppCompatActivity() {
             ring2.pivotX = ring2.width / 2f
             ring2.pivotY = ring2.height / 2f
 
-            // 1. Silky GPU-layered logo entrance
+            // 1. Gentle GPU-layered logo breathe-in (already visible from frame 0)
             logoView.animate()
                 .withLayer()
-                .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
-                .translationY(0f)
-                .setDuration(680L)
+                .setDuration(480L)
                 .setInterpolator(smoothOut)
                 .start()
 
@@ -696,7 +707,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Suppress("DEPRECATION")
-    fun applySystemBarsTheme(isLight: Boolean) {
+    fun applySystemBarsTheme(isLight: Boolean, persist: Boolean = false) {
+        if (persist) {
+            try {
+                getSharedPreferences("compi_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("theme_is_light", isLight)
+                    .apply()
+            } catch (_: Exception) {}
+        }
+        if (lastAppliedLightTheme == isLight) return
+        lastAppliedLightTheme = isLight
+
         val bgColor = if (isLight) Color.parseColor("#F5F7FB") else Color.parseColor("#090A0F")
         if (::rootContainer.isInitialized) {
             rootContainer.setBackgroundColor(bgColor)
