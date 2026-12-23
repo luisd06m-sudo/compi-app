@@ -45,7 +45,20 @@
       duo_body: "Tu pareja actualizó la lista de mercado o una meta compartida.",
       duo_contrib_title: "💑 Nuevo aporte en {goal}",
       duo_contrib_body: "{author} aportó {amt}: “{note}”",
-      duo_contrib_body_no_note: "{author} aportó {amt} a la meta."
+      duo_contrib_body_no_note: "{author} aportó {amt} a la meta.",
+      morning_title: "☀️ Buenos días · Tu día en Compi!",
+      morning_body_budget: "Hoy puedes gastar hasta {amt} tranquilo.",
+      morning_body_budget_bills: "Hoy puedes gastar hasta {amt}. Próximo pago: {bill}.",
+      morning_body_zero: "Hoy conviene frenar gastos para cuidar tu quincena.",
+      morning_body_zero_bills: "Hoy conviene frenar gastos. Próximo pago: {bill}.",
+      morning_body_discreet: "Tu resumen diario está listo en Compi!.",
+      morning_body_discreet_bills: "Tu resumen diario está listo y tienes pagos próximos en Compi!.",
+      night_title: "🌙 Cierre del día en Compi!",
+      night_body_pending_bank: "Tienes {n} movimiento(s) del banco por confirmar antes de cerrar el día.",
+      night_body_pending_bills: "Te queda pendiente registrar: {bill}.",
+      night_body_pending_both: "Tienes {n} movimiento(s) del banco por confirmar y pago pendiente: {bill}.",
+      night_body_no_activity: "Aún no registras actividad hoy. Toma 20 segundos para cerrar el día al día.",
+      night_body_discreet: "Tienes pendientes por revisar antes de cerrar el día en Compi!."
     },
     en: {
       budget_rem_title: "💬 {cat}",
@@ -78,7 +91,20 @@
       duo_body: "Your partner updated the market list or shared goals.",
       duo_contrib_title: "💑 New contribution to {goal}",
       duo_contrib_body: "{author} added {amt}: “{note}”",
-      duo_contrib_body_no_note: "{author} added {amt} to the goal."
+      duo_contrib_body_no_note: "{author} added {amt} to the goal.",
+      morning_title: "☀️ Good morning · Your Compi! day",
+      morning_body_budget: "You can safely spend up to {amt} today.",
+      morning_body_budget_bills: "You can safely spend up to {amt} today. Upcoming: {bill}.",
+      morning_body_zero: "Take it easy on spending today to protect your balance.",
+      morning_body_zero_bills: "Take it easy on spending today. Upcoming: {bill}.",
+      morning_body_discreet: "Your daily summary is ready in Compi!.",
+      morning_body_discreet_bills: "Your daily summary is ready and you have upcoming bills in Compi!.",
+      night_title: "🌙 End-of-day check in Compi!",
+      night_body_pending_bank: "You have {n} bank movement(s) waiting to confirm before ending the day.",
+      night_body_pending_bills: "Still pending today: {bill}.",
+      night_body_pending_both: "You have {n} bank movement(s) to confirm and pending bill: {bill}.",
+      night_body_no_activity: "No activity logged today yet. Take 20 seconds to wrap up your day.",
+      night_body_discreet: "You have items waiting to review before ending the day in Compi!."
     },
     pt: {
       budget_rem_title: "💬 {cat}",
@@ -111,7 +137,20 @@
       duo_body: "Seu par atualizou a lista de mercado ou metas compartilhadas.",
       duo_contrib_title: "💑 Novo aporte em {goal}",
       duo_contrib_body: "{author} adicionou {amt}: “{note}”",
-      duo_contrib_body_no_note: "{author} adicionou {amt} à meta."
+      duo_contrib_body_no_note: "{author} adicionou {amt} à meta.",
+      morning_title: "☀️ Bom dia · Seu dia no Compi!",
+      morning_body_budget: "Hoje você pode gastar até {amt} com tranquilidade.",
+      morning_body_budget_bills: "Hoje você pode gastar até {amt}. Próximo pagamento: {bill}.",
+      morning_body_zero: "Hoje vale segurar os gastos para cuidar do seu saldo.",
+      morning_body_zero_bills: "Hoje vale segurar os gastos. Próximo pagamento: {bill}.",
+      morning_body_discreet: "Seu resumo diário está pronto no Compi!.",
+      morning_body_discreet_bills: "Seu resumo diário está pronto e há pagamentos próximos no Compi!.",
+      night_title: "🌙 Fechamento do dia no Compi!",
+      night_body_pending_bank: "Você tem {n} movimentação(ões) do banco para confirmar hoje.",
+      night_body_pending_bills: "Falta registrar hoje: {bill}.",
+      night_body_pending_both: "Você tem {n} movimentação(ões) do banco e pagamento pendente: {bill}.",
+      night_body_no_activity: "Ainda não há registros hoje. Leva 20 segundos para fechar o dia em paz.",
+      night_body_discreet: "Há pendências para revisar antes de encerrar o dia no Compi!."
     },
     ja: {
       budget_rem_title: "💬 {cat}",
@@ -144,7 +183,20 @@
       duo_body: "パートナーが買い物リストまたは共有目標を更新しました。",
       duo_contrib_title: "💑 {goal} に新しい貯蓄",
       duo_contrib_body: "{author} が {amt} を追加：「{note}」",
-      duo_contrib_body_no_note: "{author} が目標に {amt} を追加しました。"
+      duo_contrib_body_no_note: "{author} が目標に {amt} を追加しました。",
+      morning_title: "☀️ おはようございます · Compi!",
+      morning_body_budget: "今日の安心予算は {amt} です。",
+      morning_body_budget_bills: "今日の安心予算は {amt} です。予定の支払い: {bill}。",
+      morning_body_zero: "今日は支出を控えめにして残高を守りましょう。",
+      morning_body_zero_bills: "今日は支出を控えめにしましょう。予定の支払い: {bill}。",
+      morning_body_discreet: "今日のサマリーが Compi! で確認できます。",
+      morning_body_discreet_bills: "今日のサマリーと今後の支払い予定が Compi! にあります。",
+      night_title: "🌙 今日のふりかえり · Compi!",
+      night_body_pending_bank: "未確認の銀行通知が {n} 件あります。",
+      night_body_pending_bills: "今日の未記録の支払い: {bill}。",
+      night_body_pending_both: "未確認の銀行通知 {n} 件と未記録の支払い（{bill}）があります。",
+      night_body_no_activity: "今日の記録がまだありません。20秒で1日を振り返りましょう。",
+      night_body_discreet: "1日の終わりに確認待ちの項目が Compi! にあります。"
     }
   };
 
@@ -397,6 +449,8 @@
     const L = getLangPack(lang);
     const now = new Date();
     const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+    const todayDay = now.getDate();
+    const maxDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const streakRecordedToday = Array.isArray(stateObj.streakDays) && stateObj.streakDays.includes(todayKey);
 
     const activeDebts = (Array.isArray(stateObj.debts) ? stateObj.debts : [])
@@ -408,12 +462,76 @@
         dueDay: Number(d.dueDay) || 0
       }));
 
+    // Compute Morning summary (safe daily spend + upcoming fixed bills/debts due today or within 2 days)
+    let dailySafeValue = 0;
+    try {
+      if (global.CompiInsightsV3 && typeof global.CompiInsightsV3.computeSaldoLibre === "function") {
+        const sl = global.CompiInsightsV3.computeSaldoLibre(stateObj, now);
+        dailySafeValue = Math.max(0, Number(sl && sl.dailySafeBudget) || 0);
+      }
+    } catch (_) {}
+    const dailySafeFormatted = formatAlertMoney(dailySafeValue, stateObj.currency || "COP");
+
+    const upcomingBills = [];
+    const pendingTodayBills = [];
+    const curMonth = now.getMonth();
+    const curYear = now.getFullYear();
+    const movsThisMonth = (Array.isArray(stateObj.movements) ? stateObj.movements : [])
+      .filter((m) => m && (m.year || curYear) === curYear && m.month === curMonth);
+
+    // Fixed categories with dueDay
+    (Array.isArray(stateObj.categories) ? stateObj.categories : []).forEach((c) => {
+      if (!c || !c.isFixed) return;
+      const due = Number(c.dueDay) || 0;
+      if (due < 1 || due > 31) return;
+      const clampedDue = Math.min(due, maxDay);
+      const alreadyPaid = movsThisMonth.some((m) => m.type === "expense" && m.categoryId === c.id);
+      if (alreadyPaid) return;
+      const diff = clampedDue - todayDay;
+      if (diff >= 0 && diff <= 2) {
+        upcomingBills.push({ name: c.name, daysLeft: diff, dueDay: clampedDue });
+      }
+      if (diff === 0) {
+        pendingTodayBills.push(c.name);
+      }
+    });
+
+    // Active debts with dueDay
+    (Array.isArray(stateObj.debts) ? stateObj.debts : []).forEach((d) => {
+      if (!d || (Number(d.balance) || 0) <= 0 || d.debtType === "lent") return;
+      const due = Number(d.dueDay) || 0;
+      if (due < 1 || due > 31) return;
+      const clampedDue = Math.min(due, maxDay);
+      const alreadyPaid = (d.paidHistory || []).some((h) => h && h.month === curMonth && (Number(h.amount) || 0) > 0);
+      if (alreadyPaid) return;
+      const diff = clampedDue - todayDay;
+      if (diff >= 0 && diff <= 2) {
+        upcomingBills.push({ name: d.name, daysLeft: diff, dueDay: clampedDue });
+      }
+      if (diff === 0) {
+        pendingTodayBills.push(d.name);
+      }
+    });
+    upcomingBills.sort((a, b) => a.daysLeft - b.daysLeft);
+
+    const pendingBankArr = Array.isArray(stateObj.pendingBankExpenses)
+      ? stateObj.pendingBankExpenses
+      : (Array.isArray(stateObj.bankPushInbox) ? stateObj.bankPushInbox : []);
+    const pendingBankCount = pendingBankArr.filter((it) => it && !it.dismissed).length;
+
     const bgPrefs = {
       paydayReminders: stateObj.bgPaydayReminders !== false,
       debtReminders: stateObj.bgDebtReminders !== false,
       dailyStreakReminder: stateObj.bgDailyStreakReminder !== false,
       streakReminderHour: Number.isFinite(stateObj.bgStreakHour) ? stateObj.bgStreakHour : 20,
       streakReminderMinute: Number.isFinite(stateObj.bgStreakMinute) ? stateObj.bgStreakMinute : 0,
+      morningBriefEnabled: stateObj.bgMorningBrief !== false,
+      morningBriefHour: Number.isFinite(stateObj.bgMorningHour) ? stateObj.bgMorningHour : 8,
+      morningBriefMinute: Number.isFinite(stateObj.bgMorningMinute) ? stateObj.bgMorningMinute : 0,
+      nightReviewEnabled: stateObj.bgNightReview !== false,
+      nightReviewHour: Number.isFinite(stateObj.bgNightHour) ? stateObj.bgNightHour : 20,
+      nightReviewMinute: Number.isFinite(stateObj.bgNightMinute) ? stateObj.bgNightMinute : 30,
+      discreetMode: Boolean(stateObj.discreetMode),
       backgroundSyncEnabled: stateObj.bgAutoSync !== false
     };
 
@@ -425,7 +543,7 @@
     const cloudCreds = Cloud ? await Cloud.buildNativeBackgroundCredentials(stateObj.duoRoomCode || "") : {};
 
     return {
-      version: 1,
+      version: 2,
       language: lang,
       strings: L,
       prefs: bgPrefs,
@@ -433,6 +551,16 @@
       debts: activeDebts,
       todayKey,
       streakRecordedToday,
+      morningSummary: {
+        dailySafeValue,
+        dailySafeFormatted,
+        upcomingBills: upcomingBills.slice(0, 3)
+      },
+      nightSummary: {
+        pendingBankCount,
+        pendingTodayBillsCount: pendingTodayBills.length,
+        pendingTodayBillName: pendingTodayBills[0] || ""
+      },
       duoLastUpdated: Number(stateObj.duoLastUpdated) || 0,
       cloud: cloudCreds
     };

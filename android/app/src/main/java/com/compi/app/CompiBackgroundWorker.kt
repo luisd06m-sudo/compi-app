@@ -1,6 +1,10 @@
 package com.compi.app
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -18,10 +22,10 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
- * Runs periodically in the Android background via WorkManager (survives app termination & device reboot):
- *  1) Payday reminders (quincena 1 & 2 / monthly start day)
- *  2) Debt closing day (cutDay) and due date reminders (2 days prior + due day)
- *  3) Daily streak & expense logging reminder (after configured HH:MM if today's streak not logged)
+ * Runs periodically in the Android background via WorkManager + AlarmManager (survives app termination & reboot):
+ *  1) Morning daily brief: safe daily spending budget + upcoming fixed bills/debts (respects Discreet Mode)
+ *  2) Night smart review: pending bank notifications, pending bills due today, or gentle streak check-in
+ *  3) Payday & Debt closing/due reminders
  *  4) Private Supabase cloud sync: flushes offline encrypted vault & notifies on partner Duo updates
  */
 class CompiBackgroundWorker(
@@ -42,7 +46,9 @@ class CompiBackgroundWorker(
         val prefs = cfg.optJSONObject("prefs") ?: JSONObject()
         val strings = cfg.optJSONObject("strings") ?: JSONObject()
 
-        checkScheduledReminders(cfg, prefs, strings)
+        if (!MainActivity.isAppInForeground) {
+            checkScheduledReminders(cfg, prefs, strings)
+        }
         if (prefs.optBoolean("backgroundSyncEnabled", true)) {
             runCloudAndDuoSync(cfg, strings)
         }
@@ -57,9 +63,118 @@ class CompiBackgroundWorker(
         val day = cal.get(Calendar.DAY_OF_MONTH)
         val hour = cal.get(Calendar.HOUR_OF_DAY)
         val minute = cal.get(Calendar.MINUTE)
+        val nowMinutes = hour * 60 + minute
         val maxDayInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val dateStamp = "$year-$month-$day"
         val dedup = SecureStore.getDedupPrefs(applicationContext)
+        val isDiscreet = prefs.optBoolean("discreetMode", false)
+
+        // 0A. Smart Morning Brief (default 08:00): daily safe spending budget + upcoming payments
+        if (prefs.optBoolean("morningBriefEnabled", true)) {
+            val mHour = prefs.optInt("morningBriefHour", 8)
+            val mMin = prefs.optInt("morningBriefMinute", 0)
+            val mTarget = mHour * 60 + mMin
+            if (nowMinutes >= mTarget && nowMinutes <= mTarget + 240) {
+                val key = "morning_brief:$dateStamp"
+                if (!dedup.getBoolean(key, false)) {
+                    val mSum = cfg.optJSONObject("morningSummary") ?: JSONObject()
+                    val dailyVal = mSum.optDouble("dailySafeValue", 0.0)
+                    val dailyFmt = mSum.optString("dailySafeFormatted", "")
+                    val upcomingBills = mSum.optJSONArray("upcomingBills") ?: JSONArray()
+                    val firstBill = if (upcomingBills.length() > 0) {
+                        upcomingBills.optJSONObject(0)?.optString("name", "")?.trim().orEmpty()
+                    } else ""
+                    val hasBills = firstBill.isNotBlank()
+
+                    val title = strings.optString("morning_title", "☀️ Buenos días · Tu día en Compi!")
+                    val body = when {
+                        isDiscreet && hasBills ->
+                            strings.optString("morning_body_discreet_bills", "Tu resumen diario está listo y tienes pagos próximos en Compi!.")
+                        isDiscreet ->
+                            strings.optString("morning_body_discreet", "Tu resumen diario está listo en Compi!.")
+                        dailyVal > 0 && dailyFmt.isNotBlank() && hasBills ->
+                            strings.optString("morning_body_budget_bills", "Hoy puedes gastar hasta {amt}. Próximo pago: {bill}.")
+                                .replace("{amt}", dailyFmt)
+                                .replace("{bill}", firstBill)
+                        dailyVal > 0 && dailyFmt.isNotBlank() ->
+                            strings.optString("morning_body_budget", "Hoy puedes gastar hasta {amt} tranquilo.")
+                                .replace("{amt}", dailyFmt)
+                        hasBills ->
+                            strings.optString("morning_body_zero_bills", "Hoy conviene frenar gastos. Próximo pago: {bill}.")
+                                .replace("{bill}", firstBill)
+                        else ->
+                            strings.optString("morning_body_zero", "Hoy conviene frenar gastos para cuidar tu quincena.")
+                    }
+
+                    dedup.edit().putBoolean(key, true).apply()
+                    NotificationHelper.show(
+                        applicationContext,
+                        3201,
+                        NotificationHelper.CHANNEL_REMINDERS,
+                        title,
+                        body
+                    )
+                }
+            }
+        }
+
+        // 0B. Smart Night Review (default 20:30): pending bank notifications, pending today bills, or gentle streak check-in
+        val nightEnabled = prefs.optBoolean("nightReviewEnabled", true)
+        if (nightEnabled) {
+            val nHour = prefs.optInt("nightReviewHour", 20)
+            val nMin = prefs.optInt("nightReviewMinute", 30)
+            val nTarget = nHour * 60 + nMin
+            if (nowMinutes >= nTarget) {
+                val key = "night_review:$dateStamp"
+                if (!dedup.getBoolean(key, false)) {
+                    val nSum = cfg.optJSONObject("nightSummary") ?: JSONObject()
+                    val savedTodayKey = cfg.optString("todayKey", "")
+                    val isSameDay = savedTodayKey == dateStamp
+                    val recordedToday = cfg.optBoolean("streakRecordedToday", false) && isSameDay
+
+                    var pendingBank = if (isSameDay) nSum.optInt("pendingBankCount", 0) else 0
+                    try {
+                        val rawQueue = SecureStore.getString(applicationContext, CompiNotificationListener.KEY_QUEUE)
+                        if (rawQueue.isNotBlank()) {
+                            pendingBank += JSONArray(rawQueue).length()
+                        }
+                    } catch (_: Exception) {}
+
+                    val pendingBillsCount = if (isSameDay) nSum.optInt("pendingTodayBillsCount", 0) else 0
+                    val pendingBillName = if (isSameDay) nSum.optString("pendingTodayBillName", "").trim() else ""
+                    val hasPendingBill = pendingBillsCount > 0 && pendingBillName.isNotBlank()
+                    val hasPendingBank = pendingBank > 0
+
+                    if (hasPendingBank || hasPendingBill || !recordedToday) {
+                        val title = strings.optString("night_title", "🌙 Cierre del día en Compi!")
+                        val body = when {
+                            isDiscreet && (hasPendingBank || hasPendingBill) ->
+                                strings.optString("night_body_discreet", "Tienes pendientes por revisar antes de cerrar el día en Compi!.")
+                            hasPendingBank && hasPendingBill ->
+                                strings.optString("night_body_pending_both", "Tienes {n} movimiento(s) del banco por confirmar y pago pendiente: {bill}.")
+                                    .replace("{n}", pendingBank.toString())
+                                    .replace("{bill}", pendingBillName)
+                            hasPendingBank ->
+                                strings.optString("night_body_pending_bank", "Tienes {n} movimiento(s) del banco por confirmar antes de cerrar el día.")
+                                    .replace("{n}", pendingBank.toString())
+                            hasPendingBill ->
+                                strings.optString("night_body_pending_bills", "Te queda pendiente registrar: {bill}.")
+                                    .replace("{bill}", pendingBillName)
+                            else ->
+                                strings.optString("night_body_no_activity", "Aún no registras actividad hoy. Toma 20 segundos para cerrar el día al día.")
+                        }
+                        dedup.edit().putBoolean(key, true).apply()
+                        NotificationHelper.show(
+                            applicationContext,
+                            3202,
+                            NotificationHelper.CHANNEL_REMINDERS,
+                            title,
+                            body
+                        )
+                    }
+                }
+            }
+        }
 
         // 1. Payday reminders (morning 8:00+)
         if (prefs.optBoolean("paydayReminders", true) && hour >= 8) {
@@ -146,11 +261,10 @@ class CompiBackgroundWorker(
             }
         }
 
-        // 3. Daily streak & expense reminder (fires after configured HH:MM if today's streak wasn't recorded)
-        if (prefs.optBoolean("dailyStreakReminder", true)) {
+        // 3. Legacy daily streak reminder (only if Night Review is disabled, to avoid duplicate evening notifications)
+        if (!nightEnabled && prefs.optBoolean("dailyStreakReminder", true)) {
             val targetH = prefs.optInt("streakReminderHour", 20)
             val targetM = prefs.optInt("streakReminderMinute", 0)
-            val nowMinutes = hour * 60 + minute
             val targetMinutes = targetH * 60 + targetM
             val savedTodayKey = cfg.optString("todayKey", "")
             val recordedToday = cfg.optBoolean("streakRecordedToday", false) && savedTodayKey == dateStamp
@@ -349,6 +463,8 @@ class CompiBackgroundWorker(
     companion object {
         const val BG_CONFIG_KEY = "compi_bg_sync_config_v1"
         private const val UNIQUE_WORK_NAME = "compi_periodic_bg_worker"
+        private const val ALARM_REQ_MORNING = 4101
+        private const val ALARM_REQ_NIGHT = 4102
 
         fun schedulePeriodic(context: Context) {
             val constraints = Constraints.Builder()
@@ -363,6 +479,61 @@ class CompiBackgroundWorker(
                 UNIQUE_WORK_NAME,
                 ExistingPeriodicWorkPolicy.UPDATE,
                 request
+            )
+        }
+
+        fun scheduleDailyAlarms(context: Context) {
+            val appCtx = context.applicationContext
+            val am = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val raw = SecureStore.getString(appCtx, BG_CONFIG_KEY)
+            val prefs = try {
+                if (raw.isNotBlank()) JSONObject(raw).optJSONObject("prefs") ?: JSONObject() else JSONObject()
+            } catch (_: Exception) {
+                JSONObject()
+            }
+
+            fun armOrCancel(reqCode: Int, enabled: Boolean, hour: Int, minute: Int) {
+                val intent = Intent(appCtx, ReminderReceiver::class.java).apply {
+                    putExtra("alarm_req_code", reqCode)
+                }
+                val pi = PendingIntent.getBroadcast(
+                    appCtx,
+                    reqCode,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (!enabled) {
+                    try { am.cancel(pi) } catch (_: Exception) {}
+                    return
+                }
+                val now = Calendar.getInstance()
+                val target = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, hour.coerceIn(0, 23))
+                    set(Calendar.MINUTE, minute.coerceIn(0, 59))
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    if (!after(now)) add(Calendar.DAY_OF_MONTH, 1)
+                }
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target.timeInMillis, pi)
+                    } else {
+                        am.set(AlarmManager.RTC_WAKEUP, target.timeInMillis, pi)
+                    }
+                } catch (_: Exception) {}
+            }
+
+            armOrCancel(
+                ALARM_REQ_MORNING,
+                prefs.optBoolean("morningBriefEnabled", true),
+                prefs.optInt("morningBriefHour", 8),
+                prefs.optInt("morningBriefMinute", 0)
+            )
+            armOrCancel(
+                ALARM_REQ_NIGHT,
+                prefs.optBoolean("nightReviewEnabled", true),
+                prefs.optInt("nightReviewHour", 20),
+                prefs.optInt("nightReviewMinute", 30)
             )
         }
     }
